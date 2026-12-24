@@ -1,8 +1,34 @@
-// Turns simulation events into sparks, dust, splashes and confetti.
+// Turns simulation events into sparks, dust, splashes, confetti and streaks of wind.
 import { SURF } from './world/materials.js';
+import { InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, ShaderMaterial, Vector3 } from '../vendor/three.min.js';
+import { clamp01 } from './core/math.js';
+
+/** Threads of air that hang still in the world, so the faster you go the faster they whip past. */
+class Streaks {
+  constructor(scene, n = 44) {
+    const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('at', this.at = new InstancedBufferAttribute(new Float32Array(n * 4), 4)); g.instanceCount = n; this.n = n;
+    this.u = { uDir: { value: new Vector3(0, 0, 1) }, uEye: { value: new Vector3() }, uA: { value: 0 }, uLen: { value: 2 } };
+    this.mesh = new Mesh(g, new ShaderMaterial({
+      uniforms: this.u, transparent: true, depthWrite: false, side: 2,
+      vertexShader: 'attribute vec4 at; uniform vec3 uDir, uEye; uniform float uLen; varying vec2 vK; varying float vD; void main() { vec3 p = at.xyz + uDir * (position.y - 0.5) * uLen * (0.5 + at.w); vec3 e = uEye - p; vD = length(e); p += normalize(cross(uDir, e)) * position.x * (0.007 + vD * 0.0019); vK = position.xy; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
+      fragmentShader: 'uniform float uA; varying vec2 vK; varying float vD; void main() { float a = uA * sin(vK.y * 3.1416) * (1.0 - vK.x * vK.x) * smoothstep(0.8, 3.0, vD) * smoothstep(42.0, 22.0, vD); gl_FragColor = vec4(1.0, 0.98, 0.94, a); }',
+    })); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 8; scene.add(this.mesh);
+  }
+  update(v, cam) {
+    const sp = v.speed, k = v.mode === 'bail' ? 0 : clamp01((sp - 13) / 15), was = this.mesh.visible; this.mesh.visible = k > 0.01; if (!this.mesh.visible) return;
+    const d = this.u.uDir.value.set(v.v[0] / sp, v.v[1] / sp, v.v[2] / sp), e = this.u.uEye.value.copy(cam.position), A = this.at.array; this.u.uA.value = 0.1 + k * 0.3; this.u.uLen.value = 1.2 + k * 3.4;
+    const lx = d.z, lz = -d.x, l = Math.hypot(lx, lz) || 1, sx = lx / l, sz = lz / l, ux = d.y * sz, uy = d.z * sx - d.x * sz, uz = -d.y * sx;
+    for (let i = 0; i < this.n; i++) {
+      const j = i * 4, x = A[j] - e.x, y = A[j + 1] - e.y, z = A[j + 2] - e.z, f = x * d.x + y * d.y + z * d.z; if (was && f > -1 && f < 46 && x * x + y * y + z * z < 2300) continue;
+      const a = Math.random() * 6.283, r = 2.2 + Math.random() * 7, c = Math.cos(a) * r, h = Math.abs(Math.sin(a)) * r * 0.8 - 0.4, ahead = was ? 24 + Math.random() * 20 : Math.random() * 44;
+      A[j] = e.x + d.x * ahead + sx * c + ux * h; A[j + 1] = e.y + d.y * ahead + uy * h; A[j + 2] = e.z + d.z * ahead + sz * c + uz * h; A[j + 3] = Math.random();
+    }
+    this.at.needsUpdate = true;
+  }
+}
 
 export class Effects {
-  constructor(particles) { this.p = particles; this.t = 0; }
+  constructor(renderer) { this.p = renderer.particles; this.cam = renderer.camera; this.wind = new Streaks(renderer.scene); this.t = 0; }
   event(e, v) {
     const b = this.p, p = v.p;
     if (e.type === 'land' && !e.onGrind && e.speed > 2) b.burst(v.surf === SURF.SAND ? 'sand' : 'dust', p, [v.v[0] * 0.25, 0.2, v.v[2] * 0.25], Math.min(16, 3 + e.speed * 1.4), { spread: 1.6, up: 0.7 });
@@ -14,7 +40,7 @@ export class Effects {
   }
   party(v) { this.p.burst('confetti', [v.p[0], v.p[1] + 1.4, v.p[2]], [v.v[0] * 0.7, 2.6, v.v[2] * 0.7], 44, { spread: 2.6, up: 2.8 }); }
   update(dt, v) {
-    if (!dt) return; this.t += dt; if (this.t < 0.03) return; const n = Math.round(this.t / 0.03); this.t = 0; const p = v.p, b = this.p;
+    this.wind.update(v, this.cam); if (!dt) return; this.t += dt; if (this.t < 0.03) return; const n = Math.round(this.t / 0.03); this.t = 0; const p = v.p, b = this.p;
     if (v.mode === 'grind') { if (v.surf === SURF.METAL || v.grindKind === 'coping') b.burst('spark', p, [v.v[0] * 0.35, 0.5, v.v[2] * 0.35], n, { spread: 1.1, up: 1.3 }); else b.burst('dust', p, [0, 0.1, 0], n, { spread: 0.5, size: 0.6 }); }
     else if (v.mode === 'ground' && v.speed > 2) { if (v.slide) b.burst('smoke', p, [v.v[0] * 0.2, 0.3, v.v[2] * 0.2], n, { spread: 0.7 }); else if (v.surf === SURF.SAND) b.burst('sand', p, [0, 0.8, 0], n, { spread: 0.8 }); else if (v.surf === SURF.GRASS || v.surf === SURF.ROCK) { if (Math.random() < 0.5) b.burst('dust', p, [0, 0.3, 0], n, { spread: 0.7 }); } }
   }

@@ -36,7 +36,7 @@ class Game {
     const d = this.data; this.world = d.world; this.spawns = d.spawns; this.r.setWorld(d); this.r.setTime(this.settings.time);
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
     this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy });
-    this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.life = new Life(this.r, d); this.fx = new Effects(this.r.particles);
+    this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.life = new Life(this.r, d); this.fx = new Effects(this.r);
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     this.prev = this.sk.snapshot({}); this.cur = this.sk.snapshot({}); this.view = this.sk.snapshot({});
     const at = state.at || (this.spawns.length ? { spawn: this.spawns[0].id } : { p: [0, 0.2, 0], yaw: 0 }); this.place(at);
