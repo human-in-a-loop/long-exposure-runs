@@ -1,0 +1,23 @@
+// Opens a page of the game in headless Chromium. Software 3D is slow, so at most two run at once across all processes.
+import { createRequire } from 'node:module';
+import { mkdirSync, rmdirSync, statSync, utimesSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { serve } from './serve.mjs';
+
+const LOCKS = join(tmpdir(), 'windy-palms-browsers'), SLOTS = 2;
+async function slot() {
+  mkdirSync(LOCKS, { recursive: true });
+  for (;;) { for (let i = 0; i < SLOTS; i++) { const d = join(LOCKS, `slot${i}`); try { mkdirSync(d); const beat = setInterval(() => { try { const t = new Date(); utimesSync(d, t, t); } catch { /* gone */ } }, 5000); beat.unref(); const free = () => { clearInterval(beat); try { rmdirSync(d); } catch { /* gone */ } }; process.once('exit', free); return free; } catch { try { if (Date.now() - statSync(d).mtimeMs > 30000) rmdirSync(d); } catch { /* raced */ } } } await new Promise((r) => setTimeout(r, 400)); }
+}
+void readdirSync;
+/** @returns {{page, errors:string[], url:string, close:()=>Promise<void>}} */
+export async function open(path = 'index.html', { size = [844, 390], dpr = 1, touch = false, timeout = 240000, wait = 'globalThis.ready' } = {}) {
+  const free = await slot(), { chromium } = createRequire(import.meta.url)('playwright'), srv = await serve(); const errors = [], seen = new Map(), note = (t) => { t = t.replace(/0x[0-9a-f]+/g, '0x').slice(0, 900); const n = (seen.get(t) || 0) + 1; seen.set(t, n); if (n === 1) errors.push(t); }; let browser;
+  try {
+    browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch }), page = await ctx.newPage();
+    page.on('pageerror', (e) => note(`error: ${e.stack || e.message}`)); page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|swiftshader|software WebGL/i.test(m.text()))) note(`${m.type()}: ${m.text()}`); }); page.setDefaultTimeout(timeout);
+    const url = `http://127.0.0.1:${srv.port}/`; await page.goto(url + path); if (wait) await page.waitForFunction(wait, null, { timeout, polling: 200 }).catch((e) => { errors.push(`wait: ${e.message.split('\n')[0]}`); });
+    return { page, errors, url, close: async () => { await browser.close().catch(() => {}); await srv.close(); free(); } };
+  } catch (e) { await browser?.close().catch(() => {}); await srv.close(); free(); throw e; }
+}
