@@ -47,6 +47,7 @@ City 60k · buildings 70k · dressing 60k · a big park 25k · a small park 15k 
 - `node tools/check.mjs parks/deepdish --plot deepDish --riders 40` prints size, holes, seams, bad normals, and how random riders fare (bails, stuck spots, airs). Aim for no `problems`, no `stuck`, no `lost`.
 - `node tools/shots.mjs --parts terrain,parks/deepdish --cam "x,y,z>tx,ty,tz" [--cam ...] [--tod golden|noon|dusk|night] --out <scratch>/name` saves pictures. **Look at them.** Software 3D is slow and shared: at most a few pictures per run, never leave a browser open.
 - `node tools/play.mjs --parts terrain,parks/deepdish --at spawnId --keys "w:0-3,space:2-2.4" --secs 6 --every 1 --out <scratch>/run` plays the real game with keys and saves pictures.
+- `--extra src/dev/scratch-<yourname>.js` on `shots.mjs` adds a scratch scene (exports any of `build(b)`, `setup({ renderer, data })`, `step(dt, t)`). Delete it when you finish.
 - `tools/bot.mjs` has `makeWorld`, `ride`, `flickAt`, `masher` for scripted riders in Node. The way to prove a jump works is to ride it with a script.
 
 ## Simulation
@@ -81,7 +82,7 @@ Extras on `game` that the interface shows and `src/main.js` runs:
 - **Replay** of the last 12 seconds: `game.canReplay`, `game.startReplay()`, `game.stopReplay()`; while running `game.state` is `'replay'` and `game.replay` is `{ t, length, cam, playing, speed }`, with `game.replaySet({ t?, cam?, playing?, speed? })` and `game.replayCams` `[{ id, name }]`. The skater view, sound and effects are fed the recorded snapshots and events again, so they must depend only on those.
 - **Dares**: optional goals. `game.dares` is `[{ id, place, text, done }]`; finishing one sends the event `dare{text, place, left}`.
 
-Rendering (`src/render/index.js`): `renderer.scene` for moving things, `renderer.actors` for the skater (gets its own crisp shadow), `renderer.particles.burst(kind, p, v, n, opts)`, `litMaterial({...})` for anything that moves so it shares the city's sun, shadows, lamps and haze, `G` for the shared uniforms (`G.uNight.value` is 0 by day, 1 at night).
+Rendering (`src/render/index.js`): `renderer.scene` for moving things, `renderer.actors` for the skater (gets its own crisp shadow), `renderer.particles.burst(kind, p, v, n, opts)`, `litMaterial({...})` for anything that moves so it shares the city's sun, shadows, lamps and haze, `GlowSet` for halos on moving lights, `G` for the shared uniforms (`G.uNight.value` is 0 by day, 1 at night).
 
 ## Look
 

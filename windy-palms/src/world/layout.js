@@ -45,10 +45,13 @@ export const BLOCKS = [
   R(1, 1, 'R5', { id: 'C1R5', type: 'parking' }),
 ];
 
-/** Road pieces between neighbouring crossings. axis 'z' runs north-south at x = c, axis 'x' runs east-west at z = c. */
+/**
+ * Road pieces between neighbouring crossings. axis 'z' runs north-south at x = c, axis 'x' runs east-west at z = c.
+ * jump: the Melrose bridge is stuck half open. Skaters jump it; traffic keeps off that piece.
+ */
 export const ROADS = (() => {
   const gone = new Set(['z-120@200', 'z-40@200', 'z40@200', 'z200@200', 'z200@120', 'x-200@-120', 'x120@40']), out = [];
-  for (const c of XR) for (let i = 0; i < ZR.length - 1; i++) if (!gone.has(`z${c}@${ZR[i]}`)) out.push({ axis: 'z', c, a: ZR[i], b: ZR[i + 1], bridge: ZR[i] === -40 && c < 193 });
+  for (const c of XR) for (let i = 0; i < ZR.length - 1; i++) if (!gone.has(`z${c}@${ZR[i]}`)) out.push({ axis: 'z', c, a: ZR[i], b: ZR[i + 1], bridge: ZR[i] === -40 && c < 193, jump: ZR[i] === -40 && c === -40 });
   for (const c of ZR) for (let i = 0; i < XR.length - 1; i++) if (!gone.has(`x${c}@${XR[i]}`)) out.push({ axis: 'x', c, a: XR[i], b: XR[i + 1], bridge: false });
   return out;
 })();
@@ -101,6 +104,11 @@ function gravityLine() { const g = gravityProfile(), out = []; for (let z = -418
 export const DAM = { crestX: 372, crestY: 50, footX: 296, footY: -5.6, z0: 311, z1: 363, lakeY: 47.5, backX: 384 };
 export const DITCH_FLOOR = (x) => lerp(-5.75, -5.6, clamp((x + 360) / 650, 0, 1));   // channel floor height, just above lake level at the mouth
 export const LETTERS = { x0: 66, x1: 170, z: -426, text: 'WINDY PALMS', h: 13 };         // big white letters, facing south
+
+/** Pacifigan Pier: timber deck at y = 0 on piles, west of the promenade. */
+export const PIER = { x0: -424, x1: -303, z0: -160, z1: -112 };
+/** Ferris wheel near the end of the pier. It turns in the plane x = const. city.js draws the legs, life/ draws the turning wheel. */
+export const WHEEL = { x: -396, y: 20.5, z: -136, r: 16.5, cabins: 14 };
 
 /** Beach profile west of the promenade. */
 export const beachY = (x) => (x >= BEACH.x1 ? 0 : x > -372 ? -6 * Math.pow((BEACH.x1 - x) / 69, 1.35) : -6 - (-372 - x) * 0.07);

@@ -12,6 +12,7 @@ export class CollisionWorld {
     this.boxes = [];        // moving boxes (cars, trains): {x,y,z,hx,hy,hz,yaw,vx,vz,kind,ref}
     this.waters = [];       // {x0,x1,z0,z1,y}
     this.hasGuides = false;
+    this.extra = [];        // small add-on worlds (ramps the player has put down); same rays and spheres see them
   }
 
   /**
@@ -74,6 +75,11 @@ export class CollisionWorld {
    * out: {t, x,y,z, nx,ny,nz (smooth), gx,gy,gz (geometric), surf, tri}
    */
   raycast(ox, oy, oz, dx, dy, dz, max, out) {
+    let ok = this._ray(ox, oy, oz, dx, dy, dz, max, out);
+    for (const w of this.extra) if (w._ray(ox, oy, oz, dx, dy, dz, ok ? out.t : max, _x)) { Object.assign(out, _x); ok = true; }
+    return ok;
+  }
+  _ray(ox, oy, oz, dx, dy, dz, max, out) {
     const T = this.tri, marks = this.marks, st = ++this.stamp, start = this.cellStart, list = this.cellList;
     let best = max, bi = -1, bu = 0, bv = 0;
     let i = Math.floor((ox - this.x0) / CELL), j = Math.floor((oz - this.z0) / CELL);
@@ -135,6 +141,11 @@ export class CollisionWorld {
    * out: {x,y,z (push direction), depth, surf}
    */
   sphere(cx, cy, cz, r, out) {
+    let ok = this._ball(cx, cy, cz, r, out);
+    for (const w of this.extra) if (w._ball(cx, cy, cz, r, _x) && (!ok || _x.depth > out.depth)) { out.x = _x.x; out.y = _x.y; out.z = _x.z; out.depth = _x.depth; out.surf = _x.surf; ok = true; }
+    return ok;
+  }
+  _ball(cx, cy, cz, r, out) {
     const T = this.tri, marks = this.marks, st = ++this.stamp;
     const i0 = Math.floor((cx - r - this.x0) / CELL), i1 = Math.floor((cx + r - this.x0) / CELL);
     const j0 = Math.floor((cz - r - this.z0) / CELL), j1 = Math.floor((cz + r - this.z0) / CELL);
@@ -257,7 +268,7 @@ export class CollisionWorld {
 }
 
 const NONE = [];
-const _h = {};
+const _h = {}, _x = {};
 const _c = [0, 0, 0];
 
 function triHitsCell(ax, az, bx, bz, cx, cz, x, z) {

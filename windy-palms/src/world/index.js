@@ -11,10 +11,10 @@ export const SEA = [
 ];
 
 /**
- * @param {{only?:string[], onProgress?:(done:number, label:string)=>any, strict?:boolean}} o  only: part ids to build (default all)
+ * @param {{only?:string[], onProgress?:(done:number, label:string)=>any, strict?:boolean, extra?:Function[]}} o  only: part ids to build (default all); extra: more build(b) functions, for tests
  * @returns {Promise<{b:Builder, world:CollisionWorld, chunks:Array, signs:Array, glows:Array, waters:Array, spawns:Array, box:number[], groundAt:Function, report:Array}>}
  */
-export async function buildWorld({ only, onProgress, strict = false } = {}) {
+export async function buildWorld({ only, onProgress, strict = false, extra = [] } = {}) {
   const b = new Builder(), list = PARTS.filter((p) => !only || only.includes(p.id)), report = [];
   b.waters.push(...SEA);
   const mods = await Promise.all(list.map((p) => import(p.file).catch((e) => { if (strict) throw e; console.warn(`[world] ${p.id} not loaded: ${e.message}`); return null; })));
@@ -25,6 +25,7 @@ export async function buildWorld({ only, onProgress, strict = false } = {}) {
     try { fn(b); } catch (e) { if (strict) throw e; console.error(`[world] ${list[i].id} failed`, e); }
     b.R = R; b.T = T; b.S = S; report.push({ id: list[i].id, tris: b.triCount - t0, verts: b.vertCount - v0, ms: Math.round(performance.now() - w) });
   }
+  for (const fn of extra) fn(b);
   if (onProgress) await onProgress(list.length / (list.length + 2), 'Setting the concrete');
   const world = new CollisionWorld(); world.setGeometry(b.collision()); world.setEdges(b.edges); world.setGuides(b.guides); world.waters = b.waters;
   if (onProgress) await onProgress((list.length + 1) / (list.length + 2), 'Switching on the lights');

@@ -554,9 +554,10 @@ export class Builder {
   /**
    * Flat sign w x h metres, centred on x, standing on y = 0 and facing -Z (towards an approaching rider). Text is drawn into an atlas later.
    * style: { bg, fg, border, font: 'block' | 'sans' | 'script' | 'stencil', art, neon, round }. Newlines allowed.
+   * res: 0.25-1 shrinks its patch of the shared atlas; use about 0.4 for signs nobody rides close to.
    */
-  sign({ text = '', w = 4, h = 1, style = {}, back = true, both = false, glow = false, solid = false } = {}) {
-    const px = signSlot(this, w, h), S = { ...this.S, c: 0xffffff, mat: MAT.SIGN, surf: SURF.NORIDE, solid, aux: glow || style.neon ? 255 : 0 };
+  sign({ text = '', w = 4, h = 1, style = {}, back = true, both = false, glow = false, solid = false, res = 1 } = {}) {
+    const px = signSlot(this, w, h, res), S = { ...this.S, c: 0xffffff, mat: MAT.SIGN, surf: SURF.NORIDE, solid, aux: glow || style.neon ? 255 : 0 };
     this.signs.push({ text, w, h, style, px });
     const [u0, v0, u1, v1] = [px[0] / ATLAS, px[1] / ATLAS, (px[0] + px[2]) / ATLAS, (px[1] + px[3]) / ATLAS];
     this.quad([w / 2, 0, 0], [-w / 2, 0, 0], [-w / 2, h, 0], [w / 2, h, 0], S, { uv: [[u0, v1], [u1, v1], [u1, v0], [u0, v0]] });
@@ -596,9 +597,9 @@ export class Builder {
 
 export const ATLAS = 2048;
 /** Shelf allocator for sign textures: deterministic and DOM-free, so world building also runs in Node. */
-function signSlot(b, w, h) {
+function signSlot(b, w, h, res = 1) {
   const A = b._atlas || (b._atlas = { x: 0, y: 0, row: 0 });
-  const scale = Math.min(256 / Math.max(h, w / 4), 96 / Math.min(h, w) * 1.4, 512 / w, 384 / h);
+  const scale = res * Math.min(256 / Math.max(h, w / 4), 96 / Math.min(h, w) * 1.4, 512 / w, 384 / h);
   const pw = Math.max(16, Math.min(512, Math.round(w * scale))), ph = Math.max(16, Math.min(384, Math.round(h * scale)));
   if (A.x + pw + 2 > ATLAS) { A.x = 0; A.y += A.row + 2; A.row = 0; }
   if (A.y + ph + 2 > ATLAS) { A.full = true; return [0, 0, 16, 16]; }
