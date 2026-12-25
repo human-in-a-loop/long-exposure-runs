@@ -98,3 +98,27 @@ test('steered, the squid dives, rises, and cannot be driven through the cave wal
   // hard at the back of the cave from outside, and then at the island
   for (const [to, secs] of [[[CAVE.x, CAVE.z + 200], 12], [[ISLE.x, ISLE.z], 30]]) run(s, secs, (n, q, i) => { const d = Math.atan2(to[0] - q.p[0], to[1] - q.p[2]) - q.foot.yaw, t = Math.atan2(Math.sin(d), Math.cos(d)); i.mx = Math.max(-1, Math.min(1, -t * 2)); i.my = 1; i.lift = q.p[1] > -60 ? -0.6 : 0; assert.ok(beyond(q.p[0], q.p[2]) > 8, `ashore at ${q.p.map((v) => v.toFixed(0))}`); });
 });
+
+const { Tsunami, TALL } = await import('../src/tsunami.js');
+/** Send one from the west and play until it has gone, with the skater in it. */
+const flood = (s, every) => {
+  const T = new Tsunami(w, null, () => 0.5), ev = []; T.summon(Math.PI);
+  for (let n = 0; T.active && n < 200 / STEP; n++) { T.update(STEP, s); s.step(STEP, emptyInput()); ev.push(...s.drain(), ...T.drain()); assert.ok(s.p.every(Number.isFinite)); every?.(T); }
+  assert.ok(!T.active && w.surge === null, 'never ended'); return ev;
+};
+
+test('a tsunami sweeps away whoever is in the street', () => {
+  const at = d.spawns.find((q) => q.id === 'riverwalk'), s = mk([...at.p], 0), ev = flood(s);
+  assert.equal(ev[0].type, 'tsunami'); assert.equal(ev[0].from, 'west'); assert.ok(ev.some((e) => e.type === 'washed'), 'not washed'); assert.ok(Math.hypot(s.p[0] - at.p[0], s.p[2] - at.p[2]) > 8, 'did not move'); assert.ok(s.p[1] > WATER_Y - 2, `lost under the ground: ${s.p}`); assert.equal(ev.at(-1).type, 'tsunamiGone');
+});
+
+test('a tower roof stays dry', () => {
+  const q = [...d.pads].sort((a, b) => b.p[1] - a.p[1])[0], p = [q.p[0] + 2, q.p[1], q.p[2] + 1.5], s = mk(p, 0), ev = flood(s);
+  assert.ok(!ev.some((e) => e.type === 'washed' || e.type === 'fling')); assert.ok(ev.some((e) => e.type === 'dry')); assert.ok(Math.abs(s.p[1] - q.p[1]) < 1);
+});
+
+test('a boat out at sea goes up and over it and comes down again', () => {
+  const boats = fleet(), h = boats[0]; h.p = [-900, WATER_Y, 100]; const s = new Skater(w, { swims: true, bounds: OCEAN, steeds: boats }); s.reset([...h.p], 0, 0); run(s, 0.1, (n, q, i) => { i.hop = n === 0; }); h.p = [...s.p]; assert.ok(mount(s)); s.drain();
+  let top = -99; const ev = flood(s, () => { top = Math.max(top, s.p[1]); });
+  assert.ok(top > WATER_Y + TALL * 0.6, `only got to ${top.toFixed(1)}`); assert.ok(!ev.some((e) => e.type === 'washed')); run(s, 6, () => {}); assert.ok(s.foot?.horse && Math.abs(s.p[1] - WATER_Y) < 1.5, `still at ${s.p[1].toFixed(1)}`); assert.equal(w.waterAt(s.p[0], s.p[2]), WATER_Y);
+});

@@ -201,3 +201,6 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 28p
   .wide .billbox { top: calc(var(--t) + 2px); transform: scale(.84); transform-origin: 0 0; } .wide .toasts { position: absolute; left: -146px; top: 62px; justify-items: start; max-width: 236px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* under the wave: the whole picture goes to sea */
+.drenched::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 100% at 50% 40%, rgba(24, 132, 150, .38), rgba(4, 44, 74, .72)); z-index: 0; }

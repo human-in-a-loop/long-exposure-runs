@@ -263,7 +263,7 @@ export class CollisionWorld {
   }
 
   waterAt(x, z) {
-    for (const w of this.waters) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) return w.y;
+    for (const w of this.waters) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) return this.surge ? w.y + this.surge(x, z) : w.y;
     return -Infinity;
   }
 }

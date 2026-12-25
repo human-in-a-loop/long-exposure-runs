@@ -28,7 +28,7 @@ export function sail(s, dt, inp) {
   v[0] = sn * sp + cs * lat; v[2] = cs * sp - sn * lat;
   const B = s.bounds, X = clamp(p[0] + v[0] * dt, B[0] + 6, B[2] - 6), Z = clamp(p[2] + v[2] * dt, B[1] + 6, B[3] - 6);
   // the shallows stop it: feel ahead under whichever end is leading
-  const lead = sp >= 0 ? LEN : -LEN, wy = Math.max(WATER_Y, w.waterAt(p[0], p[2]));
+  const lead = sp >= 0 ? LEN : -LEN, wy = WATER_Y;
   if (!free && !floats(w, X + sn * lead, Z + cs * lead, wy) && floats(w, p[0], p[2], wy)) { if (Math.abs(sp) > 5) { s.emit('crash', { speed: Math.abs(sp) * 0.6, kind: 'shore' }); s.squashV -= 1.5; } v[0] *= -0.18; v[2] *= -0.18; } else { p[0] = X; p[2] = Z; }
   const v0 = Math.hypot(v[0], v[2]); for (const e of [1.7, 0, -1.7]) solid(s, R, HEIGHTS, 0, 0, sn * e, cs * e);
   const lost = v0 - Math.hypot(v[0], v[2]); if (lost > 5) { s.emit('crash', { speed: lost, kind: 'dock' }); s.squashV -= 2; }

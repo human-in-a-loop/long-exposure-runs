@@ -65,6 +65,7 @@ export class UI {
   toRoof() { const q = this.g.toRoof(); if (!q) return; this.resume(); this.sound('travel'); this.hud.banner('area', q.name, 'The hang glider is up here. Or just walk off.', 3200); this.hud.skipArea = ''; }
   summonSquid() { this.resume(); if (!this.g.summonSquid()) return; this.sound('travel'); this.hud.banner('area', 'Tiny, the colossal squid', 'Steer any time, or let it take you down to the cave.', 3600); this.hud.skipArea = ''; }
   rainWhales() { this.resume(); this.g.rainWhales(); }
+  callTsunami() { this.resume(); this.g.callTsunami(); }
   causeChaos() { this.resume(); this.g.causeChaos(); }
   toWater() { this.g.toWater(); this.resume(); this.sound('travel'); this.hud.banner('area', 'Water', 'Walk in and swim.', 2200); }
   tryDare(d) { this.g.toDare(d.id); this.resume(); this.sound('travel'); this.hud.skipArea = d.place; this.hud.banner('area', d.place, d.text, 4200); }
