@@ -45,7 +45,7 @@ export const DARES = [
   { id: 'spin', place: 'Anywhere', text: 'Land a 720.', ...land((e) => Math.abs(e.spin) >= 700) },
   { id: 'air', place: 'Anywhere', text: 'Get 10 m off the ground and ride away.', ...land((e) => e.height >= 10) },
   { id: 'manual', place: 'Anywhere', text: 'Hold a manual for 40 m.', ...over('manualOff', 'dist', 40) },
-  { id: 'switch', place: 'Anywhere', text: 'Land a flip trick switch.', ...land((e) => e.sw && e.tricks.some((t) => /flip/i.test(t.name))) },
+  { id: 'switch', place: 'Anywhere', text: 'Land a flip trick switch (rolling backwards).', ...land((e) => e.sw && e.tricks.some((t) => /flip/i.test(t.name))) },
   { id: 'combo', place: 'Anywhere', text: 'Bank a 15,000 point combo.', ...over('bank', 'value', 15000) },
   { id: 'crash', place: 'Anywhere', text: 'Hit the ground at 25 m/s. Ouch.', ...over('bail', 'impact', 25) },
 ];

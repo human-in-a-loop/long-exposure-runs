@@ -159,8 +159,9 @@ export class Skater {
     // manual: thumb resting on the pad
     const near = this.groundT > 0.03 && flat && Math.abs(vf) > 1.2 && !this.slide;
     const wantM = inp.padOn && inp.padT > 0.1 && this.crouch < 0.25 && inp.padY > -0.3 && !this.tow;
-    if (wantM && near && !this.manual) { this.manual = { nose: inp.padY > 0.35, d: 0, t: 0 }; this.emit('manualOn', { name: this.manual.nose ? 'Nose Manual' : 'Manual' }); }
-    if (this.manual) { this.manual.d += Math.abs(vf) * dt; this.manual.t += dt; if (!wantM || !flat || Math.abs(vf) < 0.8) this._endManual(); }
+    if (wantM && near && !this.manual && (inp.padT < 0.6 || this.groundT < 0.25) && (inp.drive <= 0.3 || Math.abs(vf) > 4.5)) { this.manual = { nose: inp.padY > 0.35, d: 0, t: 0 }; this.emit('manualOn', { name: this.manual.nose ? 'Nose Manual' : 'Manual' }); }
+    if (this.manual && !this.manual.nose && this.manual.t < 1 && wantM && inp.padY > 0.45) { this.manual.nose = true; this.emit('manualOn', { name: 'Nose Manual' }); }
+    if (this.manual) { this.manual.d += Math.abs(vf) * dt; this.manual.t += dt; if (!wantM || !flat || Math.abs(vf) < (inp.drive > 0.3 ? 3 : 0.8)) this._endManual(); }
 
     scale(v, f, vf); addS(v, v, l, vl);
     if (this.tow) this._pull(dt, inp);
@@ -386,7 +387,7 @@ export class Skater {
       want = target / Math.max(0.04, tl * 0.9); this.miss = target;
     } else this.miss = 0;
     if (Math.abs(st) > 0.25) { this.free = true; this.spinV = approach(this.spinV, -st * max, 34 * dt); }
-    if (want !== null && this.assist > 0 && (Math.abs(st) <= 0.25 || (tl < 0.2 && Math.abs(this.miss) < 1.2))) { const lim = tl < 0.25 ? 11 : 7; this.spinV += (clamp(want, -lim, lim) - this.spinV) * damp(tl < 0.25 ? 40 : 12, dt); }
+    if (want !== null && this.assist > 0 && (Math.abs(st) <= 0.25 || (Math.abs(st) < 0.7 ? tl < 0.28 : tl < 0.2 && Math.abs(this.miss) < 1.2))) { const lim = tl < 0.25 ? 11 : 7; this.spinV += (clamp(want, -lim, lim) - this.spinV) * damp(tl < 0.25 ? 40 : 12, dt); }
     else if (Math.abs(st) <= 0.25) this.spinV *= Math.exp(-2 * dt);
     rotAxis(f, f, up, this.spinV * dt); reject(f, f, up); norm(f); this.spin += this.spinV * dt;
 

@@ -112,7 +112,7 @@ export class Combo {
       const parts = [], spin = Math.round(Math.abs(e.spin) / 180) * 180, big = e.height > 1.6;
       const names = e.tricks.map((t) => t.name).filter((n, i, a) => !(n === 'Ollie' && (a.length > 1 || spin || e.grabs.length)));
       let pts = e.tricks.reduce((a, t) => a + t.pts, 0) + e.grabs.reduce((a, g) => a + g.pts + Math.min(500, g.time * 160), 0);
-      if (spin >= 180 && (e.popped || big || e.vert)) { parts.push(`${e.vert ? '' : e.spinSide + ' '}${spin}`.trim()); pts += SPIN_PTS[Math.min(1440, spin)] || 0; }
+      if (spin >= 180 && (e.popped || big || e.vert || e.airTime > 0.55)) { parts.push(`${e.vert ? '' : e.spinSide + ' '}${spin}`.trim()); pts += SPIN_PTS[Math.min(1440, spin)] || 0; }
       parts.push(...names, ...e.grabs.map((g) => g.name));
       if (big && !e.dropped) pts += 60 * e.height;
       if (e.height > s.bestAir) s.bestAir = e.height;

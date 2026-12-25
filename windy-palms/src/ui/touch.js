@@ -53,7 +53,7 @@ export class Touch {
   _lost(e) { if (!this.role.size) return; const live = new Set(); for (const t of e.touches) live.add(t.identifier); if (e.type === 'touchstart') for (const t of e.changedTouches) live.delete(t.identifier); for (const id of [...this.role.keys()]) if (!live.has(id)) this._drop(id); }
   _drop(id, t, at) {
     const r = this.role.get(id); if (!r) return; this.role.delete(id);
-    if (r.name === 'look' && t && this.ui.mode === 'foot' && at - r.t0 < 260 && Math.hypot(t.clientX - r.x0, t.clientY - r.y0) < 14) this.jump = true;
+    if (r.name === 'look' && t && this.ui.mode === 'foot' && at - r.t0 < 350 && Math.hypot(t.clientX - r.x0, t.clientY - r.y0) < 18) this.jump = true;
     if (r.name === 'stick') { this.stick.end(); this.ring.classList.remove('on'); } else if (r.name === 'pad') { if (t) this.pad.end(t.clientX, t.clientY, at); else this.pad.cancel(); this.well.classList.remove('on'); this.fan.classList.remove('on'); }
   }
   release() { for (const id of [...this.role.keys()]) this._drop(id); this.mouse = null; }

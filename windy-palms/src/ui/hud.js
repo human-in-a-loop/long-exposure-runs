@@ -54,7 +54,7 @@ export class Hud {
       case 'land': this.nameT = Math.min(this.nameT, 0.35); if (e.height >= 3.2) this.banner('air', `${airWord(e.height)} ${e.height.toFixed(1)}`, e.height > (g.records.bestAir || 0) + 0.05 && g.records.bestAir > 0 ? 'New best' : '', 1500, 3, 'm'); break;
       case 'gap': this.banner('gap', e.name, `Gap +${num(e.pts)}`, 1900, 4); break;
       case 'dare': this.toast(`Dare done: ${e.text}`, 'check', 'dare'); break;
-      case 'talk': if (this.ui.tutor?.step || !this.tray.hidden || this.toastBox.children.length) break; setTimeout(() => { if (g.state === 'play') this.toast(h('span', {}, h('b', {}, e.who), ` ${e.text}`), 'talk', 'talk'); }, (e.after || 0) * 1000); break;
+      case 'talk': if (this.ui.tutor?.step?.side || !this.tray.hidden || this.toastBox.children.length) break; setTimeout(() => { if (g.state === 'play') this.toast(h('span', {}, h('b', {}, e.who), ` ${e.text}`), 'talk', 'talk'); }, (e.after || 0) * 1000); break;
       case 'area': if (this.skipArea !== e.name) this.banner('area', e.name, e.sub, 2400, 0); this.skipArea = ''; break;
       case 'lift': this.toast(e.label || 'Going up', 'ramp'); this.nameT = 0; break; case 'lost': this.toast('That is the edge of the map. Nice try.', 'map'); break;
       case 'hopOff': if (!this.walked) { this.walked = true; this.toast({ keys: 'W A S D to walk, Space to jump, F to get back on', pad: 'A jumps, LB puts you back on the board' }[this.ui.root.dataset.input] || `Drag on the ${g.settings.swap ? 'left' : 'right'} to look, tap there to jump`, 'walk', 'long'); } break;
@@ -98,11 +98,11 @@ export class Hud {
       this._number(v); }
 
     // getting off and on again: offered beside the right thumb once you have come to rest
-    const foot = v.mode === 'foot', rest = v.mode === 'ground' && v.speed < 2.2 && v.up[1] > 0.85 && !v.tow && !this.ui.tutor.step; this.calmT = rest ? this.calmT + dt : 0; const offer = foot || this.calmT > 0.6; if (this.hopB.hidden === offer) this.hopB.hidden = !offer;
+    const foot = v.mode === 'foot', rest = v.mode === 'ground' && v.speed < 2.2 && v.up[1] > 0.85 && !v.tow && !this.ui.tutor.step?.side; this.calmT = rest ? this.calmT + dt : 0; const offer = foot || this.calmT > 0.6; if (this.hopB.hidden === offer) this.hopB.hidden = !offer;
     if (foot !== this.afoot) { this.afoot = foot; this.ui.root.classList.toggle('foot', foot); this.hopB.innerHTML = ICON[foot ? 'board' : 'walk']; this.hopB.setAttribute('aria-label', foot ? 'Back on the board' : 'Get off and walk'); }
 
     // name of the moment, then distance or height beside it
-    if (!this.towTold && g.sk?.near && v.speed > 3) { this.towTold = true; this.toast('Behind a car, rest your right thumb to grab on.', 'trick'); }
+    if (!this.towTold && g.sk?.near && v.speed > 3) { this.towTold = true; this.toast({ keys: 'Behind a car, hold E to grab on.', pad: 'Behind a car, hold B to grab on.' }[this.ui.root.dataset.input] || `Behind a car, rest your ${g.settings.swap ? 'left' : 'right'} thumb to grab on.`, 'trick'); }
     if (v.mode === 'grind' || v.manual || v.tow) { this.dist += v.speed * dt; if (this.manual && this.dist > 1.6) { this.say(this.manual, 9); this.manual = null; } if (this.liveOn && (v.mode === 'grind' || v.tow || this.nameT > 1)) this.nameT = Math.max(this.nameT, 0.4); }
     else if (v.mode === 'air' && this.liveOn && this.nameT > 0 && v.airT > 0.3 && v.height > 1.3) this.nameT = Math.max(this.nameT, 0.3);
     if (!this.liveOn && v.mode === 'air' && v.airT > 0.45 && v.height > 1.8) { this.say('Air', 0.4); }
