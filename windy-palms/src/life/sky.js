@@ -2,28 +2,24 @@
 import { rng, TAU } from '../core/math.js';
 import { beachY } from '../world/layout.js';
 import { LAMP, GLASS } from './shape.js';
-
-// our own 5 x 7 block letters: one number per row, high bit on the left
-const FONT = { A: [14, 17, 17, 31, 17, 17, 17], C: [15, 16, 16, 16, 16, 16, 15], D: [30, 17, 17, 17, 17, 17, 30], E: [31, 16, 16, 30, 16, 16, 31], G: [15, 16, 16, 19, 17, 17, 14], H: [17, 17, 17, 31, 17, 17, 17], I: [14, 4, 4, 4, 4, 4, 14], L: [16, 16, 16, 16, 16, 16, 31], N: [17, 25, 25, 21, 19, 19, 17], O: [14, 17, 17, 17, 17, 17, 14], P: [30, 17, 17, 30, 16, 16, 16], R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4], U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 10, 10, 4], Y: [17, 17, 10, 4, 4, 4, 4], 2: [14, 17, 1, 6, 8, 16, 31], 4: [18, 18, 18, 31, 2, 2, 2], ' ': [0, 0, 0, 0, 0, 0, 0], ':': [0, 4, 4, 0, 4, 4, 0] };
-/** Calls cell(u0, u1, v) for every run of ink; u runs right in reading direction, v down. */
-function ink(text, cell) { [...text].forEach((ch, i) => FONT[ch].forEach((row, v) => { let a = -1; for (let k = 0; k <= 5; k++) { const on = k < 5 && row >> (4 - k) & 1; if (on && a < 0) a = k; if (!on && a >= 0) { cell(i * 6 + a, i * 6 + k, v); a = -1; } } })); return text.length * 6 - 1; }
+import { ink, inkWidth } from './letters.js';
 
 const BL = 21, BR = 6.6;                                   // half length and radius of the hull
 function blimp(s) {
   const N = 20, st = [[-1, 0.04], [-0.94, 0.3], [-0.8, 0.56], [-0.55, 0.82], [-0.25, 0.97], [0.05, 1], [0.35, 0.95], [0.62, 0.78], [0.82, 0.55], [0.95, 0.28], [1, 0.03]], col = [0xff7f5a, 0xff7f5a, 0xf6b04a, 0xf8efdc, 0xf8efdc, 0xf8efdc, 0xf8efdc, 0xf6b04a, 0xff7f5a, 0xff7f5a];
   const P = (z, r) => Array.from({ length: N }, (_, i) => { const a = TAU * i / N; return [Math.cos(a) * r * BR, Math.sin(a) * r * BR, z * BL]; }); for (let i = 0; i < st.length - 1; i++) s.with({ c: col[i], gloss: 0.35 }, () => s.loft([P(...st[i]), P(...st[i + 1])], { caps: false }));
   const rad = (z) => { z /= BL; for (let i = 0; i < st.length - 1; i++) if (z <= st[i + 1][0]) { const t = (z - st[i][0]) / (st[i + 1][0] - st[i][0]); return BR * (st[i][1] + (st[i + 1][1] - st[i][1]) * t); } return 0; };
-  const u = 0.375, on = (d, z, y) => { const r = rad(z) + 0.2; return [d * Math.sqrt(Math.max(0, r * r - y * y)), y, z]; }, W = 11 * 6 - 1;
-  s.with({ c: 0x5b2f63, gloss: 0.2, lamp: 0 }, () => { for (const d of [1, -1]) ink('NOT A CLOUD', (a, b, v) => { for (let k = a; k < b; k++) { const z = (q) => d * (W / 2 - q) * u, y0 = 0.3 - v * u - u, y1 = y0 + u; s.poly([on(d, z(k), y1), on(d, z(k), y0), on(d, z(k + 1), y0), on(d, z(k + 1), y1)]); } }); });
+  const u = 0.375, on = (d, z, y) => { const r = rad(z) + 0.2; return [d * Math.sqrt(Math.max(0, r * r - y * y)), y, z]; }, W = inkWidth('NOT A CLOUD');
+  s.with({ c: 0x5b2f63, gloss: 0.2, lamp: 0 }, () => { for (const d of [1, -1]) ink('NOT A CLOUD', (a, b, v) => { for (let k = a; k < b; k++) { const z = (q) => d * (W / 2 - q) * u, y0 = 0.3 - v * u - u, y1 = y0 + u; s.poly([on(d, z(k), y1), on(d, z(k), y0), on(d, z(k + 1), y0), on(d, z(k + 1), y1)]); } }, true); });
   for (let i = 0; i < 4; i++) s.at(0, 0, 0, { roll: i * TAU / 4 + TAU / 8 }, () => s.with({ c: i % 2 ? 0x25c0b7 : 0x1b9d96, gloss: 0.3 }, () => s.loft([[-21.5, 3.6, 8.2], [-19, 2.6, 8.4], [-13.5, 4.2, 4.6]].map(([z, a, b]) => [[0.12, a, z], [0.08, b, z], [-0.08, b, z], [-0.12, a, z]]))));
   s.with({ c: 0x25c0b7, gloss: 0.5 }, () => s.at(0, -BR - 0.75, 1, () => s.body([[-3.6, 0.7, -0.4, 0.9], [-3, 1.1, -0.9, 1], [2.6, 1.1, -0.9, 1], [3.6, 0.7, -0.5, 0.9]], { r: 0.3 }))); s.with({ ...GLASS, lamp: LAMP.WINDOW }, () => { for (const d of [1, -1]) for (let i = 0; i < 4; i++) { const z = -1.7 + i * 1.4, p = [[z + 1.1, -BR - 0.9], [z, -BR - 0.9], [z, -BR - 0.2], [z + 1.1, -BR - 0.2]].map(([a, y]) => [d * 1.12, y, a]); s.poly(d > 0 ? p : p.reverse()); } }); s.with({ c: 0x4a4652 }, () => s.rod([0, -4, -16], [0, -1, -24], 0.05));
 }
 const LINES = ['GRAVITY:', 'OPEN 24 HOURS'], PX = 0.52;
 function banner(s) {                                      // hangs behind its own origin, towards -z
-  const W = LINES[1].length * 6 - 1, len = (W + 6) * PX, cols = 14, top = 5.2, bot = -5.2; s.with({ slot: 2, gloss: 0.05 }, () => {
+  const W = inkWidth(LINES[1]), len = (W + 6) * PX, cols = 14, top = 5.2, bot = -5.2; s.with({ slot: 2, gloss: 0.05 }, () => {
     s.with({ c: 0x4a4652 }, () => { s.rod([0, 0, 6], [0, top, 0], 0.05); s.rod([0, 0, 6], [0, bot, 0], 0.05); s.box(-0.08, bot, -0.1, 0.08, top, 0.1); });
     s.with({ c: 0xf8efdc }, () => { for (let i = 0; i < cols; i++) { const a = -len * i / cols, b = -len * (i + 1) / cols; s.leaf([[0, bot, a], [0, top, a], [0, top, b], [0, bot, b]]); } }); s.with({ c: 0xff4f8b }, () => { for (let i = 0; i < cols; i++) { const a = -len * i / cols, b = -len * (i + 1) / cols; for (const [y0, y1] of [[top - 0.5, top], [bot, bot + 0.5]]) for (const d of [1, -1]) { const p = [[d * 0.2, y0, a], [d * 0.2, y1, a], [d * 0.2, y1, b], [d * 0.2, y0, b]]; s.poly(d > 0 ? p.reverse() : p); } } });
-    LINES.forEach((L, row) => { const w = L.length * 6 - 1; for (const d of [1, -1]) s.with({ c: row ? 0x1b8f89 : 0x5b2f63 }, () => ink(L, (a, b, v) => { const z = (q) => -len / 2 + d * (w / 2 - q) * PX, y1 = (row ? -0.35 : 4.2) - v * PX, y0 = y1 - PX; s.poly([[d * 0.3, y1, z(a)], [d * 0.3, y0, z(a)], [d * 0.3, y0, z(b)], [d * 0.3, y1, z(b)]]); })); });
+    LINES.forEach((L, row) => { const w = inkWidth(L); for (const d of [1, -1]) s.with({ c: row ? 0x1b8f89 : 0x5b2f63 }, () => ink(L, (a, b, c, e) => { const z = (q) => -len / 2 + d * (w / 2 - q) * PX, top = row ? -0.35 : 4.2, y1 = top - c * PX, y0 = top - e * PX; s.poly([[d * 0.3, y1, z(a)], [d * 0.3, y0, z(a)], [d * 0.3, y0, z(b)], [d * 0.3, y1, z(b)]]); })); });
   });
 }
 function kite(s, a, b, tail) {

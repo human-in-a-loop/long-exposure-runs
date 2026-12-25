@@ -1,5 +1,5 @@
-// Everything in the city that moves by itself: traffic, trains, the big wheel, boats, birds, blimp, kites and people.
-// Budget: at most 13 draw calls and 60k triangles, well under a millisecond per frame, nothing allocated while running.
+// Everything in the city that moves by itself: traffic, trains, the big wheel, boats, birds, blimp, kites, people and their dogs.
+// Budget: at most 14 draw calls and 60k triangles, well under a millisecond per frame, nothing allocated while running.
 import { G } from '../render/globals.js';
 import { GlowSet } from '../render/sky.js';
 import { WATER_Y, WHEEL } from '../world/layout.js';
@@ -22,13 +22,13 @@ export class Life {
   constructor(renderer, data) {
     this.r = renderer; this.d = data; this.t = 0; this.on = true; this.cull = true; this.onEvent = null; this.msg = { type: '', kind: '', p: [0, 0, 0], v: [0, 0, 0], n: 0 };
     const world = data.world, ground = data.groundAt || (() => 0), near = (x, z) => { const y = ground(x, z, 3); return y > -1.2 && y < 1.2 ? y : 0; }, spot = (x, z) => { const y = ground(x, z, 5); return y > WATER_Y + 0.02 ? y : null; };
-    this.fleet = makeFleet(); this.traffic = new Traffic({ heightAt: near }); this.traffic.setSizes(this.fleet); this.trains = new Trains(); this.rig = new Rig(); this.wheel = new Wheel(this.rig); this.rig.mark(); this.boats = new Boats(this.rig); this.rig.mark(); this.sky = new Sky(this.rig); this.rig.mark(); this.birds = new Birds(spot); this.crowd = new Crowd(world, ground); this.decals = makeDecals(150); this.halos = new GlowSet(HALOS); this.spots = this.halos.a.array; this.hues = this.halos.c.array;
+    this.fleet = makeFleet(); this.traffic = new Traffic({ heightAt: near }); this.traffic.world = world; this.traffic.setSizes(this.fleet); this.trains = new Trains(); this.rig = new Rig(); this.wheel = new Wheel(this.rig); this.rig.mark(); this.boats = new Boats(this.rig); this.rig.mark(); this.sky = new Sky(this.rig); this.rig.mark(); this.birds = new Birds(spot); this.crowd = new Crowd(world, ground, data); this.decals = makeDecals(150); this.halos = new GlowSet(HALOS); this.spots = this.halos.a.array; this.hues = this.halos.c.array;
     for (const c of this.traffic.cars) { const K = this.fleet[c.kind]; c.box = { x: 0, y: 0, z: 0, hx: K.hx, hy: K.h / 2, hz: K.hz, yaw: 0, vx: 0, vz: 0, kind: K.box || 'car', ref: c, horn: 0 }; }
     for (const s of [this.traffic, this.trains, this.birds, this.crowd]) s.events = (type, o) => this._say(type, o);
     this.eye = { x: 0, y: 0, z: 0, fx: 0, fz: 1, k: 1.5, on: false }; this._seen = (x, z, r) => this._inView(x, z, r); this._shadow = (x, y, z, yaw, hx, hz, h, k) => this.decals.put(x, y, z, yaw, hx, hz, h, k); this._halo = (x, y, z, c, r, day) => this._glow(x, y, z, c, r, day);
     this.signals = []; import('../world/dressing.js').then((m) => this._hang(m.SIGNALS || [])).catch(() => { /* no street furniture, no lights to switch */ });
-    this.air = { t: 0, h: 0, bail: false }; this.told = false;
-    if (renderer?.scene) renderer.scene.add(...this.fleet.map((k) => k.batch.mesh), this.trains.batch.mesh, this.rig.build(), this.birds.batch.mesh, this.crowd.batch.mesh, this.decals.mesh, this.halos.mesh); else this.rig.build();
+    this.air = { t: 0, h: 0, bail: false }; this.told = false; this.was = '';
+    if (renderer?.scene) renderer.scene.add(...this.fleet.map((k) => k.batch.mesh), this.trains.batch.mesh, this.rig.build(), this.birds.batch.mesh, this.crowd.batch.mesh, this.crowd.dogs.batch.mesh, this.decals.mesh, this.halos.mesh); else this.rig.build();
   }
   /** Show or hide the traffic. Everything else stays. */
   enable(on) { this.on = this.traffic.on = !!on; }
@@ -38,22 +38,25 @@ export class Life {
   }
   _say(type, o) { if (!this.onEvent) return; const m = this.msg; m.type = type; m.kind = o.K?.id || ''; m.p[0] = o.x; m.p[1] = o.y; m.p[2] = o.z; m.v[0] = o.vx || 0; m.v[1] = 0; m.v[2] = o.vz || 0; m.n = o.n || 1; this.onEvent(m); }
 
-  _look() { const c = this.r?.camera, e = this.eye; e.on = !!c && this.cull; if (!c) return; const m = c.matrixWorld.elements; e.x = c.position.x; e.y = c.position.y; e.z = c.position.z; const l = Math.hypot(m[8], m[10]) || 1; e.fx = -m[8] / l; e.fz = -m[10] / l; e.tilt = Math.min(1, Math.abs(m[9])); e.k = Math.tan((c.fov || 60) * Math.PI / 360) * (c.aspect || 1) * 1.12 + 0.12 + e.tilt * 1.5; }
+  _look() { const c = this.r?.camera, e = this.eye; e.on = !!c && this.cull; if (!c) return; const m = c.matrixWorld.elements; e.x = c.position.x; e.y = c.position.y; e.z = c.position.z; const l = Math.hypot(m[8], m[10]) || 1; e.fx = -m[8] / l; e.fz = -m[10] / l; e.tilt = Math.min(1, Math.abs(m[9])); const P = c.projectionMatrix?.elements, half = P?.[0] ? (1 + Math.abs(P[8])) / P[0] : Math.tan((c.fov || 60) * Math.PI / 360) * (c.aspect || 1); e.k = half * 1.12 + 0.12 + e.tilt * 1.5; }   // from the lens itself, because menus slide the picture sideways
   /** Generous test from above: could a thing of radius r at (x, z) be in the picture? Steep views count as seeing all around. */
   _inView(x, z, r) { const e = this.eye; if (!e.on || e.tilt > 0.8) return true; const dx = x - e.x, dz = z - e.z, f = dx * e.fx + dz * e.fz; return f > -r - 3 && Math.abs(dx * e.fz - dz * e.fx) < Math.max(f, 0) * e.k + r + 4; }
   _glow(x, y, z, c, r, day) { if (this.nGlow >= HALOS) return; const i = this.nGlow++ * 4, a = this.spots, h = this.hues; a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = r; h[i] = c >> 16 & 255; h[i + 1] = c >> 8 & 255; h[i + 2] = c & 255; h[i + 3] = day ? 255 : 0; }
 
   update(dt, view) {
     const v = view || BUILD_STILL; dt = Math.min(dt, 0.1); this.t += dt; const night = G.uNight.value, parts = this.r?.particles || null; this._look();
-    if (dt > 0) { if (!this.told) this._guess(dt, v); this.traffic.update(dt, v, this._seen); this.traffic.bumps(dt, this.d.world, v.p[0], v.p[2]); this.trains.update(dt, night, parts, v.p); this.wheel.update(dt, this.t); this.boats.update(dt, this.t); this.sky.update(dt, this.t, v.p, parts); this.birds.update(dt, this.t, v, this._seen); this.crowd.update(dt, v, this._seen); }
-    this._boxes(v.p); this._draw(night);
+    if (dt > 0) { if (!this.told) this._guess(dt, v); this.traffic.update(dt, v, this._seen); this.traffic.bumps(dt, this.d.world, v.p[0], v.p[2]); this.trains.update(dt, night, parts, v); this.wheel.update(dt, this.t); this.boats.update(dt, this.t); this.sky.update(dt, this.t, v.p, parts); this.birds.update(dt, this.t, v, this._seen); this.crowd.update(dt, v, this._seen); }
+    if (this.was === 'bail' && v.mode !== 'bail') this._spare(v.p); this.was = v.mode; this._boxes(v.p); this._draw(night);
   }
+  /** Whoever gets up right where a car or train has come to a stop may walk out of it, instead of being knocked over again. */
+  _spare(p) { for (const c of this.traffic.cars) c.box.pass = within(c.box, p, 1); for (const t of this.trains.trains) for (const c of t.cars) c.box.pass = within(c.box, p, 1); }
   /** Spot a big landing from the view alone. */
   _guess(dt, v) { const a = this.air; if (v.mode === 'air') { a.t += dt; a.h = Math.max(a.h, v.height || 0); a.trick = a.trick || !!v.trick || !!v.grab; } else { if (v.mode === 'ground' && a.t > 0 && (a.h > 1.7 || (a.trick && a.h > 1.1))) this.crowd.applause(v.p, Math.min(30, 12 + a.h * 3), Math.min(3.4, 1 + a.h * 0.35)); a.t = 0; a.h = 0; a.trick = false; } }
   _boxes(p) {
     const list = this.d.world?.boxes; if (!list) return; let n = 0;
-    if (this.on) for (const c of this.traffic.cars) { if (!c.lane) continue; const b = c.box; b.x = c.x; b.y = c.y + c.up + b.hy; b.z = c.z; b.yaw = c.yaw; b.vx = c.vx; b.vz = c.vz; b.horn = c.horn; if (near(b, p, 60)) list[n++] = b; }
-    for (const t of this.trains.trains) for (const c of t.cars) if (near(c.box, p, 145)) list[n++] = c.box;   // listed from further off, because they can be heard
+    if (this.on) for (const c of this.traffic.cars) { if (!c.lane) continue; const b = c.box; b.x = c.x; b.y = c.y + c.up + b.hy; b.z = c.z; b.yaw = c.yaw; b.vx = c.vx; b.vz = c.vz; b.horn = c.horn; if (b.tow) { const q = c.swing * (b.hz + 0.6); b.vx -= Math.cos(c.yaw) * q; b.vz += Math.sin(c.yaw) * q; }      // the tail of a long car swings out in a bend, and whoever hangs on has to go with it
+      if (near(b, p, 60) && !(b.pass && (b.pass = within(b, p, 0.6)))) list[n++] = b; }
+    for (const t of this.trains.trains) for (const { box: b } of t.cars) if (near(b, p, 145) && !(b.pass && (b.pass = within(b, p, 0.6)))) list[n++] = b;   // listed from further off, because they can be heard
     for (const b of this.boats.list) if (b.box && near(b.box, p, 60)) list[n++] = b.box; list.length = n;
   }
   _draw(night) {
@@ -84,4 +87,6 @@ export class Life {
   }
 }
 const near = (b, p, r) => (b.x - p[0]) ** 2 + (b.z - p[2]) ** 2 < r * r;
+/** Is a skater standing at p inside this box, or closer than m to it? */
+const within = (b, p, m) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), x = p[0] - b.x, z = p[2] - b.z; return Math.abs(x * c - z * s) < b.hx + m && Math.abs(x * s + z * c) < b.hz + m && Math.abs(p[1] + 0.9 - b.y) < b.hy + 1; };
 const LENS = [0xff3a2c, 0xffb02a, 0x35f08a];

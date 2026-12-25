@@ -37,6 +37,10 @@ export class Shape {
   /** Cylinder or cone between two heights. */
   cyl(y0, y1, r0, r1 = r0, n = 8, { caps = true } = {}) { const R = (r, y) => Array.from({ length: n }, (_, i) => { const a = -TAU * i / n; return [r * Math.cos(a), y, r * Math.sin(a)]; }); const A = R(r0, y0), B = R(r1, y1); for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (r1 < 1e-4) this.tri(A[i], A[j], B[i]); else if (r0 < 1e-4) this.tri(A[i], B[j], B[i]); else this.quad(A[i], A[j], B[j], B[i]); } if (caps) { if (r1 > 1e-4) this.poly(B); if (r0 > 1e-4) this.poly(A.reverse()); } }
   ball(rx, ry = rx, rz = rx, n = 8, m = 5) { const P = (i, j) => { const a = -TAU * i / n, t = Math.PI * j / m; return [rx * Math.sin(t) * Math.cos(a), -ry * Math.cos(t), rz * Math.sin(t) * Math.sin(a)]; }; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1); if (j === 0) this.tri(a, c, d); else if (j === m - 1) this.tri(a, b, d); else this.quad(a, b, c, d); } }
+  /** Skin over level rings of equal length, listed from the bottom up, each running the way cyl() does (clockwise seen from above). */
+  stack(R, { low = false, top = false } = {}) { const n = R[0].length; for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < n; i++) { const k = (i + 1) % n; this.quad(R[j][i], R[j][k], R[j + 1][k], R[j + 1][i]); } if (top) this.poly(R.at(-1)); if (low) this.poly([...R[0]].reverse()); }
+  /** Upright plate: outline [z, y] counter-clockwise seen from the left, t thick, standing at x. */
+  plate(pts, t, x = 0) { const a = pts.map(([z, y]) => [x + t / 2, y, z]), b = pts.map(([z, y]) => [x - t / 2, y, z]); this.poly(a); this.poly([...b].reverse()); pts.forEach((_, i) => { const j = (i + 1) % pts.length; this.quad(b[i], b[j], a[j], a[i]); }); }
   /** Straight rod of square section, open at both ends. */
   rod(a, b, r) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); this.at(...a, { yaw: Math.atan2(d[0], d[2]), pitch: -Math.asin(d[1] / l) }, () => this.box(-r, -r, 0, r, r, l, false)); }
   get count() { return this.t.length; }
