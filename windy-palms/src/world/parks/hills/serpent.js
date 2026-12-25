@@ -56,6 +56,11 @@ export function buildSerpent(b) {
     serpent.shoulder(b, rows.filter((s) => s <= (sg > 0 ? S_END : 593) - 3), sg, { cap: 0.55, reach: 5, capStyle: { c: PAL.concrete, mat: MAT.CONCRETE } });
     const e = sg > 0 ? S_END : 570; b.edge(serpent.lips(sg, 0, e), { kind: 'coping', inward: serpent.inwards(sg, 0, e) });
   }
+  // The run-out's wall on the street side stands across the pavement. Its back, which the earth bank leaves open, and a curved bank in front: from the street you ride up and drop in.
+  b.quad([-71, -0.7, -202.9], [-71.42, -0.7, -210.4], [-71.42, 3.36, -210.4], [-71, 3.33, -202.9], { c: PAL.concrete, mat: MAT.CONCRETE });
+  const face = [[-210.2, -71.36, 3.35, 1], [-207, -71.22, 3.27, 1], [-204.2, -71.08, 3.21, 1], [-203.1, -69.9, 3.3, 1], [-202.2, -68.42, 3.35, 1], [-198, -68.2, 3.35, 1], [-195, -67.66, 3.35, 1], [-192, -66.71, 3.35, 1], [-189.5, -65.68, 3.38, 0.8], [-187, -64.4, 3.51, 0.42], [-184.6, -62.8, 3.7, 0]], bow = [[0, 1], [0.3, 0.52], [0.62, 0.18], [1, 0]];
+  const at = ([z, x, top, k], [o, h]) => { const y = z < -206 ? -0.6 : -0.02; return [x + o * 2.9 * k, y + (top * k - y) * h, z]; };
+  for (let i = 1; i < face.length; i++) for (let j = 1; j < bow.length; j++) b.quad(at(face[i], bow[j - 1]), at(face[i], bow[j]), at(face[i - 1], bow[j]), at(face[i - 1], bow[j - 1]), { c: j === 3 ? PAL.white : PAL.hotPink, mat: MAT.PAINT });
   // twin rails down the straight after the first table, standing clear of the middle line
   for (const [a, c] of [[-3.7, PAL.turquoise], [3.7, PAL.hotPink]]) {
     const at = (s, h) => { const f = serpent.frame(s), p = serpent.floorAt(s, a); return p.map((v, q) => v + f.u[q] * h); }, pts = Array.from({ length: 9 }, (_, i) => at(259 + i * 3, 0.42));

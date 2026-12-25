@@ -64,7 +64,7 @@ export function walk(s, dt, inp) {
   // legs
   const pace = Math.hypot(v[0], v[2]); if (o.air <= 0 && o.skid <= 0) { const q = o.phase; if (pace > 0.25) { o.phase = (q + pace * dt / stride(pace)) % 1; for (const at of [0.02, 0.52]) if (q < at && o.phase >= at) s.emit('step', { speed: pace, surf: s.surf, side: at < 0.5 ? 1 : -1 }); } else if (o.phase > 0) o.phase = Math.abs(q - 0.25) < 0.02 || Math.abs(q - 0.75) < 0.02 ? q : (q + dt * 0.8) % 1; }
   s.airT = o.air;
-  if (o.air <= 0 && n[1] > 0.97 && (s.safeT += dt) > 0.45 && s.surf !== SURF.STAIRS && s.surf !== SURF.NORIDE && !w.boxHit(p[0], p[1] + 0.5, p[2], 1.5)) { s.safeT = 0; copy(s.safe2.p, s.safe.p); copy(s.safe2.f, s.safe.f); copy(s.safe.p, p); copy(s.safe.f, f); }
+  if (o.air <= 0 && n[1] > 0.97 && (s.safeT += dt) > 0.45 && s.surf !== SURF.STAIRS && s.surf !== SURF.NORIDE && !w.boxHit(p[0], p[1] + 0.5, p[2], 1.5)) s.keep(p, f, true);
 }
 /** Metres covered by a left and a right step together. */
 export const stride = (sp) => lerp(1.05, 2.7, clamp01((sp - 0.8) / (RUN - 0.8)));

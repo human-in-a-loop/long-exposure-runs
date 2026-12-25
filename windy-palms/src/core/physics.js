@@ -32,7 +32,7 @@ export class Skater {
     this.events = [];
     this.off = v3(); this.qoff = [0, 0, 0, 1];           // decaying visual offsets that hide position / rotation snaps
     this.q = [0, 0, 0, 1]; this.view = {};
-    this.safe = { p: v3(), f: v3(0, 0, 1) }; this.safe2 = { p: v3(), f: v3(0, 0, 1) }; this.safeT = 0;
+    const spot = () => ({ p: v3(), f: v3(0, 0, 1) }); this.safe = spot(); this.safe2 = spot(); this.dry = spot(); this.dry2 = spot(); this.safeT = 0;      // places to stand up again: the last and the one before; dry: the same on level ground only
     this.time = 0;
     this.reset(v3(0, 0.05, 0), 0);
   }
@@ -51,7 +51,7 @@ export class Skater {
     this.bailT = 0; this.wet = 0; this.liftT = 0; this.wallride = 0; this.aim = null; this.startP = v3(...this.p); this.nollie = false; this.sketch = 0;
     this.ownAir = false; this.stillT = 0;
     set(this.off, 0, 0, 0); this.qoff = [0, 0, 0, 1];
-    copy(this.safe.p, this.p); copy(this.safe.f, this.f); copy(this.safe2.p, this.p); copy(this.safe2.f, this.f);
+    for (const s of [this.safe, this.safe2, this.dry, this.dry2]) { copy(s.p, this.p); copy(s.f, this.f); }
     quatFromFrame(this.q, this.up, this.f);
   }
 
@@ -188,9 +188,12 @@ export class Skater {
     // remember somewhere sensible to stand up after a slam
     this.safeT += dt;
     if (this.safeT > 0.45 && n[1] > 0.93 && this.groundT > (sp < 16 ? 0.35 : 0.5) && this.surf !== SURF.STAIRS && this.surf !== SURF.NORIDE && !this.w.boxHit(p[0], p[1] + 0.5, p[2], 1.5)) {
-      this.safeT = 0; copy(this.safe2.p, this.safe.p); copy(this.safe2.f, this.safe.f); copy(this.safe.p, p); scale(this.safe.f, f, this.dir);
+      this.keep(p, scale(_a, f, this.dir), n[1] > 0.985 && sp < 16);
     }
   }
+
+  /** Remember a place to stand up again. level: good enough to stand on after a swim, too. */
+  keep(p, f, level) { this.safeT = 0; for (const [a, b] of [[this.safe, this.safe2], [this.dry, this.dry2]]) { copy(b.p, a.p); copy(b.f, a.f); copy(a.p, p); copy(a.f, f); if (!level) return; } }
 
   /** Extra yaw rate that eases the board back to a guide line (loops, snake runs) unless the player, turning at rate w, is steering the other way. */
   _guide(sp, vf, w) {
@@ -594,9 +597,20 @@ export class Skater {
     this.mode = 'bail'; this.foot = null; this.bailT = 0; this.trick = null; this.grab = null; this.crouch = 0; this.pushing = false; this.bailV = v3(...this.v);
     this.emit('bail', { why, impact, speed: this.speed, p: v3(...this.p), v: v3(...this.v) });
   }
-  /** Stand back up. where: 'here' uses the last calm ground, or pass {p, yaw}. Out of the water, or back from beyond the edge of the map, one stands a little further back and turned round, or a thumb still pushing rolls straight in again. */
+  /**
+   * Stand back up. where: 'here' uses the last calm ground, or pass {p, yaw}. Out of the water, or back from beyond the edge of the map, one stands a
+   * little further back and turned round, or a thumb still pushing rolls straight in again. Nose to a wall nobody gets going either: turn to the first side with room.
+   */
   respawn(where = 'here') {
-    if (where === 'here') { const s = this.wet ? this.safe2 : this.safe; this.reset(v3(...s.p), Math.atan2(s.f[0], s.f[2]) + (this.wet ? Math.PI : 0), 0); } else this.reset(where.p, where.yaw, where.speed || 0);
+    if (where === 'here') {
+      const turn = this.wet ? Math.PI : 0, blocked = (s, a) => {      // a wall within three metres, looking along the ground
+        const { w } = this, n = w.raycast(s.p[0], s.p[1] + 0.5, s.p[2], 0, -1, 0, 1.5, _hit2) && _hit2.ny > 0.5 ? [_hit2.nx, _hit2.ny, _hit2.nz] : [0, 1, 0], x = Math.sin(a), z = Math.cos(a), y = -(n[0] * x + n[2] * z) / n[1], l = Math.hypot(x, y, z);
+        return w.raycast(s.p[0] + n[0] * 0.6, s.p[1] + n[1] * 0.6, s.p[2] + n[2] * 0.6, x / l, y / l, z / l, 3, _hit2);
+      };
+      let s = turn ? this.dry2 : this.safe, yaw = Math.atan2(s.f[0], s.f[2]) + turn;
+      if (blocked(s, yaw)) { if (!turn) s = this.safe2; yaw = Math.atan2(s.f[0], s.f[2]) + turn; for (const t of [0, 0.8, -0.8, 1.6, -1.6, Math.PI]) if (!blocked(s, yaw + t)) { yaw += t; break; } }
+      this.reset(v3(...s.p), yaw, 0);
+    } else this.reset(where.p, where.yaw, where.speed || 0);
     this.emit('respawn', { p: v3(...this.p) });
   }
   _world(dt) {

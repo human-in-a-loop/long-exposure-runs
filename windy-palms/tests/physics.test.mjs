@@ -193,3 +193,7 @@ test('after a slam on a long fast hill one stands up near the spot, not back at 
 test('where two guide lines lie on top of each other the stronger one leads, whichever was built first', () => {
   for (const flip of [0, 1]) { const { w } = makeWorld((b) => { ground(b); const one = () => b.guide([[0, 0, -20], [0, 0, 20]], { k: 0.2, r: 3 }), two = () => b.guide([[0, 0, -20], [0, 0, 20]], { k: 0.9, r: 3 }); if (flip) { two(); one(); } else { one(); two(); } }), o = {}; assert.ok(w.guideNear(0.5, 0, 3, o)); assert.ok(o.k > 0.8, `${o.k}`); }
 });
+test('after a slam with the nose to a wall one stands up facing open space', () => {
+  const { w } = makeWorld((b) => { ground(b); b.box(-20, 0, 10, 20, 4, 11, { mat: MAT.CONCRETE }); }), sk = at(w, 0, 0, -9, 0, 9), r = ride(sk, 6, push, { stopOnBail: true }); assert.equal(r.has('bail').length, 1); sk.respawn('here');
+  const q = ride(sk, 3, push); assert.equal(q.has('bail').length, 0); assert.ok(q.sk.speed > 4, `speed ${q.sk.speed}`);
+});
