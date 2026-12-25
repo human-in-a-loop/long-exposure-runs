@@ -6,6 +6,8 @@ import { Skater, emptyInput, STEP } from '../src/core/physics.js';
 import { TALL } from '../src/world/buildings/towers.js';
 import { gliders } from '../src/rides.js';
 import { Whales, MOST, FIRST } from '../src/whales.js';
+import { makeWorld } from '../tools/bot.mjs';
+import { MAT } from '../src/world/materials.js';
 
 const d = await buildWorld({}), w = d.world;
 const down = (x, z, from = 2400) => { const h = {}; return w.raycast(x, from, z, 0, -1, 0, from + 100, h) ? h.y : -1e9; };
@@ -85,5 +87,14 @@ test('a whale on top of whatever you are riding throws you clear, and everything
     const W = new Whales(w, { bounds: d.box, rand: dice(5) }); W.on = false; W._knock({ x: s.p[0] + 0.5, z: s.p[2], gy: s.p[1], size: 1 }, s);
     assert.equal(s.mode, 'bail', kind); const e = run(s, 1.5); s.respawn('here'); run(s, 2, (i) => { i.my = 1; i.drive = 1; });
     assert.ok(Number.isFinite(s.p[0] + s.p[1] + s.p[2]), kind); assert.ok(!s.foot?.horse, `still on the ${kind}`); assert.ok(e.every((x) => x.type !== 'mount'));
+  }
+});
+
+test('a hang glider flown gently down to flat ground lands on its feet, still holding it', () => {
+  const { w: flat } = makeWorld((b) => { b.quad([-900, 0, 900], [900, 0, 900], [900, 0, -900], [-900, 0, -900], { mat: MAT.CONCRETE }); b.box(-6, 0, -12, 6, 30, 6, { mat: MAT.CONCRETE }, { faces: 'xXyYzZ' }); });
+  for (const pull of [0, -1]) {
+    const g = new Skater(flat, { swims: true, bounds: [-890, -890, 890, 890], steeds: [{ id: 'a', name: 'A', kind: 'glider', p: [2.4, 30, 0], yaw: 0 }] }); g.reset([0, 30, 0], 0, 0); run(g, 0.3); run(g, 0.4, (i, t) => { i.ride = t === 0; }); assert.equal(g.foot.horse?.id, 'a');
+    let down = false; const e = run(g, 90, (i) => { i.my = g.foot.air > 0 ? pull : down ? 0 : 1; down ||= g.p[1] < 1 && g.foot.air <= 0; });
+    assert.equal(e.of('takeoff').length, 1); assert.ok(e.of('touchdown').length, `never landed, at ${g.p}`); assert.equal(e.of('bail').length, 0); assert.ok(Math.abs(g.p[1]) < 0.2 && g.foot?.horse?.id === 'a', `ended at ${g.p}`);
   }
 });
