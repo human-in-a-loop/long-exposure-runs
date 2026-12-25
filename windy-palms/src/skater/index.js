@@ -22,7 +22,7 @@ export class SkaterView {
   /** look: an entry of LOOKS or its id. top: the id of one of TOPS, or nothing for their own clothes. */
   setLook(look, top = this.top) {
     const L = LOOKS.find((l) => l === look || l.id === look) || LOOKS[0]; if (this.look === L && this.top === top) return; this.look = L; this.top = top; if (this.body) { for (const m of [this.body, this.deck]) { this.root.remove(m); m.geometry.dispose(); m.skeleton.dispose(); } this.deck.material.uniforms.uMap.value?.dispose(); this.deck.material.dispose(); }
-    const f = figure(L, top); this.rig = f.rig; this.solver = new Solver(f.rig); this.poser.leg = f.rig.legLen; this.doll.setRig(f.rig, this.solver.par); this.body = skinned(geometry(f.mesh), this.mat, BONES); this.deck = skinned(geometry(boardMesh(L.board)), boardMaterial(boardTexture(L.board)), BD.count); this.root.add(this.body, this.deck); this.reset();
+    const f = figure(L, top); this.rig = f.rig; this.solver = new Solver(f.rig); this.poser.leg = f.rig.legLen; this.poser.trunk = f.rig.neckY - f.rig.legLen; this.doll.setRig(f.rig, this.solver.par); this.body = skinned(geometry(f.mesh), this.mat, BONES); this.deck = skinned(geometry(boardMesh(L.board)), boardMaterial(boardTexture(L.board)), BD.count); this.root.add(this.body, this.deck); this.reset();
   }
   reset() { this.doll.on = false; this.turned = false; this.roll = 0; this.poser.reset(); this.solver.started = false; }
 

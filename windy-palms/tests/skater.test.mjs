@@ -25,7 +25,7 @@ const stretch = (s) => { let w = 0; const b = s.rig.bind, o = s.O; for (const [i
 
 test('six different skaters, light enough for a phone', () => {
   assert.equal(LOOKS.length, 6); assert.equal(new Set(LOOKS.map((l) => l.board.art)).size, 6);
-  for (const l of LOOKS) { const m = figure(l).mesh, tris = m.idx.length / 3 + boardMesh(l.board).idx.length / 3; assert.ok(l.id && l.name && l.tag); assert.ok(!/[\u2013\u2014]/.test(l.name + l.tag)); assert.ok(tris < 12000, `${l.id} ${tris}`); assert.ok(m.pos.every(Number.isFinite)); }
+  for (const top of ['holiday', 'own']) for (const l of LOOKS) { const m = figure(l, top).mesh, tris = m.idx.length / 3 + boardMesh(l.board).idx.length / 3; assert.ok(l.id && l.name && l.tag); assert.ok(!/[\u2013\u2014]/.test(l.name + l.tag)); assert.ok(tris < 12000, `${l.id} ${tris}`); assert.ok(m.pos.every(Number.isFinite)); }
 });
 
 test('both feet stand on the grip in every riding state', () => {

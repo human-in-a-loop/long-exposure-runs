@@ -29,7 +29,7 @@ const laps = (x, z, r0, r1, n, y = -99) => ({
 });
 
 /** Metres at a gallop without slowing to a walk. */
-const gallop = (n) => ({ tick(m, v) { if (!v.mount || v.mode !== 'foot' || v.pace < 6) { m.way = 0; m.p = null; return false; } if (m.p) m.way += Math.min(20, Math.hypot(v.p[0] - m.p[0], v.p[2] - m.p[2])); m.p = [...v.p]; return m.way >= n; } });
+const gallop = (n) => ({ tick(m, v) { if (!v.mount || v.mode !== 'foot' || v.pace < 6) { m.way = 0; m.p = null; return false; } if (m.p) m.way = (m.way || 0) + Math.min(20, Math.hypot(v.p[0] - m.p[0], v.p[2] - m.p[2])); m.p = [...v.p]; return m.way >= n; } });
 /** In on one bank of the river, out on the other, under your own steam. */
 const across = () => ({ event(m, e) { const p = e.p, river = p && p[0] > RIVER.x0 && p[0] < RIVER.x1 && Math.abs(p[2]) < 24; if (e.type === 'dive' && river && !e.horse) m.side = Math.sign(p[2]); else if (e.type === 'swimOut') { const ok = river && m.side && Math.sign(p[2]) === -m.side; m.side = 0; return !!ok; } else if (e.type !== 'dive' && e.type !== 'splash' && broke(e)) m.side = 0; return false; } });
 
@@ -81,7 +81,7 @@ export const DARES = [
   { id: 'valet', at: [-271, 0.15, 248, 90], place: 'Park It Garage', text: 'Ride in from the beach road, up all four floors and out over the edge. One go.', ...run([-272, -0.5, 243, -266, 2.5, 253.5], [-254, 6, 254, -226, 13, 262]) },
   { id: 'cob', at: [-108, 0.15, -82, 90], place: 'The Twin Cobs', text: 'Get popped out of a cob.', ...gap('Kernel Panic') },
   { id: 'bean', at: 'pool', place: 'The Kidney Bean', text: 'Get 4 m of air out of the pool. Dry landing please.', ...land((e) => e.height >= 4, [149, -4, -171, 171, 20, -141]) },
-  { id: 'swim', at: [100, -4.4, 25, 180], place: 'The river', text: 'Swim from one bank to the other.', ...across() },
+  { id: 'swim', at: [-100, -4.4, -26, 0], place: 'The river', text: 'Swim from one bank to the other.', ...across() },
   { id: 'horse', at: [-60, 104, -453, 0], place: 'On a horse', text: 'Gallop 300 metres without slowing down.', ...gallop(300) },
   { id: 'skitch', place: 'In traffic', text: 'Hold on behind a car for 100 metres.', tick: (m, v) => v.tow && v.towD >= 100 },
   { id: 'bus', place: 'In traffic', text: 'Hold on behind a bus for 250 metres.', event: (m, e) => e.type === 'towOff' && e.kind === 'bus' && e.dist >= 250 },

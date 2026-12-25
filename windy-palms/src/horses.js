@@ -5,7 +5,7 @@ import { clamp01, damp, TAU } from './core/math.js';
 
 /** id, name, where it waits [x, y, z, yaw in degrees], coat, mane, socks and blaze, size. */
 export const HORSES = [
-  { id: 'biscuit', name: 'Biscuit', at: [-57.2, 104, -454, -25], coat: 0xd49a52, mane: 0xfff0d2, sock: 0xfff6e8 },
+  { id: 'biscuit', name: 'Biscuit', at: [-57.1, 104, -447.6, 215], coat: 0xd49a52, mane: 0xfff0d2, sock: 0xfff6e8 },
   { id: 'taffy', name: 'Taffy', at: [-314, 0, -128, 200], coat: 0xc98d84, mane: 0x7c4a50, sock: 0xfff6e8 },
   { id: 'captain', name: 'Captain', at: [-335, 0, 50, 300], coat: 0xb8b4ba, mane: 0x5d5866, sock: 0xe9e5e3 },
   { id: 'pickles', name: 'Pickles', at: [-270, 0.15, 225, 90], coat: 0x8a4726, mane: 0x2a1c1c, sock: 0x2a1c1c },

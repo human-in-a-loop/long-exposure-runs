@@ -12,6 +12,7 @@ import { AudioEngine } from './audio/index.js';
 import { Life } from './life/index.js';
 import { Locals } from './locals.js';
 import { Horses } from './horses.js';
+import { SHORES } from './world/shores.js';
 import { hopOff } from './core/foot.js';
 import { Effects } from './effects.js';
 import { Drops, DROPS } from './world/drops.js';
@@ -158,8 +159,6 @@ class Game {
   /** Slow orbit round the skater behind the title. */
   _attract(dt) { this.t0 = (this.t0 || 0) + dt; const p = this.view.p, a = Math.atan2(this.view.f[0], this.view.f[2]) + 2.5 + Math.sin(this.t0 * 0.12) * 0.7, c = this.r.camera; c.position.set(p[0] + Math.sin(a) * 5.2, p[1] + 1.5, p[2] + Math.cos(a) * 5.2); c.up.set(0, 1, 0); c.lookAt(p[0], p[1] + 1.25, p[2]); if (c.fov !== 52) { c.fov = 52; c.updateProjectionMatrix(); } }
 }
-/** Good places to get wet: x, y, z, and the way to walk in. */
-const SHORES = [[-345, 0.3, 120, 270], [-345, 0.3, -90, 270], [100, -4.4, 25, 180], [-100, -4.4, -26, 0], [391, 51, 300, 90]];
 const PLACED = { type: 'placed' }, MARKER = { type: 'marker' }, DARED = { type: 'marker', dare: true };
 const _q = { x: 0, y: 0, z: 0 }, _p = (p) => { _q.x = p[0]; _q.y = p[1]; _q.z = p[2]; return _q; };
 

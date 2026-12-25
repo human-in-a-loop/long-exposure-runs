@@ -12,7 +12,7 @@ import { Boats } from './water.js';
 import { Sky } from './sky.js';
 import { Birds } from './birds.js';
 import { Crowd } from './crowd.js';
-import { makeDecals, SHADOW, BEAM, GLOW } from './decals.js';
+import { makeDecals, SHADOW, BEAM, WAKE, GLOW } from './decals.js';
 import { Tape } from './tape.js';
 
 const HALOS = 190, DRAW = 330;
@@ -55,7 +55,7 @@ export class Life {
   update(dt, view) {
     const v = view || BUILD_STILL; dt = Math.min(dt, 0.1); this.t += dt; const night = G.uNight.value, parts = this.r?.particles || null; this._look();
     if (dt > 0) { if (!this.told) this._guess(dt, v); if (!this.tape.held) { this.traffic.update(dt, v, this._seen); this.traffic.bumps(dt, this.d.world, v.p[0], v.p[2]); this.trains.update(dt, night, parts, v); } this.wheel.update(dt, this.t); this.boats.update(dt, this.t); this.sky.update(dt, this.t, v.p, parts); this.birds.update(dt, this.t, v, this._seen); this.crowd.update(dt, v, this._seen); }
-    if (this.was === 'bail' && v.mode !== 'bail') this._spare(v.p); this.was = v.mode; this._boxes(v.p); this._draw(night);
+    if (this.was === 'bail' && v.mode !== 'bail') this._spare(v.p); this.was = v.mode; this._boxes(v.p); this._draw(night, v);
   }
   /** Whoever gets up right where a car or train has come to a stop may walk out of it, instead of being knocked over again. */
   _spare(p) { for (const c of this.traffic.cars) c.box.pass = within(c.box, p, 1); for (const t of this.trains.trains) for (const c of t.cars) c.box.pass = within(c.box, p, 1); }
@@ -68,7 +68,9 @@ export class Life {
     for (const t of this.trains.trains) for (const { box: b } of t.cars) if (near(b, p, 145) && !(b.pass && (b.pass = within(b, p, 0.6)))) list[n++] = b;   // listed from further off, because they can be heard
     for (const b of this.boats.list) if (b.box && near(b.box, p, 60)) list[n++] = b.box; list.length = n;
   }
-  _draw(night) {
+  /** Foam behind whoever is swimming, on two legs or four. */
+  _foam(v) { if (v.mode !== 'foot' || v.climb) return; const wy = this.d.world.waterAt(v.p[0], v.p[2]); if (!(wy > v.p[1] + 0.35) || wy > v.p[1] + 1.7 || v.speed < 0.7) return; const l = v.mount ? 2.8 : 1.9, k = Math.hypot(v.f[0], v.f[2]) || 1, on = v.mount ? 1 : 0.7, x = v.f[0] / k, z = v.f[2] / k; this.decals.put(v.p[0] + x * (on - l), wy + 0.03, v.p[2] + z * (on - l), Math.atan2(x, z), v.mount ? 1.5 : 0.95, l, Math.min(1.5, 0.45 + v.speed * 0.3), WAKE); }
+  _draw(night, v) {
     const e = this.eye, seen = this._seen, D = this.decals; D.at = 0; this.nGlow = 0; const dark = night > 0.05, halo = this._halo;
     for (const k of this.fleet) k.count = 0;
     if (this.on) for (const c of this.traffic.cars) {
@@ -81,7 +83,7 @@ export class Life {
       if (face > 0.05) for (let o = -1; o <= 1; o += 2) halo(c.x + s * h[2] + q * h[0] * o, c.y + h[1], c.z + q * h[2] - s * h[0] * o, 0xffe9c0, 0.5 + face * 1.1); else if (face < -0.05) for (let o = -1; o <= 1; o += 2) halo(c.x + s * t[2] + q * t[0] * o, c.y + t[1], c.z + q * t[2] - s * t[0] * o, 0xff2c20, 0.4 + c.brake * 0.55);
     }
     for (const k of this.fleet) k.batch.flush(k.count);
-    this.rig.show(seen(WHEEL.x, WHEEL.z, WHEEL.r), this.boats.seen(seen), this.sky.seen(seen)); this.trains.draw(seen); this.birds.draw(seen, e, this._shadow); this.crowd.draw(seen, e, this._shadow); this.boats.decals(this._shadow, seen); this.stable?.draw(seen, e, this._shadow); D.flush(D.at);
+    this.rig.show(seen(WHEEL.x, WHEEL.z, WHEEL.r), this.boats.seen(seen), this.sky.seen(seen)); this.trains.draw(seen); this.birds.draw(seen, e, this._shadow); this.crowd.draw(seen, e, this._shadow); this.boats.decals(this._shadow, seen); this.stable?.draw(seen, e, this._shadow); this._foam(v); D.flush(D.at);
     if (dark) { this.wheel.glows(halo); this.boats.glows(halo); this.sky.glows(halo, this.t); for (const t of this.trains.trains) { const c = t.cars[0], s = Math.sin(c.yaw), q = Math.cos(c.yaw); if (-(c.x - e.x) * s - (c.z - e.z) * q > 0) for (let o = -1; o <= 1; o += 2) halo(c.x + s * 5.4 + q * 0.78 * o, c.y + 0.98, c.z + q * 5.4 - s * 0.78 * o, 0xffe9c0, 1.5); if (t.flash > 0) halo(t.sx, c.y + 0.2, t.sz, 0x9fd4ff, 5); } }
     this._signals(halo, e, dark); this.halos.mesh.visible = this.nGlow > 0; if (this.nGlow) { this.halos.mesh.geometry.instanceCount = this.nGlow; this.halos.flush(); }
   }
