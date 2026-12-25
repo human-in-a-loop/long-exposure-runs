@@ -28,7 +28,7 @@ Needs WebGL 2: Safari on iOS 15 or newer, or any current desktop browser. On an 
 | Horse button, next to a horse | climb on: one thumb gallops and steers, a tap on the other side jumps, the round button gets off |
 | Car button, next to a car | get in: one thumb drives and steers, back brakes and then reverses, a tap on the other side makes it hop, the round button gets out |
 | Helicopter button, next to a helicopter | climb in: slide the right thumb up to climb and down to land, the other one flies; the round button up there jumps out onto the board, with a parachute |
-| Falling from a great height | one thumb steers the dive; the parachute opens by itself, or tap the parachute button |
+| Falling from a great height | one thumb steers the dive; **tap the parachute button**. Nothing opens it for you |
 | Glider button, next to a hang glider | pick it up: run off an edge, then push up to dive and pull back to float |
 | Walking, rolling or falling into water | swim: one thumb steers, a tap is a big stroke, pushing into a low bank climbs out, the round button goes back to land |
 
@@ -48,10 +48,13 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 - **The traffic**: a loaf of bread on wheels, a marlin, a bus in sunglasses. Rest your right thumb behind one and it pulls you along; they stop for you if you fall.
 - **Horses**: eleven of them stand around the city (`src/horses.js`), shown on the map. *Ride a horse* on the map page takes you to the nearest. A horse stays where you leave it and goes home once you are far away.
 - **Cars**: six lowrider convertibles that hop on their springs, take ramps and float (`src/rides.js`, physics in `src/core/drive.js`). One is parked right beside the very first start. *Drive a car* on the map page takes you to the nearest.
-- **Helicopters**: four bumblebees with skateboards for skids (`src/core/fly.js`). They land on roofs, hills and water. Jump out up there and you drop onto your board under a parachute; the bee comes down by itself.
+- **Helicopters**: four bumblebees with skateboards for skids (`src/core/fly.js`). They land on roofs, hills and water. Jump out up there and you drop onto your board, then pull your own parachute; the bee comes down by itself.
 - **Skyscrapers and helipads**: the five towers stand ten times as tall as they used to, the highest about 1,590 m. Each has a lift from the street, or use *Skyscraper helipad* on the map page. Jump off any of them (`src/core/dive.js`).
+- **The parachute is manual**: a red PULL! warning flashes on the way down. Ignore it and you hit the ground.
+- **An island**: sea on every side, with a beach and cliffs around the city, visible from the towers.
+- **Chaos**: every quarter minute or so something goes wrong, sometimes two things at once: a twister that flings you, a flying saucer that beams you up and drops you, burning meteors, a duck the size of a house, moon gravity, rockets on the board, rubber ground, or road rage. *Cause some chaos* on the map page starts one; there is a switch in Settings (`src/chaos.js`, `src/life/mayhem.js`).
 - **Hang gliders**: one waits on each helipad (`src/core/glide.js`).
-- **Whale rain**: now and then six to nine whales fall on the city. Whatever is within 16 m of the ground where one lands is pressed flat, then they swim about in the street and the water, and the city rebuilds itself after 45 seconds or so. *Make it rain whales* on the map page starts one; there is a switch in Settings (`src/whales.js`, `src/core/crater.js`).
+- **Whale rain**: now and then sixty to ninety whales, a couple of them giants, pour onto the city in about five seconds. Whatever is within 16 m of the ground where one lands is pressed flat, then they swim about in the street and the water, and the city rebuilds itself after 45 seconds or so. *Make it rain whales* on the map page starts one; there is a switch in Settings (`src/whales.js`, `src/core/crater.js`).
 - **Water**: the lake, the river and the reservoir can be swum in. *Go for a swim* on the map page takes you to the nearest good spot.
 - **Shirt**: everybody wears a printed red holiday shirt until you choose their own clothes on the Skater page.
 - **Dares**: 56 optional goals. Tap one in the pause menu and you stand where it starts. Nothing is locked behind them.
@@ -70,7 +73,7 @@ Plain JavaScript modules and three.js. No build step, no other libraries, no ima
 | `src/world/` | the city: `layout.js` is the map, `kit.js` the ramp-building tools, `parks/` one file per park |
 | `src/render/` | shaders, sky, water, shadows, particles |
 | `src/skater/` `src/ui/` `src/audio/` `src/life/` | the rider, everything on screen, everything you hear, traffic and people |
-| `src/main.js` | boots it all and runs the loop; also `save.js`, `replay.js`, `dares.js`, `horses.js`, `rides.js` (cars, helicopters and hang gliders), `whales.js`, `locals.js` (the other skaters), `camera.js`, `effects.js`, `haptics.js` |
+| `src/main.js` | boots it all and runs the loop; also `save.js`, `replay.js`, `dares.js`, `horses.js`, `rides.js` (cars, helicopters and hang gliders), `whales.js`, `chaos.js`, `locals.js` (the other skaters), `camera.js`, `effects.js`, `haptics.js` |
 | `tools/` | headless checks: scripted riders, hole and seam finder, screenshots |
 
 `CONTRACT.md` describes coordinates, building rules, budgets and the interfaces between the parts. Read it before adding a park.

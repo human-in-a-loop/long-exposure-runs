@@ -125,6 +125,8 @@ export class Sfx {
       case 'lift': this.hit('whoosh', { g: 0.45, rate: 0.9 }); this.note('ding', 2, { g: 0.22, at: 0.35, oct: 1 }); this.note('ding', 5, { g: 0.24, at: 0.5, oct: 1 }); break;
       case 'gap': this.run('brass', [0, 2, 3], 0.085, 0.2, 0, -1); for (const n of [0, 3, 5]) this.note('brass', n, { g: 0.2, at: 0.27, oct: -1, pan: (n - 3) * 0.12 }); this.note('coin', 5, { g: 0.12, at: 0.3, oct: 1 }); break;
       case 'dare': this.run('ding', [0, 3, 2, 5, 7], 0.1, 0.2, 0, 1); if (e.left === 0) this.run('brass', [0, 2, 3, 5], 0.11, 0.22, 0.6, -1); break;
+      case 'boing': this.hit('boing', { g: 0.4, rate: clamp(1.5 - (e.speed || 10) / 40, 0.6, 1.3) }); break;
+      case 'pullup': for (let i = 0; i < 7; i++) this.hit('beep', { g: 0.6, rate: i % 2 ? 1.5 : 1.15, at: i * 0.17 }); break;
       case 'respawn': this.hit('catch', { g: 0.3, rate: 1.1 }); break;
       case 'lost': this.hit('whoosh', { g: 0.4, rate: 0.7 }); break;
       case 'marker': this.note('ding', 0, { g: 0.2, oct: 1 }); this.note('ding', 3, { g: 0.2, at: 0.08, oct: 1 }); break;
@@ -142,10 +144,18 @@ export class Sfx {
       case 'local': { rest.local = this.t + 0.05; if (d > 40) break; const g = near(7);      // the other skaters
         if (m.what === 'pop') this.hit('pop', { g: 0.5 * g, rate: rnd(0.92, 1.08), pan }); else if (m.what === 'land') this.hit('catch', { g: 0.55 * g, rate: rnd(0.72, 0.85), pan }); else if (m.what === 'grindOn') this.hit(m.surf === SURF.METAL ? 'grindOnMetal' : 'grindOnStone', { g: 0.4 * g, rate: rnd(0.95, 1.05), pan });
         else { this.hit('thud', { g: 0.5 * g, pan }); this.hit('clatter', { g: 0.4 * g, at: 0.08, rate: rnd(0.92, 1.08), pan }); } break; }
+      case 'chaos': this.hit('beep', { g: 0.4, rate: 0.8 }); this.hit('beep', { g: 0.4, rate: 1.05, at: 0.18 }); this.hit('beep', { g: 0.45, rate: 1.3, at: 0.36 });
+        if (m.id === 'riot') for (let i = 0; i < 4; i++) this.hit('honk', { g: 0.22, at: 0.5 + i * 0.3, rate: 0.8 + i * 0.13, pan: rnd(-0.8, 0.8) }); else if (m.id === 'rocket') this.hit('whoosh', { g: 0.55, rate: 0.6, at: 0.4 }); else if (m.id === 'bounce') this.hit('boing', { g: 0.45, rate: 0.7, at: 0.45 }); else if (m.id === 'moon') this.hit('warble', { g: 0.3, rate: 0.6, at: 0.4 }); else if (m.id === 'twister') for (let i = 0; i < 6; i++) this.hit('whoosh', { g: 0.4, rate: 0.42 + 0.05 * (i % 3), at: 0.3 + i * 0.55 }); break;
+      case 'quack': rest.quack = this.t + 0.8; this.hit('quack', { g: clamp(0.25 + 0.6 * near(30), 0, 0.85), rate: rnd(0.9, 1.08), pan }); break;
+      case 'thud': this.hit('whomp', { g: 0.7 * near(20), rate: 1.3, pan }); break;
+      case 'boom': rest.boom = this.t + 0.08; this.hit('whomp', { g: 0.9 * near(24), rate: rnd(1.5, 1.8) - 0.4 * m.size, pan }); this.hit('crunch', { g: 0.45 * near(18), rate: rnd(0.6, 0.8), pan }); break;
+      case 'beamOn': case 'abducted': this.hit('warble', { g: 0.55 * near(30), rate: m.type === 'abducted' ? 1.4 : 1, pan }); this.hit('warble', { g: 0.35 * near(30), rate: m.type === 'abducted' ? 1.7 : 1.2, at: 0.9, pan }); break;
+      case 'dropped': this.hit('slump', { g: 0.4 }); break;
+      case 'swept': this.hit('whoosh', { g: 0.8, rate: 0.5 }); this.hit('boing', { g: 0.35, rate: 0.6, at: 0.1 }); break;
       case 'whales': this.hit('whalecall', { g: 0.5, rate: 0.8 }); this.hit('whalecall', { g: 0.3, rate: 1.1, at: 0.7, pan: 0.5 }); break;
-      case 'whale': { const g = near(14 * m.size); this.hit(m.wet ? 'splash' : 'whomp', { g: 0.95 * g, rate: rnd(0.95, 1.06) * (1.25 - 0.3 * m.size), pan }); if (!m.wet) this.hit('splash', { g: 0.3 * g, rate: 0.8, pan }); this.hit('whalecall', { g: 0.45 * g, rate: 1.4 - 0.45 * m.size, at: 0.35, pan }); break; }
-      case 'whaleSplash': this.hit('splash', { g: 0.3 * near(8), rate: rnd(0.95, 1.06) * (m.up ? 1.1 : 0.85), pan }); break;
-      case 'spout': this.hit('spout', { g: 0.4 * near(10), rate: rnd(0.95, 1.06) * (1.3 - 0.35 * m.size), pan }); break;
+      case 'whale': { rest.whale = this.t + 0.11; const g = near(14 * m.size); this.hit(m.wet ? 'splash' : 'whomp', { g: 0.95 * g, rate: rnd(0.95, 1.06) * (1.25 - 0.3 * m.size), pan }); if (!m.wet) this.hit('splash', { g: 0.3 * g, rate: 0.8, pan }); this.hit('whalecall', { g: 0.45 * g, rate: 1.4 - 0.45 * m.size, at: 0.35, pan }); break; }
+      case 'whaleSplash': rest.whaleSplash = this.t + 0.14; this.hit('splash', { g: 0.3 * near(8), rate: rnd(0.95, 1.06) * (m.up ? 1.1 : 0.85), pan }); break;
+      case 'spout': rest.spout = this.t + 0.4; this.hit('spout', { g: 0.4 * near(10), rate: rnd(0.95, 1.06) * (1.3 - 0.35 * m.size), pan }); break;
       case 'trainStop': this.hit('brakes', { g: 0.3 * near(30), rate: rnd(0.95, 1.04), pan }); break;
       case 'trainGo': [4, 2, 5].forEach((n, i) => this.note('ding', n, { g: 0.16 * near(24), at: i * 0.17, pan })); break;
       default:
@@ -214,7 +224,7 @@ export class Sfx {
     const boxes = game.data?.world?.boxes || game.world?.boxes || [], L = this.earAt, still = game.state === 'pause', far = (b) => Math.hypot(b.x - L.p[0], b.y - L.p[1], b.z - L.p[2]);
     if ((this.pickT -= h) < 0) {
       this.pickT = 0.15; const best = [null, null, null], bd = [55, 55, 150];
-      for (const b of boxes) { const d = far(b); if (b.horn > 0 && !still) { if (!this.horns.has(b)) { this.horns.add(b); this._horn(b, d, L); } } else this.horns.delete(b); if (b.kind === 'train') { if (d < bd[2]) { bd[2] = d; best[2] = b; } } else if (d < bd[0]) { best[1] = best[0]; bd[1] = bd[0]; best[0] = b; bd[0] = d; } else if (d < bd[1]) { best[1] = b; bd[1] = d; } }
+      for (const b of boxes) { const d = far(b); if (b.horn > 0 && !still) { if (!this.horns.has(b)) { this.horns.add(b); this._horn(b, d, L); } } else this.horns.delete(b); if (b.kind === 'whale' || b.kind === 'duck') continue; if (b.kind === 'train') { if (d < bd[2]) { bd[2] = d; best[2] = b; } } else if (d < bd[0]) { best[1] = best[0]; bd[1] = bd[0]; best[0] = b; bd[0] = d; } else if (d < bd[1]) { best[1] = b; bd[1] = d; } }
       for (const m of this.motors) {
         const list = m.train ? [best[2]] : [best[0], best[1]]; if (m.train && list[0]) { m.box = list[0]; continue; }        // carriages all sound alike: hop between them freely
         if (m.box && list.includes(m.box)) continue; if (m.box && m.g.v > 0.004) { m.box = null; m.g.to(0, 0.08); continue; }

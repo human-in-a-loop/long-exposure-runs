@@ -150,11 +150,14 @@ export class Traffic {
     const any = world?.extra?.length > 0; for (const c of this.cars) {
       if (c.smash > 0) { c.up = -0.55; c.fall = 0; c.tip = c.askew || 0.2; continue; }
       let y = 0, tip = 0; if (any && c.lane && (c.x - px) ** 2 + (c.z - pz) ** 2 < 90 * 90) { const s = Math.sin(c.yaw) * c.wb / 2, q = Math.cos(c.yaw) * c.wb / 2, f = this._bump(world, c.x + s, c.y, c.z + q), r = this._bump(world, c.x - s, c.y, c.z - q); y = (f + r) / 2; tip = Math.atan2(r - f, c.wb); }
-      if (y > c.up) { c.fall = 0; c.up += (y - c.up) * Math.min(1, dt * 22); } else if (c.up > 0) { c.fall += 13 * dt; c.up = Math.max(y, c.up - c.fall * dt); } c.tip += (tip - c.tip) * Math.min(1, dt * 14);
+      if (this.riot && c.up <= 0.01 && this.r() < dt * 0.35) { c.up = 0.03; c.fall = -5 - this.r() * 5; }
+      if (y > c.up && c.fall >= 0) { c.fall = 0; c.up += (y - c.up) * Math.min(1, dt * 22); } else if (c.up > 0) { c.fall += 13 * (this.grav || 1) * dt; c.up = Math.max(y, c.up - c.fall * dt); } c.tip += (tip - c.tip) * Math.min(1, dt * 14);
     }
   }
   _bump(world, x, y, z) { return world.raycast(x, y + 2.4, z, 0, -1, 0, 2.4, _hit) ? clamp(_hit.y - y, 0, 1.4) : 0; }
 
+  /** Thrown in the air: down they come again. */
+  toss(x, z, r, v) { for (const c of this.cars) if (c.lane && !(c.smash > 0) && c.up < 0.3 && (c.x - x) ** 2 + (c.z - z) ** 2 < r * r) { c.up = 0.35; c.fall = -v * (0.7 + this.r() * 0.6); } }
   /** A car a whale sat on stays where it is, then is quietly towed away. */
   _wreck(c, dt, sk, seen) {
     c.v = c.vx = c.vz = c.acc = c.horn = 0; c.brake = 1; if ((c.smash -= dt) > 0) return;
@@ -165,7 +168,7 @@ export class Traffic {
     for (const o of this.cars) {
       if (o === c) continue; let g = 1e9; if (o.lane === L && o.s > c.s) { if (o.s - o.hz > L.len + 1 && o.turn !== c.turn) continue; g = o.s - o.hz - front; } else if (o.lane === c.next && c.next) g = L.len + TURN_LEN[c.turn] - front + o.s - o.hz; else continue; if (g < gap) { gap = g; lv = o.v; }
     }
-    let v0 = c.want; if (c.turn && c.s < L.len + TURN_LEN[c.turn]) v0 = Math.min(v0, Math.sqrt(TURN_V[c.turn] ** 2 + 2 * 2.2 * Math.max(0, L.len - c.s - c.wb / 2))); if (c.prev && c.pk && c.s < c.wb / 2) v0 = Math.min(v0, TURN_V[c.pk]);
+    let v0 = c.want * (this.riot ? 2.8 : 1); if (c.turn && c.s < L.len + TURN_LEN[c.turn]) v0 = Math.min(v0, Math.sqrt(TURN_V[c.turn] ** 2 + 2 * 2.2 * Math.max(0, L.len - c.s - c.wb / 2))); if (c.prev && c.pk && c.s < c.wb / 2) v0 = Math.min(v0, TURN_V[c.pk]);
     const n = L.to; if (this.t < n.rush && n.only < 0 && c.turn && L.d % 2 === n.way && n.out[L.d] && toLine > 0 && c.hold !== n.i) { c.turn = 0; c.next = n.out[L.d]; }      // with somebody racing down the avenue nobody stops in front of them to turn off
     const rush = this._held(c, n, L.d); if (c.box?.tow) v0 *= 1.15; if (rush && c.hold === n.i && c.holdD === L.d) { if (toLine > c.v * c.v / 12 + 0.3) c.hold = -1; else v0 *= 1.4; }
     // crossing: ask for it in good time, otherwise stop at the line
@@ -194,6 +197,7 @@ export class Traffic {
     c.acc = a;
     // horn: a quick toot after a moment, then less and less often
     c.horn = Math.max(0, c.horn - dt); c.hornGap = Math.max(0, c.hornGap - dt); if (c.blocked && (c.v < 1 || a < -6)) c.wait += dt * (a < -6 && c.v > 3 ? 3 : 1); else if (c.blocked && c.v < c.want * 0.6) c.wait = Math.min(1.2, c.wait + dt * 0.25); else { c.wait = Math.max(0, c.wait - dt); if (!c.wait) c.honks = 0; }      // stuck behind somebody slow, patience runs out too
+    if (this.riot && c.hornGap <= 0 && this.r() < dt * 0.3) { c.horn = 0.3; c.hornGap = 1.5; if (this.events) this.events('honk', c); }
     if (c.blocked && c.wait > 0.8 && c.hornGap <= 0) { c.horn = 0.22 + this.r() * 0.35; c.hornGap = 2.2 + c.honks * 2.5 + this.r() * 2; c.honks++; if (this.events) this.events('honk', c); }
   }
   /** May this car go into the crossing now? */

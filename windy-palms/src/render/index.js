@@ -4,7 +4,7 @@ import { G, applyTime, TIMES, SENDS } from './globals.js';
 import { worldMaterials, layerOf } from './worldMaterial.js';
 import { noiseTexture, poolTexture } from './textures.js';
 import { paintSigns, signFonts } from './signs.js';
-import { makeSky, makeWater, makeSprawl, makeGlows, Env } from './sky.js';
+import { makeSky, makeWater, makeCoast, makeGlows, Env } from './sky.js';
 import { Shadows } from './shadows.js';
 import { Particles } from './particles.js';
 import { Pacer } from './pacer.js';
@@ -40,8 +40,12 @@ export class Renderer {
   /** data: { chunks, signs, glows, waters, box, groundAt } from world/index.js */
   setWorld(d) {
     this.addChunks(d.chunks);
-    this.box = d.box || this.box; if (d.waters?.length) this.scene.add(this.water = makeWater([{ x0: -3400, x1: -430, z0: -3000, z1: 3000, y: d.waters[0].y }, { x0: -430, x1: 466, z0: 466, z1: 3000, y: d.waters[0].y - 0.4 }, ...d.waters]));
-    if (d.waters?.length) this.scene.add(makeSprawl([{ x0: 466, x1: 3400, z0: -3000, z1: 3000, y: d.waters[0].y - 0.8 }, { x0: -430, x1: 466, z0: -3000, z1: -556, y: d.waters[0].y - 0.8 }]));
+    this.box = d.box || this.box;
+    if (d.waters?.length) {                                                       // an island: the sea on every side, and a coast to stand between it and the city
+      const sea = d.waters[0].y, out = sea - 0.4;
+      this.scene.add(this.water = makeWater([{ x0: -3400, x1: -430, z0: -3000, z1: 3000, y: sea }, { x0: -430, x1: 466, z0: 466, z1: 3000, y: out }, { x0: -430, x1: 466, z0: -3000, z1: -556, y: out }, { x0: 466, x1: 3400, z0: -3000, z1: 3000, y: out }, ...d.waters], this.box));
+      if (d.world) this.scene.add(makeCoast(d.world, this.box, sea));
+    }
     if (d.glows?.length) this.scene.add(makeGlows(d.glows));
     if (typeof document !== 'undefined') G.uSigns.value = paintSigns(d.signs || [], Math.min(8, this.gl.capabilities.getMaxAnisotropy()));
     const B = this.box; G.uPool.value = poolTexture(d.glows || [], B, d.groundAt || (() => 0)); G.uPoolBox.value.set(B[0], B[1], 1 / (B[2] - B[0]), 1 / (B[3] - B[1])); this.shadows.dirty();

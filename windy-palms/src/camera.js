@@ -4,7 +4,7 @@ import { clamp, clamp01, damp, lerp, wrapPi, smoothstep } from './core/math.js';
 const hit = {}, UP = [0, 1, 0];
 export class FollowCamera {
   /** cam: three PerspectiveCamera; world: CollisionWorld */
-  constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.p = [0, 2, -4]; this.t = [0, 1, 0]; this.fov = 62; this.shake = 0; this.orbit = 0; this.lift = 0; this.orbitT = 0; this.style = 'follow'; this.ready = false; this.time = 0; this.hang = 0; this.roll = 0; this.clear = 1; this.climb = 0; this.soft = false; }
+  constructor(cam, world) { this.gawp = 0; this.up = 0; this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.p = [0, 2, -4]; this.t = [0, 1, 0]; this.fov = 62; this.shake = 0; this.orbit = 0; this.lift = 0; this.orbitT = 0; this.style = 'follow'; this.ready = false; this.time = 0; this.hang = 0; this.roll = 0; this.clear = 1; this.climb = 0; this.soft = false; }
   /** Jump straight behind the skater. */
   snap(v) { this.yaw = Math.atan2(v.f[0], v.f[2]) + (v.dir < 0 ? Math.PI : 0); this.ready = false; this.orbit = 0; this.lift = 0; this.hang = 0; }
   /** Player is dragging to look around: radians. */
@@ -53,7 +53,8 @@ export class FollowCamera {
     this.shake *= Math.exp(-6 * dt); const soft = this.soft ? 0 : 1, q = this.shake * 0.09 + fast * fast * 0.008 * soft, a = this.time * 34; x += Math.sin(a) * q; y += Math.sin(a * 1.31 + 2) * q;
     this.fov += ((portrait ? 74 : 60) + fast * (soft ? 17 : 6) + big * (soft ? 5 : 2) - this.fov) * damp(4, dt); this.roll += (clamp(-(v.steer || 0) * fast * 0.05, -0.05, 0.05) * soft - this.roll) * damp(4, dt);
     // held sideways, the skater rides a little high in the picture, clear of the trick names
-    cam.position.set(x, y, z); cam.up.set(Math.cos(yaw) * Math.sin(this.roll), 1, -Math.sin(yaw) * Math.sin(this.roll)); cam.lookAt(T[0], T[1] + (portrait ? 0.15 : -0.14), T[2]); if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    this.up += ((v.mode === 'ground' || v.mode === 'foot' || v.mode === 'grind' ? this.gawp : 0) - this.up) * damp(1.8, dt);      // something worth looking up at
+    cam.position.set(x, y, z); cam.up.set(Math.cos(yaw) * Math.sin(this.roll), 1, -Math.sin(yaw) * Math.sin(this.roll)); cam.lookAt(T[0], T[1] + (portrait ? 0.15 : -0.14) + this.up * D * (portrait ? 0.42 : 0.3), T[2]); if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
   }
 }
 void smoothstep;

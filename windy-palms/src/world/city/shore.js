@@ -88,7 +88,7 @@ function beacon(b, c) {
   b.glow({ p: [0, n * h + 0.9, 0], c: 0xffd890, r: 5, day: true, pool: 26 });
 }
 
-/** Service road, sheds and pylons below the Ditch, then a cheap flat plain with a raised highway to close the horizon. */
+/** Service road, sheds and pylons below the Ditch, and past them the sea. */
 function south(b) {
   const { x0, z0, z1 } = SOUTH, x1 = CITY.x1, road = [396, 408], xs = span(x0, x1, 16.5);
   sheet(b, xs, [z0, road[0]], 0, { mat: MAT.CONCRETE, c: PAL.concreteCool }); sheet(b, xs, road, 0, { mat: MAT.ASPHALT, c: PAL.asphalt }); sheet(b, xs, span(road[1], z1, 14.5), 0, { mat: MAT.CONCRETE, c: mixCol(PAL.concreteDark, PAL.dirt, 0.35), surf: SURF.CONCRETE });
@@ -99,10 +99,6 @@ function south(b) {
   for (const [i, x] of [-360, -244, -130, 6, 136, 262].entries()) { pylon(b, x, 416 + (i & 1) * 2); if (i) for (const o of [-5.6, 5.6]) for (const y of [21, 28.5]) { const p = [[-360, -244, -130, 6, 136][i - 1], y, 416 + (i & 1 ? 0 : 2) + o], q = [x, y, 416 + (i & 1) * 2 + o]; let l = p; for (let k = 1; k <= 6; k++) { const t = k / 6, m = [lerp(p[0], q[0], t), lerp(p[1], q[1], t) - 14 * t * (1 - t), lerp(p[2], q[2], t)]; bar(b, l, m, 0.09, { c: PAL.ink }); l = m; } } }
   for (const [i, [p, q]] of pairs(span(x0, x1, 22)).entries()) { b.box(p + 0.15, 0, z1 - 2, q - 0.15, 0.55, z1 - 1.5, { mat: MAT.CONCRETE, c: i & 1 ? PAL.white : PAL.tangerine }, { grind: 'zZ' }); }      // kerb blocks and an unseen wall mark the end of the world
   b.quad([x1, 0, z1 - 1.7], [x0, 0, z1 - 1.7], [x0, 7, z1 - 1.7], [x1, 7, z1 - 1.7], { vis: false, surf: SURF.NORIDE });
-  // beyond the edge of play
-  const far = { mat: MAT.PLAIN, solid: false }; sheet(b, [x0, -100, 170, 466, 700], [z1, 540, 680, 900], -0.02, { ...far, c: mixCol(PAL.scrub, PAL.dirt, 0.45) }); sheet(b, [466, 700], [120, 300, z1], -0.02, { ...far, c: PAL.scrub }); face(b, [[x0, z1], [x0, 900]], -9, -0.02, { ...far, c: PAL.dirt }, 1);
-  const H = 505, deck = { mat: MAT.CONCRETE, c: PAL.concrete, solid: false }; b.box(x0, 9, H - 8, 700, 10.6, H + 8, deck, { faces: 'xyYz', top: { c: PAL.asphalt } }); for (let x = -356; x < 700; x += 44) b.box(x - 1.2, 0, H - 5, x + 1.2, 9, H + 5, deck, { faces: 'xXz' });
-  const r = rng(91); for (let i = 0; i < 26; i++) { const x = -350 + i * 40 + r.range(-10, 10), z = r.range(560, 760), w = r.range(12, 26), h = r.range(9, 30); if (i % 4 === 3) { b.cyl(x, 0, z, 7, 9, 7, 9, { ...far, c: PAL.white }); b.cyl(x + 18, 0, z, 5, 13, 5, 9, { ...far, c: PAL.stuccoCream }); } else b.box(x - w, 0, z, x + w, h * (i % 3 ? 0.5 : 1), z + 18, { ...far, mat: i % 3 ? MAT.PLAIN : MAT.OFFICE, c: r.pick([PAL.stuccoCream, PAL.brickTan, PAL.concreteCool, PAL.stuccoPink, PAL.brickRed]) }, { faces: 'xXYz' }); }
 }
 /** Saw-toothed workshop shed. */
 function shed(b, w, d, c) {

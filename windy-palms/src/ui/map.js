@@ -63,6 +63,10 @@ export function drawMap(k = 1.3) {
   label(LETTERS.text, (LETTERS.x0 + LETTERS.x1) / 2 + 50, LETTERS.z + 26, 21, C.road, { halo: C.ink });
   // the elevated railway, sleepers and all
   const E = [...EL.pts, EL.pts[0]].map((p) => [p[0], p[2]]); line(E, 8, C.ink); line(E, 4, '#fff', [2, 5]); for (const s of EL.stations) rect(s.x - (Math.abs(s.z) > 100 ? 14 : 7), s.z - (Math.abs(s.z) > 100 ? 7 : 14), s.x + (Math.abs(s.z) > 100 ? 14 : 7), s.z + (Math.abs(s.z) > 100 ? 7 : 14), C.ink, 4);
+  // it is an island: sea all the way round, with a rim of sand
+  const shore = [], inset = (t, k) => 13 + Math.sin(t * 0.043 + k) * 6 + Math.sin(t * 0.017 + k * 3) * 4;
+  for (let x = X0; x < X1; x += 14) shore.push([x, Z0 + inset(x, 1)]); for (let z = Z0; z < Z1; z += 14) shore.push([X1 - inset(z, 2), z]); for (let x = X1; x > X0; x -= 14) shore.push([x, Z1 - inset(x, 3)]); for (let z = Z1; z > Z0; z -= 14) shore.push([X0 + inset(z, 4), z]);
+  g.fillStyle = C.lake; g.beginPath(); g.rect(X0, Z0, W, H); shore.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill('evenodd'); line([...shore, shore[0]], 7, C.sand);
   label('Lake Pacifigan', -400, 150, 31, '#c9f0ea', { rot: -Math.PI / 2, gap: 2 }); label('The Ditch', -190, 338, 25, C.ink, { halo: '#cfc9d4' }); label('Halsted Hills', 160, -530, 27, C.ink);
   return cv;
 }

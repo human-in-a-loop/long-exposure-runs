@@ -98,6 +98,6 @@ test('phone calls, hidden pages and pausing', () => {
 
 test('whales can be heard coming, landing, splashing and blowing', () => {
   const { a } = stage(), done = noFaults(a); a.unlock(); const c = a.ctx; a.sfx.earAt = { p: [50, 1, 50], r: [1, 0, 0] };
-  for (const m of [{ type: 'whales' }, { type: 'whale', size: 1, wet: false }, { type: 'whale', size: 0.8, wet: true }, { type: 'whaleSplash', size: 1, up: true }, { type: 'spout', size: 1.2 }]) { const n = c.starts.length; a.life({ p: [52, 0, 53], ...m }); assert.ok(c.starts.length > n, `${m.type} is silent`); c.tick(3); }
+  for (const m of [{ type: 'whales' }, { type: 'whale', size: 1, wet: false }, { type: 'whale', size: 0.8, wet: true }, { type: 'whaleSplash', size: 1, up: true }, { type: 'spout', size: 1.2 }]) { const n = c.starts.length; a.life({ p: [52, 0, 53], ...m }); assert.ok(c.starts.length > n, `${m.type} is silent`); c.tick(3); a.sfx.t += 3; }
   done();
 });

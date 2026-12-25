@@ -33,7 +33,7 @@ export class Skater {
     this.w = world; this.lifts = opts.lifts || []; this.gaps = opts.gaps || [];
     this.bounds = opts.bounds || [-1e4, -1e4, 1e4, 1e4];
     this.assist = opts.assist ?? 1;       // 1 = forgiving landings, 0 = you land what you land
-    this.goofy = !!opts.goofy; this.swims = !!opts.swims; this.steeds = opts.steeds || []; this.steed = null;
+    this.goofy = !!opts.goofy; this.swims = !!opts.swims; this.steeds = opts.steeds || []; this.steed = null; this.grav = 1; this.guard = 0; this.beam = null;
     this.p = v3(); this.v = v3(); this.up = v3(0, 1, 0); this.f = v3(0, 0, 1); this.n = v3(0, 1, 0);
     this.events = [];
     this.off = v3(); this.qoff = [0, 0, 0, 1];           // decaying visual offsets that hide position / rotation snaps
@@ -83,7 +83,7 @@ export class Skater {
     if (inp.ride) { inp.ride = false; if (this.foot?.horse) dismount(this); else mount(this); }
     if (inp.hop) { inp.hop = false; const o = this.foot; if (!o) hopOff(this); else if (o.horse) dismount(this); else if (o.swim || this.swims && !o.climb && this.w.waterAt(this.p[0], this.p[2]) > this.p[1] + 0.03) { this.wet = 1; this.respawn('here'); return; } else hopOn(this); }
     if (this.mode === 'foot' && this.foot.air > 0 && !this.foot.horse && this.v[1] < -16 && height(this) > 55) hopOn(this);    // too far to fall on foot: the board goes under the feet
-    if (this.mode !== 'air') { this.chute = false; this.high = false; this.byHand = false; this.altT = 0; } for (const h of this.steeds) if (h.sky > 0) h.sky -= dt; this.steed = this.steeds.length ? steedNear(this) : null;
+    if (this.mode !== 'air') { this.chute = false; this.high = false; this.shouted = false; this.beam = null; this.altT = 0; } if (this.guard > 0) this.guard -= dt; for (const h of this.steeds) if (h.sky > 0) h.sky -= dt; this.steed = this.steeds.length ? steedNear(this) : null;
     if (this.foot) { const n = clamp(Math.ceil(this.speed * dt / 0.12), 1, 4); for (let i = 0; i < n && this.foot; i++) { const o = this.foot; (o.horse ? RIDE[o.horse.kind] || ride : o.swim ? swim : walk)(this, dt / n, inp); } this._world(dt); return; }
 
     const load = inp.padOn && (this.mode !== 'air') && inp.padY < -0.3 ? clamp01((-inp.padY - 0.2) / 0.6) : 0;
@@ -92,6 +92,8 @@ export class Skater {
     this.wind += (((load > 0.25 ? inp.steer : 0)) - this.wind) * damp(load > 0.25 ? 9 : 3, dt);
     if (inp.flick) this._flick(inp.flick, inp);
 
+    if (this.boost && this.mode === 'ground' && this.speed < 27) addS(this.v, this.v, this.f, this.dir * 17 * dt);      // rockets
+    if (this.bouncy && this.mode === 'ground' && this.groundT > 0.4) { addS(this.v, this.v, this.n, 9.5); addS(this.p, this.p, this.n, 0.02); this._launch(true); this.emit('boing', { p: v3(...this.p), speed: 9.5 }); }
     const n = this.mode === 'grind' ? 1 : clamp(Math.ceil(this.speed * dt / 0.12), 1, 4), h = dt / n;
     for (let i = 0; i < n && this.mode !== 'bail'; i++) {
       if (this.mode === 'ground') this._ground(h, inp); else if (this.mode === 'air') this._air(h, inp); else if (this.mode === 'grind') this._grind(h, inp);
@@ -377,7 +379,9 @@ export class Skater {
   _air(dt, inp) {
     const { p, v, up, f, w } = this, hit = _hit;
     if (this.vertAir && this.vertAir.e) this._followLip(dt);
-    this.airT += dt; v[1] -= G * dt; const sp = len(v); addS(v, v, v, -0.0011 * sp * dt); const held = sky(this, dt, inp);
+    this.airT += dt;
+    if (this.beam) { const b = this.beam; v[0] = (b.x - p[0]) * 2.5; v[2] = (b.z - p[2]) * 2.5; v[1] = clamp((b.y - p[1]) * 2.5, -8, 55); addS(p, p, v, dt); this.alt = height(this); this.pred = null; return; }
+    v[1] -= G * this.grav * dt; const sp = len(v); addS(v, v, v, -0.0011 * sp * dt); const held = sky(this, dt, inp);
     if (this.chute && v[1] < -GLIDE) v[1] += (-GLIDE - v[1]) * Math.min(1, (this.high ? 3.5 : 5) * dt); else if (this.high && !this.chute && v[1] < -DIVE) v[1] += (-DIVE - v[1]) * Math.min(1, 3 * dt);
     if (p[1] > this.peak) this.peak = p[1];
     this.predT -= dt; if (this.predT <= 0 || !this.pred) this._predict(); else this.pred.t -= dt;
@@ -427,12 +431,12 @@ export class Skater {
   _predict() {
     const { p, v, w } = this, h = _hit3; this.predT = 0.075; let x = p[0], y = p[1], z = p[2], vx = v[0], vy = v[1], vz = v[2], t = 0; const dt = 1 / 24;
     for (let i = 0; i < 190; i++) {
-      const nx = x + vx * dt, ny = y + vy * dt - 0.5 * G * dt * dt, nz = z + vz * dt, dx = nx - x, dy = ny - y, dz = nz - z, l = Math.hypot(dx, dy, dz);
+      const nx = x + vx * dt, ny = y + vy * dt - 0.5 * G * this.grav * dt * dt, nz = z + vz * dt, dx = nx - x, dy = ny - y, dz = nz - z, l = Math.hypot(dx, dy, dz);
       if (l > 1e-6 && w.raycast(x, y, z, dx / l, dy / l, dz / l, l, h) && !(t + dt * h.t / l < 0.03)) {
         const k = h.t / l, o = this.pred || (this.pred = { n: v3(), d: v3(), p: v3() }); o.t = t + dt * k; set(o.n, h.nx, h.ny, h.nz); set(o.p, h.x, h.y, h.z); o.surf = h.surf;
-        set(o.d, vx, vy - G * dt * k, vz); o.vi = -dot(o.d, o.n); reject(o.d, o.d, o.n); return o;
+        set(o.d, vx, vy - G * this.grav * dt * k, vz); o.vi = -dot(o.d, o.n); reject(o.d, o.d, o.n); return o;
       }
-      x = nx; y = ny; z = nz; vy -= G * dt; t += dt; if (y < -80) break;
+      x = nx; y = ny; z = nz; vy -= G * this.grav * dt; t += dt; if (y < -80) break;
     }
     this.pred = null; return null;
   }
@@ -443,6 +447,9 @@ export class Skater {
     // came up just short of a kerb: the wheels climb on, as they do when rolling
     let climbed = false; if (!this.vertAir && Math.abs(hit.ny) < 0.35 && !w.raycast(p[0] + hit.nx * 0.05, p[1] + 0.25, p[2] + hit.nz * 0.05, -hit.nx, 0, -hit.nz, 0.13, _hit2) && w.raycast(p[0] - hit.nx * 0.06, p[1] + 0.25, p[2] - hit.nz * 0.06, 0, -1, 0, 0.25, _hit2) && _hit2.ny > 0.7) { climbed = true; Object.assign(hit, _hit2); set(p, hit.x, hit.y, hit.z); }
     const m = set(_c, hit.nx, hit.ny, hit.nz), vi = -dot(v, m), s = len(v);
+    if (this.bouncy && m[1] > 0.7 && vi > 2) {                                         // rubber city: nothing lands, everything goes back up
+      addS(p, p, m, 0.02); v[1] = clamp(vi * 0.82, 9.5, 36); this.pred = null; this.vertAir = null; this.trick = null; this.chute = this.high = false; this.popped = true; this.spin = this.spinV = 0; this.airT = 0.06; this.y0 = this.peak = p[1]; this.emit('boing', { p: v3(...p), speed: vi }); return;
+    }
     if (hit.surf === SURF.NORIDE && m[1] < 0.5) { if (vi > 8) return this._bail('wall', vi); addS(v, v, m, vi * 1.2 + 0.2); addS(p, p, m, 0.02); this.pred = null; this.vertAir = null; if (vi > 1.5) this.emit('wall', { speed: vi }); return; }
     if (m[1] < 0.35 && !(this.vertAir && dot(m, up) > 0.3)) {                         // a wall, not a landing
       const tang = Math.sqrt(Math.max(0, s * s - vi * vi));
@@ -454,7 +461,7 @@ export class Skater {
     if (vt > 0.8) { norm(_a); copy(_b, f); reject(_b, _b, m); if (len(_b) > 0.05) { norm(_b); yaw = signedAngle(_b, _a, m); if (Math.abs(yaw) > Math.PI / 2) yaw -= Math.sign(yaw) * Math.PI; } }
     const tr = this.trick, done = tr ? tr.t / tr.dur : 1, silent = !this.popped && this.airT < 0.13 && vi < 4; let open = done < 0.8;
     const limit = hit.surf === SURF.SOFT ? 25 : 13.6;
-    if (vi > limit) return this._bail('drop', vi);
+    if (vi > limit) return this._bail(vi > 30 ? 'splat' : 'drop', vi);
     if (dot(up, m) < 0.25 && !silent && !climbed) return this._bail('sideways', vi);
     // The ground came up before the board was round. With help on, a near miss (or a hop too short for any trick) is snatched down: no points, a wobble.
     const snatched = open && this.airT > 0.12 && this.assist > 0 && (done > 0.5 || this.airT < 0.3); if (snatched) { this.trick = null; open = false; }
@@ -545,12 +552,12 @@ export class Skater {
   _findAim(vh) {
     const { p, v } = this; let best = null, bs = 1.05;
     for (let t = 0.06; t < 0.75; t += 0.06) {
-      const x = p[0] + v[0] * t, y = p[1] + v[1] * t - 0.5 * G * t * t, z = p[2] + v[2] * t;
+      const x = p[0] + v[0] * t, y = p[1] + v[1] * t - 0.5 * G * this.grav * t * t, z = p[2] + v[2] * t;
       for (const e of this.w.edgesNear(x, z)) {
         if (e.kind === 'curb' || e.line === this.lastLine && this.airT < 0.5) continue;
         const al = Math.abs(v[0] * e.ex + v[2] * e.ez) / vh; if (al < 0.78) continue;
         const s = clamp((x - e.ax) * e.ex + (z - e.az) * e.ez, 0, e.len), dx = e.ax + e.ex * s - x, dz = e.az + e.ez * s - z, d = Math.hypot(dx, dz), dy = y - e.ay - e.ey * s;
-        if (Math.abs(dy) < 0.22 && v[1] - G * t < 0.6 && d < bs) { bs = d; best = { nx: dx / (d || 1), nz: dz / (d || 1), miss: Math.max(0, d - 0.05), t }; }
+        if (Math.abs(dy) < 0.22 && v[1] - G * this.grav * t < 0.6 && d < bs) { bs = d; best = { nx: dx / (d || 1), nz: dz / (d || 1), miss: Math.max(0, d - 0.05), t }; }
       }
     }
     return best;
@@ -606,6 +613,13 @@ export class Skater {
   _grindOut(id, vp, inp) { this._offGrind(vp, -clamp(inp.steer, -1, 1) * 1.8); this._launchTrick(id, 0.7); }
 
   // ------------------------------------------------------------------------------------------------ slams, water, lifts
+  /** Something picked us up and threw us: off whatever we were on and into the air, with a parachute to remember. */
+  fling(vx, vy, vz) {
+    if (this.mode === 'bail') return false;
+    if (this.foot?.horse) leave(this); this.foot = null; this._quit(); this.mode = 'air'; this.p[1] += 0.4; this.spin = 0; this.done = []; this.grabs = []; this.predT = 0; this.aim = null; this.y0 = this.peak = this.p[1]; copy(this.startP, this.p);
+    set(this.v, vx, vy, vz); set(this.up, 0, 1, 0); set(this.n, 0, 1, 0); reject(this.f, this.f, this.up); if (len(this.f) < 0.1) set(this.f, 0, 0, 1); norm(this.f);
+    this.high = true; this.chute = false; this.shouted = false; this.altT = 0; this.alt = height(this); this.emit('fling', { p: v3(...this.p) }); return true;
+  }
   /** Drop everything that needs a board under the feet. */
   _quit() {
     if (this.tow) this._letGo(0); this.trick = this.grab = this.manual = this.gr = this.near = this.trickQueue = this.vertAir = this.pred = null;
@@ -631,7 +645,7 @@ export class Skater {
       if (blocked(s, yaw)) { if (!turn) s = this.safe2; yaw = Math.atan2(s.f[0], s.f[2]) + turn; for (const t of [0, 0.8, -0.8, 1.6, -1.6, Math.PI]) if (!blocked(s, yaw + t)) { yaw += t; break; } }
       this.reset(v3(...s.p), yaw, 0);
     } else this.reset(where.p, where.yaw, where.speed || 0);
-    this.emit('respawn', { p: v3(...this.p) });
+    this.guard = 5; this.emit('respawn', { p: v3(...this.p) });
   }
   _world(dt) {
     const { p, v, w } = this; if (this.mode === 'bail') return;
@@ -642,8 +656,8 @@ export class Skater {
     const b = w.boxes.length ? w.boxHit(p[0], p[1] + 0.45, p[2], 0.3) : null;
     if (b) {
       const top = b.y + b.hy, rvx = v[0] - b.vx, rvz = v[2] - b.vz, rel = Math.hypot(rvx, rvz);
-      const feet = this.foot; if (p[1] > top - 0.45 && (this.mode === 'air' || feet && feet.air > 0)) { p[1] = top + 0.02; v[1] = Math.max(3.4, -v[1] * 0.35); this.pred = null; this.emit('bonk', { kind: b.kind }); }
-      else if ((feet ? Math.hypot(b.vx, b.vz) : rel) > 3.8 || (b.kind === 'train' && b.vx * b.vx + b.vz * b.vz > 4)) { v[0] = v[0] * 0.3 + b.vx * 0.9; v[2] = v[2] * 0.3 + b.vz * 0.9; v[1] += 2 + Math.min(5, rel * 0.25); this._bail(b.kind === 'whale' ? 'whale' : 'traffic', rel); }
+      const feet = this.foot, soft = this.guard > 0 && (b.kind === 'whale' || b.kind === 'duck'); if (p[1] > top - 0.45 && (this.mode === 'air' || feet && feet.air > 0)) { p[1] = top + 0.02; v[1] = Math.max(3.4, -v[1] * 0.35); this.pred = null; this.emit('bonk', { kind: b.kind }); }
+      else if (!soft && (feet ? Math.hypot(b.vx, b.vz) : rel) > 3.8 || (b.kind === 'train' && b.vx * b.vx + b.vz * b.vz > 4)) { v[0] = v[0] * 0.3 + b.vx * 0.9; v[2] = v[2] * 0.3 + b.vz * 0.9; v[1] += 2 + Math.min(5, rel * 0.25); this._bail(b.kind === 'whale' || b.kind === 'duck' ? b.kind : 'traffic', rel); }
       else { const dx = p[0] - b.x, dz = p[2] - b.z, l = Math.hypot(dx, dz) || 1; v[0] = b.vx + dx / l * 2; v[2] = b.vz + dz / l * 2; p[0] += dx / l * 0.12; p[2] += dz / l * 0.12; }
     }
     if (this.tow || this.mode !== 'ground' || !w.boxes.length) this.near = null; else this._bumper();
@@ -668,7 +682,7 @@ export class Skater {
     const g = this.gr; o.grind = g ? g.id : null; o.grindKind = g ? g.kind : null; o.grindSide = g ? g.left : 0; o.grindBack = g ? g.back : 1; o.grindT = g ? g.time : 0;
     o.high = this.mode === 'air' && !!this.high; o.tow = this.tow ? 1 : 0; o.towD = this.tow ? this.tow.d : 0; o.towX = this.tow ? clamp(this.tow.x / this.tow.b.hx, -1.5, 1.5) : 0; o.bailT = this.bailT; o.wet = this.wet; o.wallride = this.wallride > 0; o.liftT = this.liftT;
     const w = this.foot; o.walk = w ? w.phase : 0; o.footAir = w ? w.air : 0; o.skid = w && w.skid > 0.05 ? 1 : 0; o.climb = w && w.climb ? w.climb.t / w.climb.dur : 0; o.climbH = w && w.climb ? w.climb.h : 0;
-    o.swim = w && w.swim ? 1 : 0; o.burst = w && w.swim ? w.burst : 0; o.mount = w && w.horse ? w.horse.id : null; o.pace = w && w.horse ? (w.horse.kind === 'heli' ? w.spool : w.sp) : 0; o.kind = w && w.horse ? w.horse.kind || 'horse' : null; o.wheel = w && w.horse ? w.wheel : 0; o.alt = w && w.horse ? w.alt : 0; o.chute = !!this.chute; o.near = this.steed ? this.steed.id : null; o.nearKind = this.steed ? this.steed.kind || 'horse' : null; if (this.mode === 'air' && this.high) { const cut = this.chute && this.alt > 105; if (!this.chute || cut) { o.near = 'chute'; o.nearKind = cut ? 'cut' : 'chute'; } } return o;
+    o.swim = w && w.swim ? 1 : 0; o.burst = w && w.swim ? w.burst : 0; o.mount = w && w.horse ? w.horse.id : null; o.pace = w && w.horse ? (w.horse.kind === 'heli' ? w.spool : w.sp) : 0; o.kind = w && w.horse ? w.horse.kind || 'horse' : null; o.wheel = w && w.horse ? w.wheel : 0; o.alt = w && w.horse ? w.alt : 0; o.chute = !!this.chute; o.urgent = this.mode === 'air' && !!this.shouted && !!this.high && !this.chute; o.near = this.steed ? this.steed.id : null; o.nearKind = this.steed ? this.steed.kind || 'horse' : null; if (this.mode === 'air' && this.high) { const cut = this.chute && this.alt > 105; if (!this.chute || cut) { o.near = 'chute'; o.nearKind = cut ? 'cut' : 'chute'; } } return o;
   }
 }
 

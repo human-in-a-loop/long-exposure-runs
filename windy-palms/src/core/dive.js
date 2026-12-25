@@ -1,8 +1,8 @@
-// Jumping off the tall things: a free fall that can be steered, and a parachute that opens itself near the ground.
+// Jumping off the tall things: a free fall that can be steered, and a parachute that stays shut until you pull it.
 import { clamp, damp, wrapPi, set, reject, norm } from './math.js';
 
-/** DIVE: fastest fall, m/s. The chute opens itself OPEN metres over the street, ROOF over a high roof, and lets go again past HIGH. */
-export const DIVE = 52, OPEN = 80, ROOF = 30, HIGH = 170;
+/** DIVE: fastest fall, m/s. SHOUT: how low, falling with the chute shut, before somebody yells. CUT: an open chute may be dropped again while this high. */
+export const DIVE = 52, SHOUT = 260, CUT = 105;
 const hit = {};
 
 /** Height over whatever is straight below: a roof, the street or the water. */
@@ -11,21 +11,17 @@ export function height(s) {
   return wy > -1e3 ? Math.min(h, Math.max(0, p[1] - wy)) : h;
 }
 
-function open(s, byHand) { s.chute = true; s.byHand = byHand; s.pred = null; s.emit('chute', { alt: s.alt }); }
-
-/** The button: open the chute, or drop it again while there is still a long way down. */
+/** The button: open the chute, or drop it again while there is still a long way down. Nobody opens it for you. */
 export function pull(s) {
-  if (!s.chute) open(s, true);
-  else if (s.high && s.alt > OPEN + 25) { s.chute = false; s.byHand = false; }
+  if (!s.chute) { s.chute = true; s.pred = null; s.emit('chute', { alt: s.alt }); } else if (s.high && s.alt > CUT) s.chute = false;
 }
 
 /** One step in the air. True when the fall or the chute has the steering. */
 export function sky(s, dt, inp) {
   const { p, v } = s;
   s.altT -= dt; if (s.altT <= 0) { s.altT = 0.08; s.alt = height(s); } else s.alt = Math.max(0, s.alt + v[1] * dt);
-  if (!s.high && !s.vertAir && v[1] < -17 && s.alt > 55) { s.high = true; s.byHand = false; s.emit('skydive', { alt: s.alt }); }
-  if (s.chute && !s.byHand && s.alt > HIGH) { s.chute = false; s.high = true; }
-  if (s.high && !s.chute && s.alt < (p[1] - s.alt > 45 ? ROOF : OPEN)) open(s, false);
+  if (!s.high && !s.vertAir && v[1] < -17 && s.alt > 55) { s.high = true; s.shouted = false; s.emit('skydive', { alt: s.alt }); }
+  if (s.high && !s.chute && !s.shouted && s.alt < SHOUT && v[1] < -22) { s.shouted = true; s.emit('pullup', { alt: s.alt }); }
   if (!s.high && !s.chute) return false;
   steer(s, dt, inp); return true;
 }

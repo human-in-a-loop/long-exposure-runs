@@ -5,7 +5,7 @@ import { buildWorld } from '../src/world/index.js';
 import { Skater, emptyInput, STEP } from '../src/core/physics.js';
 import { TALL } from '../src/world/buildings/towers.js';
 import { gliders } from '../src/rides.js';
-import { Whales, MOST, FIRST } from '../src/whales.js';
+import { Whales, MOST, MANY, CRATERS, FIRST } from '../src/whales.js';
 import { makeWorld } from '../tools/bot.mjs';
 import { MAT } from '../src/world/materials.js';
 
@@ -25,13 +25,24 @@ test('the towers are ten times as tall, and each has a flat, solid helipad with 
   }
 });
 
-test('jumping off any roof, any way, ends on your feet or in the water: the chute opens by itself', () => {
+test('jumping off any roof, any way, ends on your feet or in the water, as long as you pull the chute when told', () => {
   for (const pad of d.pads) for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
     const s = skater(); s.reset([...pad.p], yaw, 6); let done = false;
-    const e = run(s, 90, (i) => { i.drive = s.mode === 'ground' && s.p[1] > pad.p[1] - 1 ? 1 : 0; done ||= s.v[1] < -20; return !(done && (s.mode === 'ground' || s.mode === 'foot' || s.wet)); });
+    const e = run(s, 90, (i) => { i.drive = s.mode === 'ground' && s.p[1] > pad.p[1] - 1 ? 1 : 0; done ||= s.v[1] < -20; i.ride = !!s.shouted && !s.chute && s.alt < 90 && s.mode === 'air'; return !(done && (s.mode === 'ground' || s.mode === 'foot' || s.wet)); });
     const at = `${pad.name} heading ${yaw.toFixed(1)}`;
     assert.ok(e.of('skydive').length, `${at}: never fell`); assert.ok(e.of('chute').length || e.of('splash').length, `${at}: no chute`); assert.equal(e.of('bail').length, 0, `${at}: slammed (${e.of('bail')[0]?.why})`);
   }
+});
+
+test('the parachute never opens by itself: pull nothing and you hit the ground, or the water, at full speed', () => {
+  const ends = [];
+  for (const pad of d.pads) {
+    const s = skater(); s.reset([...pad.p], 0, 7); let done = false;
+    const e = run(s, 90, (i) => { i.drive = s.mode === 'ground' && s.p[1] > pad.p[1] - 1 ? 1 : 0; done ||= s.v[1] < -30; return !(done && s.mode !== 'air'); });
+    assert.equal(e.of('chute').length, 0, `${pad.name}: something opened it`); assert.equal(e.of('pullup').length, 1, `${pad.name}: no warning`); assert.equal(e.of('land').length, 0, `${pad.name}: rode away from that`);
+    ends.push(e.of('bail')[0]?.why || e.of('dive')[0]?.type);
+  }
+  assert.ok(ends.every(Boolean), `${ends}`); assert.ok(ends.filter((q) => q === 'splat').length >= 3, `${ends}`);
 });
 
 test('a hang glider waits on every roof, takes off from the edge and flies', () => {
@@ -61,14 +72,20 @@ test('it rains whales: they land, flatten what is under them, swim, leave, and t
     for (let t = 0; t < 60; t += 1 / 60) {
       W.update(1 / 60, s, q.yaw * Math.PI / 180); boxes.length = 0; W.boxes(boxes, s.p); solid = Math.max(solid, boxes.length); seen.push(...W.drain());
       most = Math.max(most, W.list.length); squashed = Math.max(squashed, W.craters.tris.size);
-      for (const f of W.list) { assert.ok(Number.isFinite(f.x + f.y + f.z + f.yaw)); assert.ok(f.x > d.box[0] - 8 && f.x < d.box[2] + 8 && f.z > d.box[1] - 8 && f.z < d.box[3] + 8, `${spawn}: swam off to ${f.x}, ${f.z}`); if (f.state === 'swim') assert.ok(f.y - f.gy > -2 && f.y - f.gy < 2, `${spawn}: swimming at ${f.y - f.gy}`); }
+      for (const f of W.list) { assert.ok(Number.isFinite(f.x + f.y + f.z + f.yaw)); assert.ok(f.x > d.box[0] - 8 && f.x < d.box[2] + 8 && f.z > d.box[1] - 8 && f.z < d.box[3] + 8, `${spawn}: swam off to ${f.x}, ${f.z}`); if (f.state === 'swim') assert.ok(f.y - f.gy > -2 * f.size && f.y - f.gy < 2 * f.size, `${spawn}: swimming at ${f.y - f.gy}`); }
     }
-    assert.ok(seen.filter((e) => e.type === 'whale').length >= 5, `${spawn}: few landed`); assert.ok(seen.some((e) => e.type === 'whaleSplash') && seen.some((e) => e.type === 'spout'));
+    const landed = seen.filter((e) => e.type === 'whale'); assert.ok(landed.length >= 55, `${spawn}: only ${landed.length} landed`); assert.ok(landed.some((e) => e.size > 2.2), 'no giants'); assert.ok(W.craters.list.length <= CRATERS); assert.ok(seen.some((e) => e.type === 'whaleSplash') && seen.some((e) => e.type === 'spout'));
     assert.ok(most <= MOST); assert.ok(solid > 0, 'nothing solid'); assert.ok(squashed > 20, `${spawn}: only ${squashed} triangles pressed`); assert.equal(W.list.length, 0, 'they never leave');
     s.reset([q.p[0] > 0 ? -300 : 300, 0, 0], 0, 0); W.on = false; for (let t = 0; t < 60; t += 1 / 30) W.update(1 / 30, s); W.drain();
     assert.equal(W.craters.list.length, 0); assert.equal(W.craters.tris.size, 0);
     assert.deepEqual(w.tri, tri); d.chunks.forEach((c, i) => assert.deepEqual(c.pos, pos[i])); assert.equal([...w.edgeCells.values()].reduce((a, b) => a + b.length, 0), edges);
   }
+});
+
+test('a shower is ten times what it was, and all of it is down within a few seconds', () => {
+  assert.ok(MANY[0] >= 60 && MANY[1] >= 90); const s = skater(); s.reset([...d.spawns.find((o) => o.id === 'riverwalk').p], 0, 0);
+  const W = new Whales(w, { chunks: d.chunks, bounds: d.box, rand: dice(21) }); W.summon(); let t = 0; for (; W.queue && t < 30; t += 1 / 60) W.update(1 / 60, s, 0);
+  assert.ok(t < 9, `still coming after ${t} s`); assert.ok(W.list.length >= 55, `${W.list.length}`); for (let k = 0; k < 90 * 60; k++) W.update(1 / 60, s, 0); W.on = false; s.reset([-300, 0, 0], 0, 0); for (let k = 0; k < 60 * 30; k++) W.update(1 / 30, s); assert.equal(W.craters.list.length, 0);
 });
 
 test('they come by themselves unless switched off, and whoever is underneath is bowled over', () => {

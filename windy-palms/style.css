@@ -80,6 +80,8 @@ svg { display: block; width: 100%; height: 100%; }
 .card small { font: 700 .74em/1 var(--body); } .card span { display: block; font: 700 16px/1.15 var(--body); text-wrap: balance; }
 .card.area { background: var(--paper); color: var(--ink); padding: 9px 16px 10px; border-radius: 4px 16px 4px 16px; box-shadow: 0 5px 0 var(--ink), inset 0 -5px 0 var(--turq); } .card.area b { font-size: 20px; } .card.area span { font-size: 15px; margin: 2px 0 3px; }
 .card.gap { background: var(--pink); color: var(--ink); padding: 9px 18px 10px; transform: rotate(-1.5deg); border-radius: 6px; box-shadow: 0 5px 0 var(--ink); }
+.card.pull { background: #ff3b30; color: #fff; padding: 10px 26px 12px; border-radius: 8px; box-shadow: 0 6px 0 var(--ink); animation: urge .34s steps(2, jump-none) infinite; } .card.pull b { font-size: 46px; }
+.tool.ride.urgent { background: #ff3b30; color: #fff; animation: urge .34s ease-in-out infinite alternate; } @keyframes urge { from { scale: 1; } to { scale: 1.22; } }
 .card.air, .card.fast { color: var(--ink); padding: 8px 18px 9px; border-radius: 6px; box-shadow: 0 5px 0 var(--ink); background: var(--turq); } .card.fast { background: var(--mustard); }
 .toasts { display: grid; justify-items: center; gap: 6px; }
 .toast { display: flex; align-items: center; gap: 9px; padding: 9px 14px 9px 11px; border-radius: 12px; background: rgba(38, 34, 46, .9); font: 700 16px/1.15 var(--body); max-width: 340px; text-wrap: balance; }

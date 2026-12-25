@@ -64,6 +64,7 @@ export class UI {
   toRide(kind) { const h = this.g.toRide(kind); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, kind === 'car' ? 'Tap the car button to get in.' : kind === 'glider' ? 'Tap the glider button to pick it up.' : 'Tap the helicopter button to climb in.', 2600); this.hud.skipArea = ''; }
   toRoof() { const q = this.g.toRoof(); if (!q) return; this.resume(); this.sound('travel'); this.hud.banner('area', q.name, 'The hang glider is up here. Or just walk off.', 3200); this.hud.skipArea = ''; }
   rainWhales() { this.resume(); this.g.rainWhales(); }
+  causeChaos() { this.resume(); this.g.causeChaos(); }
   toWater() { this.g.toWater(); this.resume(); this.sound('travel'); this.hud.banner('area', 'Water', 'Walk in and swim.', 2200); }
   tryDare(d) { this.g.toDare(d.id); this.resume(); this.sound('travel'); this.hud.skipArea = d.place; this.hud.banner('area', d.place, d.text, 4200); }
   replayNow() { if (!this.g.canReplay || this.g.startReplay() === false) this.hud.toast('Skate a little first, then watch it back', 'replay'); else this._sync(); }

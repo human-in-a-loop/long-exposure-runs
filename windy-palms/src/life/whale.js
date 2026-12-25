@@ -48,7 +48,7 @@ const BODY = /* glsl */`{ vec3 q = transformed, n = objectNormal; if (part.y > .
 
 const _f = [0, 0, 1], _u = [0, 1, 0], _q = [0, 0, 0, 1];
 export class WhaleView {
-  constructor(max = 14) {
+  constructor(max = 130) {
     this.batch = new Batch(whale().geometry(62), shapeMaterial({ name: 'whale', head: HEAD, body: BODY, wrap: 0.3, rim: 0.55 }), max, { iPos: [4, 'f32'], iTurn: [4, 'f32'], iWag: [2, 'f32'], iC1: [4, 'u8'], iC2: [4, 'u8'] });
     this.ruins = new Batch(wreckage().geometry(30), this.batch.mesh.material, 40, { iPos: [4, 'f32'], iTurn: [4, 'f32'], iWag: [2, 'f32'], iC1: [4, 'u8'], iC2: [4, 'u8'] });
     this.list = []; this.holes = [];

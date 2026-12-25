@@ -9,6 +9,9 @@ const LINES = {
   trick: ['Ankle, board shaped dent', 'Board to shin, express delivery', 'Loose bolt (not on the board)', 'Trouser rescue', 'Flip, incomplete, no refund'],
   sideways: ['Elbow, resurfacing', 'Gravel, removal of', 'Skin, one sheet, matte', 'Hip, now also a brake', 'Landing, wrong way round'],
   whale: ['Whale, one, sat on by', 'Blubber, removal from hair', 'Krill in ears', 'Marine insurance (denied)', 'Dry cleaning, barnacle', 'Counselling, size related'],
+  splat: ['Parachute, never opened', 'Scraping off pavement', 'Human shaped hole, filling in', 'Skeleton, some assembly required', 'Spatula hire', 'Told you so (printed copy)'],
+  meteor: ['Space rock, removal of', 'Eyebrows, replacement pair', 'Scorch marks, buffing out', 'Astronomy lesson', 'Helmet, slightly molten'],
+  duck: ['Duck, sat on by', 'Feather up nose', 'Squeak therapy', 'Bread, compensation in', 'Counselling, waterfowl'],
   splash: ['Towel hire', 'Pond weed, combing out', 'Duck, emotional damages', 'Shoes, wringing (pair)', 'Phone, bowl of rice for'],
 };
 const EXTRA = ['Plaster, novelty shape', 'Laughing gas (for staff)', 'Lollipop, brave patient', 'Waiting room magazine', 'Ice, two bags, one eaten', 'Sling, seasonal colour', 'Being looked at sternly'];

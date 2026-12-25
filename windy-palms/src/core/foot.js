@@ -59,7 +59,7 @@ export function walk(s, dt, inp) {
   // up: jump, fall, bump the head
   if (o.tap > 0 && (o.air < 0.1 && !o.jumped)) { v[1] = HOP; o.air = Math.max(o.air, 1e-3); o.jumped = true; o.skid = 0; o.tap = 0; o.peak = p[1]; s.squashV += 2; s.emit('footJump', { speed: sp, surf: s.surf }); }
   if (o.air > 0) {
-    o.air += dt; v[1] -= G * dt; const y0 = p[1]; p[1] += v[1] * dt; o.peak = Math.max(o.peak ?? y0, p[1]); if (v[1] > 0 && w.raycast(p[0], p[1] + 1, p[2], 0, 1, 0, 0.72, _h)) { v[1] = 0; p[1] = Math.min(p[1], _h.y - 1.72); }
+    o.air += dt; v[1] -= G * (s.grav || 1) * dt; const y0 = p[1]; p[1] += v[1] * dt; o.peak = Math.max(o.peak ?? y0, p[1]); if (v[1] > 0 && w.raycast(p[0], p[1] + 1, p[2], 0, 1, 0, 0.72, _h)) { v[1] = 0; p[1] = Math.min(p[1], _h.y - 1.72); }
     if (v[1] <= 0.5 && w.raycast(p[0], y0 + 0.6, p[2], 0, -1, 0, 0.6 + (y0 - p[1]) + 0.01, _h)) { const hard = Math.max(0, -(v[0] * _h.nx + v[1] * _h.ny + v[2] * _h.nz)); if (land(s, _h, hard, o)) return; }
     else if (go && v[1] < 3 && ledge(s, dx, dz, CATCH)) return;
   } else if (w.raycast(p[0], p[1] + STRIDE_UP + 0.1, p[2], 0, -1, 0, STRIDE_UP + 0.62, _h)) {
