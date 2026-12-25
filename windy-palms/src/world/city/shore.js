@@ -88,7 +88,7 @@ function beacon(b, c) {
   b.glow({ p: [0, n * h + 0.9, 0], c: 0xffd890, r: 5, day: true, pool: 26 });
 }
 
-/** Service road, sheds and pylons below the Ditch, and past them the sea. */
+/** Service road, sheds and pylons below the Ditch, and past them the dunes and the sea. */
 function south(b) {
   const { x0, z0, z1 } = SOUTH, x1 = CITY.x1, road = [396, 408], xs = span(x0, x1, 16.5);
   sheet(b, xs, [z0, road[0]], 0, { mat: MAT.CONCRETE, c: PAL.concreteCool }); sheet(b, xs, road, 0, { mat: MAT.ASPHALT, c: PAL.asphalt }); sheet(b, xs, span(road[1], z1, 14.5), 0, { mat: MAT.CONCRETE, c: mixCol(PAL.concreteDark, PAL.dirt, 0.35), surf: SURF.CONCRETE });
@@ -97,8 +97,7 @@ function south(b) {
   for (let i = 0; i < 9; i++) { const x = -330 + i * 72; b.at(x, 0, 393.4, 90, () => b.profile(-0.3, 0.3, [[0, 0.02], [0.6, 0.6], [7.4, 0.6], [8, 0.02]], { style: { mat: MAT.CONCRETE, c: i & 1 ? PAL.tangerine : PAL.white }, grind: 'xX' })); }
   [[-300, PAL.stuccoCoral, 44], [-196, PAL.turquoise, 36], [-70, PAL.mustard, 52], [70, PAL.stuccoSky, 40], [196, PAL.hotPink, 46]].forEach(([x, c, w]) => b.at(x, 0, 438, 0, () => shed(b, w, 22, c)));
   for (const [i, x] of [-360, -244, -130, 6, 136, 262].entries()) { pylon(b, x, 416 + (i & 1) * 2); if (i) for (const o of [-5.6, 5.6]) for (const y of [21, 28.5]) { const p = [[-360, -244, -130, 6, 136][i - 1], y, 416 + (i & 1 ? 0 : 2) + o], q = [x, y, 416 + (i & 1) * 2 + o]; let l = p; for (let k = 1; k <= 6; k++) { const t = k / 6, m = [lerp(p[0], q[0], t), lerp(p[1], q[1], t) - 14 * t * (1 - t), lerp(p[2], q[2], t)]; bar(b, l, m, 0.09, { c: PAL.ink }); l = m; } } }
-  for (const [i, [p, q]] of pairs(span(x0, x1, 22)).entries()) { b.box(p + 0.15, 0, z1 - 2, q - 0.15, 0.55, z1 - 1.5, { mat: MAT.CONCRETE, c: i & 1 ? PAL.white : PAL.tangerine }, { grind: 'zZ' }); }      // kerb blocks and an unseen wall mark the end of the world
-  b.quad([x1, 0, z1 - 1.7], [x0, 0, z1 - 1.7], [x0, 7, z1 - 1.7], [x1, 7, z1 - 1.7], { vis: false, surf: SURF.NORIDE });
+  for (const [i, [p, q]] of pairs(span(x0, x1, 22)).entries()) if (i % 3 === 0) b.box(p + 0.15, 0, z1 - 2, q - 0.15, 0.55, z1 - 1.5, { mat: MAT.CONCRETE, c: PAL.tangerine }, { grind: 'zZ' });      // a few kerbs where the yard gives way to the dunes
 }
 /** Saw-toothed workshop shed. */
 function shed(b, w, d, c) {

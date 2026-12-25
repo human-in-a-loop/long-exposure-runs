@@ -53,7 +53,7 @@ export class UI {
   // ------------------------------------------------------------------ used by the pieces
   get mode() { return this.g.view?.mode; }
   /** Up and down are in the player's hands. */
-  get flies() { return this.g.view?.kind === 'heli'; }
+  get flies() { return this.g.view?.kind === 'heli' || this.g.view?.kind === 'squid'; }
   sound(kind) { this.g.audio?.ui?.(kind); }
   using(kind) { if (this.wake && kind) { this.wake = false; const up = () => this.g.audio.unlock(); addEventListener('pointerup', up, { once: true }); addEventListener('keyup', up, { once: true }); } if (this.root.dataset.input === kind) return; this.root.dataset.input = kind; this.title.input(kind); this.tutor.draw(); }
   begin() { if (this.g.state !== 'title' || !this.title.live) return; this.g.start(); this._sync(); }
@@ -61,7 +61,7 @@ export class UI {
   retry() { if (!this.g.marker) { this.g.setMarker(); return; } this.g.place({ marker: true }); }
   travel(s) { this.g.place({ spawn: s.id }); this.resume(); this.sound('travel'); this.hud.skipArea = s.name; this.hud.banner('area', s.name, '', 1900); }
   toHorse() { const h = this.g.toHorse(); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, 'Tap the horse button to climb on.', 2600); this.hud.skipArea = ''; }
-  toRide(kind) { const h = this.g.toRide(kind); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, kind === 'car' ? 'Tap the car button to get in.' : kind === 'glider' ? 'Tap the glider button to pick it up.' : 'Tap the helicopter button to climb in.', 2600); this.hud.skipArea = ''; }
+  toRide(kind) { const h = this.g.toRide(kind); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, kind === 'car' ? 'Tap the car button to get in.' : kind === 'boat' ? 'Tap the boat button to cast off.' : kind === 'glider' ? 'Tap the glider button to pick it up.' : 'Tap the helicopter button to climb in.', 2600); this.hud.skipArea = ''; }
   toRoof() { const q = this.g.toRoof(); if (!q) return; this.resume(); this.sound('travel'); this.hud.banner('area', q.name, 'The hang glider is up here. Or just walk off.', 3200); this.hud.skipArea = ''; }
   rainWhales() { this.resume(); this.g.rainWhales(); }
   causeChaos() { this.resume(); this.g.causeChaos(); }

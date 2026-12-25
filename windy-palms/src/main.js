@@ -25,7 +25,7 @@ import { Replay, REPLAY_CAMS, blend } from './replay.js';
 import { Save } from './save.js';
 import { Dares } from './dares.js';
 import { feel } from './haptics.js';
-import { BOUNDS, AREAS } from './world/layout.js';
+import { BOUNDS, OCEAN, AREAS } from './world/layout.js';
 import { v3 } from './core/math.js';
 
 const DEFAULTS = { time: 'golden', look: null, top: 'holiday', goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, whales: true, chaos: true, tips: true, buzz: true };
@@ -45,7 +45,7 @@ class Game {
     this.data = await buildWorld({ only: q.get('parts')?.split(','), onProgress: (k, label) => { this.ui.progress(k, label); return tick(); } });
     const d = this.data; this.world = d.world; this.spawns = d.spawns; this.r.setWorld(d); this.r.setTime(this.settings.time);
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
-    this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy, swims: true });
+    this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: OCEAN, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy, swims: true });
     this.body = new SkaterView(this.r, this.world, { look: this.settings.look, top: this.settings.top }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.enable(this.settings.traffic); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r); this.horses = new Horses(this.world, this.life); this.rides = new Rides(this.world, this.life, d.pads); this.whales = new Whales(this.world, { chunks: d.chunks, bounds: BOUNDS }); this.whales.on = this.settings.whales; this.whaleView = new WhaleView(); this.r.scene.add(this.whaleView.batch.mesh, this.whaleView.ruins.mesh); this.whaleView.holes = this.whales.craters.list; this.life.sea = this.whaleView; this.life.pod = this.whales; this.sk.steeds = [...this.horses.list, ...this.rides.list];
     this.chaos = new Chaos(this.world, { bounds: BOUNDS, whales: this.whales }); this.chaos.on = this.settings.chaos; this.mayhem = new MayhemView(); this.mayhem.chaos = this.chaos; this.r.scene.add(...this.mayhem.meshes); this.life.extra = this.chaos;
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };

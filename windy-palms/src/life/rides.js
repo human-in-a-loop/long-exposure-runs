@@ -102,4 +102,23 @@ function hangGlider() {
   s.with(WIRE, () => { s.rod([0, 2.95, 0.15], nose, 0.008); s.rod([0, 2.95, 0.15], tail, 0.008); s.rod([0, 2.28, -0.05], [0, 1.45, -0.1], 0.014); });
   return s;
 }
-export const garage = (cars, helis, gliders = 0) => ({ glider: make(hangGlider(), 'glider', Math.max(1, gliders), 40), car: make(lowrider(), 'lowrider', cars, 38), heli: make(bumble(), 'bumble', helis, 50), chute: make(canopy(), 'canopy', 1, 60) });
+/** A stubby open boat, waterline at y = 0: hull, gunwales, a bench, a windscreen and an outboard. */
+function boat() {
+  const s = new Shape(), HULL = { slot: 1, gloss: 0.7 }, BAND = { slot: 2, gloss: 0.6 }, FLOOR = { c: 0x9a6b45, gloss: 0.15 }, SEAT = { c: 0xf6ecd6, gloss: 0.3 }, N = 7;
+  const ring = ([z, w, keel, top]) => { const L = [[0, keel], [w * 0.7, keel * 0.55], [w * 0.98, 0.1], [w, top - 0.16], [w, top], [w * 0.84, top], [w * 0.8, 0.14]]; return [...L.map(([x, y]) => [x, y, z]), ...L.slice(1).reverse().map(([x, y]) => [-x, y, z])]; };
+  const R = [[-2.5, 1.02, -0.3, 0.72], [-1.6, 1.16, -0.45, 0.68], [0, 1.18, -0.48, 0.66], [1.3, 1.05, -0.44, 0.72], [2.2, 0.66, -0.28, 0.84], [2.95, 0.06, 0.2, 0.98]].map(ring), n = R[0].length;
+  skin(s, R, (i, j) => (j === 3 || j === n - 5 ? BAND : j === 6 || j === 7 || j === 5 || j === n - 7 ? FLOOR : HULL));
+  s.with(HULL, () => s.poly([...R[0]].reverse()));
+  s.with(FLOOR, () => s.box(-0.92, 0.05, -2.4, 0.92, 0.14, 1.6)); s.with(HULL, () => s.plate([[1.6, 0.66], [2.2, 0.82], [2.9, 0.95], [2.2, 0.9], [1.6, 0.74]], 0.9));
+  s.with(SEAT, () => { for (const z of [-1.55, -0.35]) s.body([[z, 0.82, 0.42, 0.56], [z + 0.42, 0.82, 0.42, 0.56]], { r: 0.06, k: 1 }); });
+  s.with(CHROME, () => { both(s, () => s.rod([0.86, 0.68, 1.15], [0.66, 1.24, 0.82], 0.025)); s.rod([-0.66, 1.24, 0.82], [0.66, 1.24, 0.82], 0.025); s.rod([0, 0.55, 0.7], [0, 0.98, 0.42], 0.03); });
+  s.with({ ...GLASS, gloss: 0.8 }, () => s.leaf([[0.82, 0.72, 1.13], [0.64, 1.22, 0.83], [-0.64, 1.22, 0.83], [-0.82, 0.72, 1.13]]));
+  s.with({ ...CHROME, part: PART.HELM }, () => s.at(0, 1.0, 0.4, { pitch: 0.5 }, () => { for (let i = 0; i < 10; i++) { const a = TAU * i / 10, b = TAU * (i + 1) / 10; s.rod([Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0], [Math.cos(b) * 0.17, Math.sin(b) * 0.17, 0], 0.016); } }));
+  // the outboard, and a pennant on a whip so it can be found again
+  s.with(DARK, () => { s.body([[-2.86, 0.2, 0.55, 1.02], [-2.52, 0.24, 0.55, 1.08]], { r: 0.08, k: 1 }); s.box(-0.07, -0.5, -2.74, 0.07, 0.6, -2.58); });
+  s.with(TRIM, () => s.box(-0.205, 0.83, -2.865, 0.205, 0.91, -2.54));
+  s.with(CHROME, () => s.rod([-0.85, 0.66, -2.2], [-0.86, 2.3, -2.5], 0.012)); s.with(TRIM, () => s.at(-0.86, 2.26, -2.49, () => s.leaf([[0, 0, 0], [0, -0.12, -0.6], [0, -0.3, 0]])));
+  both(s, () => { s.with({ c: 0x2b2830, gloss: 0 }, () => { for (const z of [-1.4, 0.4]) s.at(1.2, 0.34, z, { pitch: Math.PI / 2 }, () => s.cyl(-0.3, 0.3, 0.1, 0.1, 8)); }); s.with(HEAD, () => s.at(0.4, 0.86, 2.34, () => s.ball(0.07, 0.07, 0.07, 7, 5))); });
+  return s;
+}
+export const garage = (cars, helis, gliders = 0, boats = 0) => ({ boat: make(boat(), 'boat', Math.max(1, boats), 40), glider: make(hangGlider(), 'glider', Math.max(1, gliders), 40), car: make(lowrider(), 'lowrider', cars, 38), heli: make(bumble(), 'bumble', helis, 50), chute: make(canopy(), 'canopy', 1, 60) });

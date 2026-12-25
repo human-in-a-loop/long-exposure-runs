@@ -1,6 +1,7 @@
 // Every module that draws a piece of the world. Each exports build(b) and gets the shared Builder at the world origin.
 export const PARTS = [
   { id: 'terrain', file: './terrain.js', label: 'Raising the hills' },
+  { id: 'dock', file: './dock.js', label: 'Hammering the dock together' },
   { id: 'city', file: './city.js', label: 'Paving the streets' },
   { id: 'buildings', file: './buildings.js', label: 'Stacking the skyline' },
   { id: 'dressing', file: './dressing.js', label: 'Planting palms' },

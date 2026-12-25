@@ -1,8 +1,8 @@
 // Sky dome, the baked reflection map, lake and river water, and lamp halos.
-import { Mesh, Scene, Camera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute, ShaderMaterial, GLSL3, BackSide, DoubleSide, AdditiveBlending, SphereGeometry, WebGLCubeRenderTarget, LinearMipmapLinearFilter, NoColorSpace, Vector3, Vector4 } from '../../vendor/three.min.js';
+import { Mesh, Scene, Camera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute, ShaderMaterial, GLSL3, BackSide, AdditiveBlending, SphereGeometry, WebGLCubeRenderTarget, LinearMipmapLinearFilter, NoColorSpace, Vector3 } from '../../vendor/three.min.js';
 import { G } from './globals.js';
 import { HEAD, CLOUDS } from './glsl.js';
-import { clamp } from '../core/math.js';
+import { ISLE_GLSL } from '../world/isle.js';
 
 export function makeSky() {
   const m = new ShaderMaterial({ name: 'sky', glslVersion: GLSL3, uniforms: G, side: BackSide, depthWrite: false, depthTest: true,
@@ -58,22 +58,25 @@ void main() {
   }
 }
 
-export function makeWater(list, isle) {
+export function makeWater(list) {
   const pos = [], quad = (x0, z0, x1, z1, y) => pos.push(x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0);
   for (const w of list) quad(w.x0, w.z0, w.x1, w.z1, w.y);
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
-  const m = new ShaderMaterial({ name: 'water', glslVersion: GLSL3, uniforms: { ...G, uIsle: { value: new Vector4(...(isle || [-1e5, -1e5, 1e5, 1e5])) } },
+  const m = new ShaderMaterial({ name: 'water', glslVersion: GLSL3, uniforms: G,
     vertexShader: `precision highp float; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: HEAD + /* glsl */`
-in vec3 vP; out vec4 outCol; uniform vec4 uIsle;
+in vec3 vP; out vec4 outCol;
+` + ISLE_GLSL + /* glsl */`
 void main() {
   vec3 V = uEye - vP; float l = length(V); V /= l; float t = uTime * .035, k = 1. / (1. + l * .009), lake = step(vP.x, -340.);
   vec4 a = texture(uNoise, vP.xz * vec2(.05, .034) + vec2(t, t * .4)), b = texture(uNoise, vP.xz * vec2(.13, .09) - vec2(t * 1.3, -t)), c0 = texture(uNoise, vP.xz * .009 + vec2(t * .15, 0.));
   vec2 slope = vec2(a.g + b.r - 1., a.r + b.g - 1.); vec3 n = normalize(vec3(slope.x * .36 * k + (c0.g - .5) * .06, 1., slope.y * .36 * k + (c0.r - .5) * .06));
   float ndv = max(dot(V, n), 0.), f = .025 + .975 * pow(1. - ndv, 5.); vec3 r = reflect(-V, n); r.y = abs(r.y) + .07 + .45 * smoothstep(100., 900., l); float sh = sunShade(vP, vec3(0., 1., 0.));
   vec3 deep = uWater * (.7 + .7 * c0.g) + vec3(.2, .55, .5) * (uSunCol * .012 + uAmbSky * .05) * smoothstep(.5, .8, a.g + slope.x * .3); vec3 c = mix(deep, envCol(r, 2.6) * .95, f * .94);
-  float off = length(max(max(uIsle.xy - vP.xz, vP.xz - uIsle.zw), 0.)), shallow = step(.01, off) * (1. - smoothstep(20., 150., off + (c0.g - .5) * 60.));      // bright water round the island
-  c = mix(c, vec3(.04, .5, .46) * (uSunCol * .12 + uAmbSky * .55) + c * .3, shallow * .75);
+  float off = isleBeyond(vP.xz) + (c0.g - .5) * 22., near = step(-30., off) * (1. - smoothstep(20., 150., off));                       // bright water round the island
+  c = mix(c, vec3(.04, .5, .46) * (uSunCol * .12 + uAmbSky * .55) + c * .3, near * .75);
+  float surf = (1. - smoothstep(0., 7., abs(off - 2.))) + .75 * smoothstep(.6, 1., sin(off * .5 + uTime * .9 + c0.r * 6.)) * step(2., off) * (1. - smoothstep(14., 34., off));      // surf breaking all round
+  if (abs(off - 14.) < 30.) c = mix(c, (uSunCol * .3 * sh + uAmbSky) * .85, clamp(surf, 0., 1.) * smoothstep(.34, .62, b.r * .7 + a.r * .3) * .85);
   // glitter: a broad glow along the sun's path plus sparks that wink on and off
   vec3 H = normalize(V + uSunDir); float g = max(dot(n, H), 0.), spark = texture(uNoise, vP.xz * .31 + vec2(t * 3., -t * 2.)).a * texture(uNoise, vP.xz * .17 - vec2(t * 2.4, t)).a; c += uSunCol * sh * (pow(g, 160.) * .45 + pow(g, 30.) * 7. * smoothstep(.5, .72, spark) * (1. - smoothstep(60., 400., l) * .8));
   c += lamps(vP + vec3(slope.x, 0., slope.y) * 6., vec3(0., 1., 0.)) * .3 * (.4 + a.g);
@@ -83,46 +86,6 @@ void main() {
   outCol = finish(c, uEye + (vP - uEye) * (1. - .6 * hi), 1.);      // thinner air when seen from a tower
 }` });
   const mesh = new Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.renderOrder = 3; return mesh;
-}
-
-/** The edge of the island: from wherever the city stops, down rocky slopes to a beach and into the sea. box: the city; sea: water level. */
-export function makeCoast(world, box, sea) {
-  const [x0, z0, x1, z1] = box, hit = {}, ring = [], STEP = 9;
-  const top = (x, z) => { const y = world.raycast(x, 500, z, 0, -1, 0, 600, hit) ? hit.y : -1e9, w = world.waterAt(x, z); return w > -1e3 && w > y ? (w > sea + 1 ? w + 1.5 : sea - 3) : Math.max(y, sea - 3); };
-  const at = (x, z, nx, nz) => ring.push({ x, z, nx, nz, h: top(clamp(x, x0 + 0.6, x1 - 0.6), clamp(z, z0 + 0.6, z1 - 0.6)) });
-  const turn = (x, z, a) => { for (let i = 1; i < 6; i++) { const b = a + i * Math.PI / 12; at(x, z, Math.sin(b), -Math.cos(b)); } };
-  for (let x = x0; x < x1; x += STEP) at(x, z0, 0, -1); at(x1, z0, 0, -1); turn(x1, z0, 0);
-  for (let z = z0; z < z1; z += STEP) at(x1, z, 1, 0); at(x1, z1, 1, 0); turn(x1, z1, Math.PI / 2);
-  for (let x = x1; x > x0; x -= STEP) at(x, z1, 0, 1); at(x0, z1, 0, 1);
-  const noise = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, soft = (i, k) => (noise(i >> 2, k) * (4 - (i & 3)) + noise((i >> 2) + 1, k) * (i & 3)) / 4;
-  const rows = ring.map((q, i) => {
-    const land = q.h > sea + 0.4, up = Math.max(q.h - sea, 0), cliff = land ? 3 + up * 0.42 + soft(i, 1) * 13 : 0, beach = land ? 9 + soft(i, 2) * 22 : 0;
-    const p = (d, y) => [q.x + q.nx * d, y, q.z + q.nz * d];
-    return [p(0, land ? q.h : sea - 3), p(cliff * 0.45, land ? sea + 1.4 + up * (0.4 + noise(i, 3) * 0.2) : sea - 3), p(cliff, land ? sea + 1.4 : sea - 3), p(cliff + beach, land ? sea - 0.2 : sea - 3), p(cliff + beach + 14, sea - 3.5)];
-  });
-  const TONE = [[0.11, 0.14, 0.05], [0.26, 0.16, 0.09], [0.62, 0.46, 0.25], [0.45, 0.36, 0.23], [0.1, 0.16, 0.14]], pos = [], nrm = [], col = [];
-  const tri = (a, b, c, ka, kb, kc, shade) => {
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; const l = Math.hypot(X, Y, Z); if (l < 0.01) return; if (Y < 0) { X = -X; Y = -Y; Z = -Z; }
-    for (const [p, k] of [[a, ka], [b, kb], [c, kc]]) { pos.push(...p); nrm.push(X / l, Y / l, Z / l); col.push(TONE[k][0] * shade, TONE[k][1] * shade, TONE[k][2] * shade); }
-  };
-  for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < 4; k++) {
-    const a = rows[i][k], b = rows[i + 1][k], c = rows[i + 1][k + 1], d = rows[i][k + 1], s = 0.85 + noise(i, k + 7) * 0.3, K1 = k === 2 ? 2 : k;
-    tri(a, b, c, K1, K1, k + 1, s); tri(a, c, d, K1, k + 1, k + 1, s);
-  }
-  const g = new BufferGeometry(); for (const [n, v] of [['position', pos], ['normal', nrm], ['color', col]]) g.setAttribute(n, new BufferAttribute(new Float32Array(v), 3));
-  const m = new ShaderMaterial({ name: 'coast', glslVersion: GLSL3, uniforms: { ...G, uSea: { value: sea } }, side: DoubleSide,
-    vertexShader: `precision highp float; in vec3 color; out vec3 vP, vN, vC; void main() { vP = position; vN = normal; vC = color; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
-    fragmentShader: HEAD + /* glsl */`
-in vec3 vP, vN, vC; out vec4 outCol; uniform float uSea;
-void main() {
-  vec3 n = normalize(vN); float grain = texture(uNoise, vP.xz * .06 + vP.y * .013).g, sh = sunShade(vP, n);
-  vec3 c = vC * (.72 + .56 * grain) * (uSunCol * max(dot(n, uSunDir), 0.) * sh + mix(uAmbGnd, uAmbSky, .5 + .5 * n.y));
-  float wave = texture(uNoise, vP.xz * .045 + vec2(uTime * .03, 0.)).r, foam = (1. - smoothstep(.15, 1.1, abs(vP.y - uSea - .25 - .35 * sin(uTime * .9 + wave * 9.)))) * smoothstep(.35, .6, wave + .1);
-  c = mix(c, (uSunCol * .35 + uAmbSky) * .9, foam * .85); c += lamps(vP, n) * vC;
-  float hi = smoothstep(80., 500., uEye.y);
-  outCol = finish(c, uEye + (vP - uEye) * (1. - .6 * hi), 1.);
-}` });
-  const mesh = new Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; return mesh;
 }
 
 /** Halos for lights that move (headlights, train windows): fixed size, one draw call. Add .mesh to renderer.scene. */

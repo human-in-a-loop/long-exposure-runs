@@ -4,6 +4,7 @@ import { CITY, BEACH, PLOTS, RIVER, DOME, hillY, beachY } from './layout.js';
 import { mixCol, shade } from './kit.js';
 import { palm } from './props.js';
 import { agave, shrub, rock, pine } from './parks/hills/bits.js';
+import { coast } from './coast.js';
 import { CUTS, TRAIL, SKYLINE } from './parks/hills/lines.js';
 import { noise2, fbm2, clamp, clamp01, lerp, smoothstep, rng } from '../core/math.js';
 
@@ -85,8 +86,8 @@ function hillside(x, y, z, ny) {
 
 export function buildTerrain(b) {
   const st = { mat: MAT.ROCK, surf: SURF.ROCK };
-  draw(b, NORTH, hillside, st); draw(b, EAST, hillside, st);
-  plants(b);
+  draw(b, NORTH, hillside, st, (x0, z0, x1, z1) => x1 <= -302.9 && z1 <= -228); draw(b, EAST, hillside, st);      // west of that line the headland takes over
+  plants(b); coast(b, groundY);
   // beach, minus the river mouth and the Sandbar plinth; darker where the waves reach, a dry golden band at the top
   const sand = (x, y, z) => mixCol(mixCol(PAL.sand, 0xf0d9a6, noise2(x / 13, z / 13) * 0.7), 0xb08f62, smoothstep(-4.4, -5.8, y));
   draw(b, SHORE, sand, { mat: MAT.SAND, surf: SURF.SAND }, (x0, z0, x1, z1) => (z0 >= RIVER.z0 - 0.1 && z1 <= RIVER.z1 + 0.1) || (x0 >= P.x0 - 0.1 && x1 <= P.x1 + 0.1 && z0 >= P.z0 - 0.1 && z1 <= P.z1 + 0.1));

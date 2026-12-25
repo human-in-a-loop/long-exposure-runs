@@ -1,7 +1,8 @@
 // The city map: a poster drawn once from the same numbers the city is built from.
 import { ROADS, BLOCKS, PLOTS, EL, RIBBONS, DOME, LETTERS, PIER, WHEEL, DAM, RIVER, BEACH, CITY, BOUNDS, SOUTH, hillY } from '../world/layout.js';
+import { MAPBOX, DOCK, CAVE, beyond, shoreAt } from '../world/isle.js';
 
-const [X0, Z0, X1, Z1] = BOUNDS, W = X1 - X0, H = Z1 - Z0;
+const [X0, Z0, X1, Z1] = MAPBOX, W = X1 - X0, H = Z1 - Z0;
 export const ASPECT = W / H;
 /** World position to percent of the map's width and height. */
 export const toMap = (x, z) => [Math.min(98, Math.max(2, (x - X0) / W * 100)), Math.min(98.5, Math.max(1.5, (z - Z0) / H * 100))];
@@ -29,7 +30,7 @@ function hills() {
   const q = 2, w = Math.round(W / q), h = Math.round(H / q), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), D = im.data;
   const at = (x, y) => { const i = Math.min(nx - 2, x | 0), j = Math.min(nz - 2, y | 0), u = x - i, v = y - j, k = j * nx + i; return (G[k] * (1 - u) + G[k + 1] * u) * (1 - v) + (G[k + nx] * (1 - u) + G[k + nx + 1] * u) * v; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const wx = X0 + x * q, wz = Z0 + y * q; if (wx > CITY.x0 && wx < CITY.x1 && wz > CITY.z0) continue; const gx = x * q / S, gz = y * q / S, e = at(gx, gz); if (e < 0.4) continue;
+    const wx = X0 + x * q, wz = Z0 + y * q; if (wx > CITY.x0 && wx < CITY.x1 && wz > CITY.z0 || wx < -300 || wz < BOUNDS[1] || wx > BOUNDS[2] || wz > BOUNDS[3]) continue; const gx = x * q / S, gz = y * q / S, e = at(gx, gz); if (e < 0.4) continue;
     const b = BANDS[Math.min(BANDS.length - 1, (e / 15) | 0)], s = 1 + Math.max(-0.22, Math.min(0.16, (at(Math.min(nx - 2, gx + 0.7), Math.min(nz - 2, gz + 0.7)) - e) * 0.02)), line = e % 15 < 0.9 ? 0.9 : 1, k = (y * w + x) * 4; D[k] = b[0] * s * line; D[k + 1] = b[1] * s * line; D[k + 2] = b[2] * s * line; D[k + 3] = 255;
   }
   g.putImageData(im, 0, 0); return c;
@@ -41,11 +42,12 @@ export function drawMap(k = 1.3) {
   const line = (pts, w, c, dash) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); g.setLineDash([]); };
   const label = (t, x, z, size, c, { rot = 0, font = 'Bungee', halo = null, gap = 0 } = {}) => { g.save(); g.translate(x, z); g.rotate(rot); g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; if ('letterSpacing' in g) g.letterSpacing = `${gap}px`; if (halo) { g.strokeStyle = halo; g.lineWidth = size * 0.36; g.strokeText(t, 0, 0); } g.fillStyle = c; g.fillText(t, 0, 0); g.restore(); };
 
-  rect(X0, Z0, X1, Z1, C.lake); g.drawImage(hills(), X0, Z0, W, H);
-  // lake: a few lazy waves, then the sand
-  rect(X0, CITY.z0, BEACH.x0 + 34, Z1, C.lake); for (let i = 0; i < 26; i++) { const x = X0 + 8 + (i * 47) % 60, z = Z0 + 130 + i * 34; if (z > CITY.z0 + 6) line([[x, z], [x + 5, z - 3], [x + 10, z], [x + 15, z - 3], [x + 20, z]], 2, C.deep); }
-  g.fillStyle = C.sand; g.beginPath(); g.moveTo(BEACH.x1, CITY.z0); for (let z = CITY.z0; z <= BEACH.z1; z += 12) g.lineTo(-366 + Math.sin(z * 0.03) * 7 + Math.sin(z * 0.011) * 9, z); g.lineTo(BEACH.x1, BEACH.z1); g.fill();
-  rect(-303, CITY.z0, CITY.x1, CITY.z1, C.land); rect(SOUTH.x0 + 60, SOUTH.z0, X1, Z1, C.land); rect(CITY.x1 - 1, 200, X1, SOUTH.z0, 'rgba(0,0,0,0)');
+  // the sea, a few lazy waves, then the island standing in it with a rim of sand
+  const coast = Array.from({ length: 180 }, (_, i) => shoreAt(i / 180 * Math.PI * 2)), outline = (c) => { g.fillStyle = c; g.beginPath(); coast.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); };
+  rect(X0, Z0, X1, Z1, C.lake); for (let i = 0; i < 150; i++) { const x = X0 + 10 + (i * 379) % (W - 40), z = Z0 + 14 + (i * 593) % (H - 24); if (beyond(x, z) > 34 && beyond(x + 26, z) > 34) line([[x, z], [x + 6, z - 3.5], [x + 12, z], [x + 18, z - 3.5], [x + 24, z]], 2.4, C.deep); }
+  line([...coast, coast[0]], 30, '#5cc4b4'); line([...coast, coast[0]], 13, C.sand); outline(C.sand); g.save(); g.translate(30, -40); g.scale(0.94, 0.94); g.translate(-30, 40); outline('#d9b271'); g.restore();
+  g.drawImage(hills(), X0, Z0, W, H); g.fillStyle = C.sand; g.fillRect(-376, CITY.z0, 76, BEACH.z1 - CITY.z0);
+  rect(-303, CITY.z0, CITY.x1, CITY.z1, C.land); rect(SOUTH.x0 + 60, SOUTH.z0, BOUNDS[2], BOUNDS[3], C.land);
   // blocks, with a hint of roofs
   for (const b of BLOCKS) { rect(b.x0 + 1, b.z0 + 1, b.x1 - 1, b.z1 - 1, C.block, 4); const n = Math.round((b.x1 - b.x0) / 30); for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const w = (b.x1 - b.x0 - 10) / n, d = (b.z1 - b.z0 - 10) / 2, q = ((i * 7 + j * 13 + b.x0 + b.z0) % 5 + 5) % 5; rect(b.x0 + 6 + i * w, b.z0 + 6 + j * d, b.x0 + 4 + (i + 1) * w - q, b.z0 + 4 + (j + 1) * d - (q * 3) % 7, C.roof, 2); } }
   // river and the Ditch
@@ -63,10 +65,9 @@ export function drawMap(k = 1.3) {
   label(LETTERS.text, (LETTERS.x0 + LETTERS.x1) / 2 + 50, LETTERS.z + 26, 21, C.road, { halo: C.ink });
   // the elevated railway, sleepers and all
   const E = [...EL.pts, EL.pts[0]].map((p) => [p[0], p[2]]); line(E, 8, C.ink); line(E, 4, '#fff', [2, 5]); for (const s of EL.stations) rect(s.x - (Math.abs(s.z) > 100 ? 14 : 7), s.z - (Math.abs(s.z) > 100 ? 7 : 14), s.x + (Math.abs(s.z) > 100 ? 14 : 7), s.z + (Math.abs(s.z) > 100 ? 7 : 14), C.ink, 4);
-  // it is an island: sea all the way round, with a rim of sand
-  const shore = [], inset = (t, k) => 13 + Math.sin(t * 0.043 + k) * 6 + Math.sin(t * 0.017 + k * 3) * 4;
-  for (let x = X0; x < X1; x += 14) shore.push([x, Z0 + inset(x, 1)]); for (let z = Z0; z < Z1; z += 14) shore.push([X1 - inset(z, 2), z]); for (let x = X1; x > X0; x -= 14) shore.push([x, Z1 - inset(x, 3)]); for (let z = Z1; z > Z0; z -= 14) shore.push([X0 + inset(z, 4), z]);
-  g.fillStyle = C.lake; g.beginPath(); g.rect(X0, Z0, W, H); shore.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill('evenodd'); line([...shore, shore[0]], 7, C.sand);
-  label('Lake Pacifigan', -400, 150, 31, '#c9f0ea', { rot: -Math.PI / 2, gap: 2 }); label('The Ditch', -190, 338, 25, C.ink, { halo: '#cfc9d4' }); label('Halsted Hills', 160, -530, 27, C.ink);
+  // the dock with its boats, and where the squid's cave is
+  rect(DOCK.x0, DOCK.z - 4, DOCK.x1, DOCK.z + 4, '#8a6242'); for (const [dx, dz] of [[20, -13], [52, 13], [84, -13]]) { g.fillStyle = C.road; g.beginPath(); g.ellipse(DOCK.x0 + dx, DOCK.z + dz, 10, 4.5, 0, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 30, 0, 7); g.fill(); label('?', CAVE.x, CAVE.z + 1, 34, '#8ff0ff');
+  label('Lake Pacifigan', -520, 40, 31, '#c9f0ea', { rot: -Math.PI / 2, gap: 2 }); label('The Ditch', -190, 338, 25, C.ink, { halo: '#cfc9d4' }); label('Halsted Hills', 160, -530, 27, C.ink);
   return cv;
 }
