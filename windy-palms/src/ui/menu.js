@@ -1,5 +1,5 @@
 // The pause menu: map, dares, tricks, skater, settings.
-import { h, num, play, text, ICON } from './dom.js';
+import { h, num, play, text, slide, ICON } from './dom.js';
 import { drawMap, toMap, spread, ASPECT } from './map.js';
 import { flips, grabs, grinds } from './book.js';
 import { KEY_HELP, PAD_HELP } from './keys.js';
@@ -74,7 +74,7 @@ export class Menu {
     const tag = h('span', {}, stations[s.station]?.tag || ''), track = h('span'), song = () => { clearTimeout(this.songT); const n = g.audio.nowPlaying; text(track, n?.track ? `. Now playing: ${n.track}` : ''); this.songT = setTimeout(() => { if (track.isConnected) song(); }, 900); }; song();
     const row = (name, note, ctl) => h('div', { class: 'opt' }, h('div', {}, h('strong', {}, name), note && h('small', {}, note)), ctl);
     const sw = (key, name, note, after) => row(name, note, h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-label': name, 'aria-checked': String(!!s[key]), on: { click: (e) => { const v = !s[key]; g.set(key, v); e.currentTarget.setAttribute('aria-checked', String(v)); this.ui.sound('tap'); after?.(v); } } }, h('i')));
-    const vol = (key, name) => row(name, '', h('input', { type: 'range', min: 0, max: 1, step: 0.05, 'aria-label': name, style: `--v:${s[key]}`, value: s[key], on: { input: (e) => { e.target.style.setProperty('--v', e.target.value); g.set(key, Number(e.target.value)); } } }));
+    const vol = (key, name) => row(name, '', slide(h('input', { type: 'range', min: 0, max: 1, step: 0.05, 'aria-label': name, style: `--v:${s[key]}`, value: s[key], on: { input: (e) => { e.target.style.setProperty('--v', e.target.value); g.set(key, Number(e.target.value)); } } })));
     const wipe = btn('Reset records and dares', () => { if (wipe.armed) { wipe.armed = false; if (g.resetRecords) g.resetRecords(); text(wipe.lastChild, 'All gone. Fresh start.'); } else { wipe.armed = true; text(wipe.lastChild, 'Tap again: records, dares, places'); setTimeout(() => { if (wipe.armed) { wipe.armed = false; text(wipe.lastChild, 'Reset records and dares'); } }, 4000); } }, 'danger');
     const full = document.documentElement.requestFullscreen && document.fullscreenEnabled;
     return [h('h2', {}, 'Settings'), h('div', { class: 'opts' },

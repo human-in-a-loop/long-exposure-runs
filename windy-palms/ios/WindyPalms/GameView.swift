@@ -37,12 +37,12 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        UIApplication.shared.isIdleTimerDisabled = true   // not in App.init: there is no application object yet
         web.load(URLRequest(url: BundleFiles.start))
     }
 
-    // Thumbs live near the edges: ask for a second swipe before the system reacts, and keep the home bar out of the way.
+    // Thumbs live near the edges: ask for a second swipe before the system reacts. SwiftUI asks the modifier in WindyPalmsApp; hiding the home bar would switch this off.
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var prefersStatusBarHidden: Bool { true }
 
     /// iOS may throw the web process away while the app is in the background.

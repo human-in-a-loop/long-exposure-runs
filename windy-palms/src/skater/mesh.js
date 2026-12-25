@@ -1,11 +1,18 @@
 // Turns baked figures into one skinned mesh each, with a cloth, skin and hair finish on top of the shared city light.
-import { SkinnedMesh, Skeleton, Bone, BufferGeometry, BufferAttribute, Matrix4 } from '../../vendor/three.min.js';
+import { SkinnedMesh, Skeleton, Bone, BufferGeometry, BufferAttribute, Matrix4, DataTexture, RGBAFormat, FloatType } from '../../vendor/three.min.js';
 import { litMaterial } from '../render/index.js';
+import { SENDS } from '../render/globals.js';
 
-/** A skeleton whose matrices are written directly by the animation code, relative to the mesh. */
+/** A skeleton whose matrices are written directly by the animation code, relative to the mesh. Three textures take turns, so a new pose never goes into one the graphics chip is still reading. */
 class Rack extends Skeleton {
-  constructor(n) { super(Array.from({ length: n }, () => new Bone())); this.computeBoneTexture(); }
-  update() { this.boneTexture.needsUpdate = true; }
+  constructor(n) {
+    super(Array.from({ length: n }, () => new Bone())); this.computeBoneTexture(); const { data, width, height } = this.boneTexture.image, more = () => new DataTexture(data, width, height, RGBAFormat, FloatType);
+    this.ring = [this.boneTexture, more(), more()]; this.turn = 0;
+  }
+  update() { /* three.js asks before every pass; once a frame is enough, see send */ }
+  /** The pose changed: the renderer uploads it before the first pass of the next picture. */
+  send() { this.turn = (this.turn + 1) % 3; this.boneTexture = this.ring[this.turn]; this.boneTexture.needsUpdate = true; SENDS.add(this.boneTexture); }
+  dispose() { for (const t of this.ring) { SENDS.delete(t); t.dispose(); } }
 }
 
 /** m: output of Sculpt.bake(). */

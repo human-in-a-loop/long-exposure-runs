@@ -25,3 +25,6 @@ test('nothing blocks the way from the dam into the channel', () => {
   const h = {}; for (let z = 316; z <= 358; z += 3) for (const y of [-4.6, -3.5, -2]) assert.ok(!d.world.raycast(300, y, z, -1, 0, 0, 26, h), `something stands at ${h.x?.toFixed(1)}, ${y}, ${z}`);
 });
 test('every gap a dare asks for is really out there', () => { const names = new Set(d.gaps.map((g) => g.name)); for (const q of DARES) for (const n of q.gaps || []) assert.ok(names.has(n), `${q.id}: ${n}`); });
+test('the corners of a triangle agree on the material, whichever one the graphics chip asks', () => {
+  let odd = 0; for (const c of d.chunks) for (let i = 0; i < c.idx.length; i += 3) { const a = c.idx[i] * 4, b = c.idx[i + 2] * 4; if (c.mat[a] !== c.mat[b] || c.mat[a + 1] !== c.mat[b + 1]) odd++; } assert.ok(odd < 5, `${odd} triangles change material between their corners`);
+});

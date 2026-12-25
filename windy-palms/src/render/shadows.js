@@ -1,6 +1,6 @@
 // Three sun shadow maps: the whole city (drawn once per time of day), the blocks the camera is looking at (redrawn as the view moves)
 // and a tiny crisp one for the skater alone (every frame).
-import { WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, UnsignedShortType, LessEqualCompare, LinearFilter, OrthographicCamera, MeshBasicMaterial, DoubleSide, FrontSide, Matrix4, Vector3, NoBlending } from '../../vendor/three.min.js';
+import { WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, UnsignedShortType, LessEqualCompare, LinearFilter, OrthographicCamera, MeshBasicMaterial, DoubleSide, FrontSide, Matrix4, Vector3, NoBlending, RedFormat } from '../../vendor/three.min.js';
 import { G } from './globals.js';
 
 const BIAS = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
@@ -8,7 +8,7 @@ const BIAS = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0
 const REACH = 66, STEP = 15, LEAD = 24;
 function target(size, bits = 24) {
   const d = new DepthTexture(size, size, bits === 16 ? UnsignedShortType : UnsignedIntType); d.format = DepthFormat; d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter;
-  return new WebGLRenderTarget(size, size, { depthTexture: d, depthBuffer: true, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter });
+  return new WebGLRenderTarget(size, size, { depthTexture: d, depthBuffer: true, stencilBuffer: false, format: RedFormat, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter });
 }
 const depthMat = (side, factor) => { const m = new MeshBasicMaterial({ color: 0xffffff, side, blending: NoBlending }); m.colorWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = factor; m.polygonOffsetUnits = 2; return m; };
 
@@ -31,7 +31,7 @@ export class Shadows {
     const px = 2 * r / size, pz = 2 * rz / size, X = _x.setFromMatrixColumn(cam.matrixWorld, 0), Y = _y.setFromMatrixColumn(cam.matrixWorld, 1), wx = c.dot(X), wy = c.dot(Y);
     cam.position.addScaledVector(X, Math.round(wx / px) * px - wx).addScaledVector(Y, Math.round(wy / pz) * pz - wy); cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); M.copy(BIAS).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
   }
-  _draw(rt, scene, mat) { const gl = this.gl, was = scene.overrideMaterial, rt0 = gl.getRenderTarget(); scene.overrideMaterial = mat; gl.setRenderTarget(rt); gl.clear(true, true, false); gl.render(scene, this.cam); gl.setRenderTarget(rt0); scene.overrideMaterial = was; }
+  _draw(rt, scene, mat) { const gl = this.gl, was = scene.overrideMaterial, rt0 = gl.getRenderTarget(); scene.overrideMaterial = mat; gl.setRenderTarget(rt); gl.clear(true, true, false); gl.render(scene, this.cam); const g = gl.getContext(); g.invalidateFramebuffer(g.FRAMEBUFFER, [g.COLOR_ATTACHMENT0]); gl.setRenderTarget(rt0); scene.overrideMaterial = was; }
 
   /**
    * worldScene holds only the static city. focus: the skater, view: unit direction the camera looks, box: [x0,z0,x1,z1] of the whole map,

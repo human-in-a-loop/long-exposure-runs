@@ -60,6 +60,7 @@ export class SkaterView {
   }
   /** Rotations and joints to skinning matrices. steer: how far the trucks turn. */
   _write(steer) {
+    this.body.skeleton.send(); this.deck.skeleton.send();
     const M = this.body.skeleton.boneMatrices, D = this.deck.skeleton.boneMatrices, { bind } = this.rig, { R, O, s, bq, bp } = this; for (let b = 0; b < BONES; b++) put(M, b, R, b * 4, O[b * 3], O[b * 3 + 1], O[b * 3 + 2], bind[b * 3], bind[b * 3 + 1], bind[b * 3 + 2]);
     put(D, 0, bq, 0, bp[0], bp[1], bp[2], 0, 0, 0); for (let i = 0; i < 2; i++) {
       const z = i ? -DECK.truck : DECK.truck, sg = i ? -1 : 1, y = DECK.wheel, t = this.t; qAxis(s, 0, 0, 1, 0, -steer * sg * 1.4); qMul(s, 4, bq, 0, s, 0); qRot(t, 0, bq, 0, 0, y, z); const cx = bp[0] + t[0], cy = bp[1] + t[1], cz = bp[2] + t[2]; put(D, BD.truckF + i, s, 4, cx, cy, cz, 0, y, z);

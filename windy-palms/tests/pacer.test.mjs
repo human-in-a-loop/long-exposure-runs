@@ -14,3 +14,7 @@ test('a phone short on shapes also leaves out small far things, and then holds t
 test('a phone that saves power at 30 frames keeps its full picture nearly all the time', () => { const r = play({ fill: 6, load: 5, cap: 1000 / 30 }, 300); assert.equal(r.scale, 1); assert.equal(r.thin, false); });
 test('one that cannot keep up at all is not made ugly for nothing', () => { const r = play({ fill: 1, load: 60 }, 60); assert.ok(r.scale === 1 || r.scale === LEVELS.at(-1)); });
 test('nothing flickers between two qualities', () => { for (const [fill, load] of [[14, 5], [18, 6], [24, 8], [10, 12], [30, 10], [8, 17]]) { const r = play({ fill, load }, 600); assert.ok(r.changes < 26, `${fill}/${load}: ${r.changes} changes`); } });
+test('a hiccup does not leave the picture soft for good when a frame in thirty comes late', () => {
+  const p = new Pacer(); let s = 1, seed = 7; const run = (secs, ms, late) => { for (let t = 0; t < secs * 1000;) { seed = seed * 48271 % 2147483647; const m = seed / 2147483647 < late ? ms * 2 : ms; t += m; s = p.frame(m); } };
+  run(20, 16.7, 0.03); run(2.5, 50, 0); assert.ok(s < 1); run(180, 16.7, 0.03); assert.equal(s, 1);
+});

@@ -18,8 +18,8 @@ void main() {
   }
   float day = 1. - step(.9, uNight); c += uSunCol * day * ((1. - smoothstep(.00036, .00052, o)) * 3.2 + .5 * exp(-o * 420.) + .1 * exp(-o * 42.));   // disc, corona, wide bloom
   // far ridges on the horizon to the south and east; the west is open lake
-  float az = atan(d.x, d.z), side = smoothstep(-.75, .15, az) * (1. - smoothstep(2.4, 3.3, az)), r1 = (.014 + .05 * texture(uNoise, vec2(az * .35, .11)).g) * side, r2 = (.005 + .034 * texture(uNoise, vec2(az * .8, .61)).g) * side, r3 = .03 * texture(uNoise, vec2(az * 1.3, .27)).g * side - .003; vec3 hz = horizon(s), sh = uAmbSky * .5; side = smoothstep(0., .3, side) * smoothstep(-.02, .004, d.y);
-  c = mix(c, mix(hz, sh, .3) * .86, (1. - smoothstep(-.0015, .0025, d.y - r1)) * side); c = mix(c, mix(hz, sh, .5) * .74, (1. - smoothstep(-.001, .002, d.y - r2)) * side); c = mix(c, mix(hz, sh, .6) * .7, (1. - smoothstep(-.001, .0015, d.y - r3)) * side);
+  if (d.y < .07) { float az = atan(d.x, d.z), side = smoothstep(-.75, .15, az) * (1. - smoothstep(2.4, 3.3, az)), r1 = (.014 + .05 * texture(uNoise, vec2(az * .35, .11)).g) * side, r2 = (.005 + .034 * texture(uNoise, vec2(az * .8, .61)).g) * side, r3 = .03 * texture(uNoise, vec2(az * 1.3, .27)).g * side - .003; vec3 hz = horizon(s), sh = uAmbSky * .5; side = smoothstep(0., .3, side) * smoothstep(-.02, .004, d.y);
+  c = mix(c, mix(hz, sh, .3) * .86, (1. - smoothstep(-.0015, .0025, d.y - r1)) * side); c = mix(c, mix(hz, sh, .5) * .74, (1. - smoothstep(-.001, .002, d.y - r2)) * side); c = mix(c, mix(hz, sh, .6) * .7, (1. - smoothstep(-.001, .0015, d.y - r3)) * side); }
   outCol = vec4(tone(c) + (hash21(gl_FragCoord.xy) - .5) / 200., 1.);   // the grain hides banding in the gradients
 }` });
   const mesh = new Mesh(new SphereGeometry(1, 24, 16), m); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.matrixAutoUpdate = false; return mesh;

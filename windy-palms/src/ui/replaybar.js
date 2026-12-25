@@ -1,12 +1,12 @@
 // Controls for the instant replay. Reads game.replay and sends changes back through game.replaySet.
-import { h, text, onTap, ICON } from './dom.js';
+import { h, text, onTap, slide, ICON } from './dom.js';
 
 const SPEEDS = [[1, 'Full speed'], [0.5, 'Half speed'], [0.25, 'Quarter speed']];
 export class ReplayBar {
   constructor(ui) {
     const g = this.g = ui.g, b = (cls, label, icon, fn) => { const n = h('button', { type: 'button', class: `tool ${cls}`, 'aria-label': label, svg: ICON[icon] }); onTap(n, fn); return n; };
     this.root = h('div', { class: 'replay', hidden: true }, h('div', { class: 'rec', 'aria-hidden': 'true' }, h('i'), 'Replay'), b('out', 'Close the replay', 'close', () => g.stopReplay()),
-      h('div', { class: 'deck' }, this.playB = b('', 'Play or pause', 'pause', () => { const r = g.replay; g.replaySet({ playing: !r.playing }); }), this.bar = h('input', { type: 'range', min: 0, max: 1, step: 0.001, value: 0, 'aria-label': 'Position in the replay' }), this.slowB = h('button', { type: 'button', class: 'chip' }), this.camB = h('button', { type: 'button', class: 'chip' })));
+      h('div', { class: 'deck' }, this.playB = b('', 'Play or pause', 'pause', () => { const r = g.replay; g.replaySet({ playing: !r.playing }); }), this.bar = slide(h('input', { type: 'range', min: 0, max: 1, step: 0.001, value: 0, 'aria-label': 'Position in the replay' })), this.slowB = h('button', { type: 'button', class: 'chip' }), this.camB = h('button', { type: 'button', class: 'chip' })));
     this.bar.addEventListener('input', () => { const r = g.replay; if (r) g.replaySet({ t: this.bar.value * r.length, playing: false }); });
     onTap(this.slowB, () => { const r = g.replay, i = SPEEDS.findIndex((s) => s[0] === r.speed); g.replaySet({ speed: SPEEDS[(i + 1) % 3][0] }); }); onTap(this.camB, () => { const c = g.replayCams || [], i = c.findIndex((q) => q.id === g.replay.cam); if (c.length) g.replaySet({ cam: c[(i + 1) % c.length].id }); });
   }

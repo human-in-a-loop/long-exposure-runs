@@ -25,14 +25,14 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 
 class Game {
   constructor() {
-    const s = load(); this.settings = { ...DEFAULTS, ...(s.settings || {}) }; this.records = { best: 0, bestAir: 0, topSpeed: 0, longGrind: 0, bill: 0, gaps: {}, visited: {}, dares: {}, total: 0, ...(s.records || {}) }; this.marker = null;
+    const s = load(); this.settings = { ...DEFAULTS, ...(s.settings || {}) }; this.records = { best: 0, bestAir: 0, topSpeed: 0, longGrind: 0, bill: 0, gaps: {}, visited: {}, dares: {}, total: 0, ...(s.records || {}) }; this.sharp = s.sharp; this.marker = null;
     /** 'loading' | 'title' | 'play' | 'pause' | 'replay' */
-    this.state = 'loading'; this.inp = emptyInput(); this.acc = 0; this.last = 0; this.slow = 1; this.area = ''; this.zoneT = 0; this.saveT = 0;
+    this.state = 'loading'; this.still = 0; this.inp = emptyInput(); this.acc = 0; this.last = 0; this.slow = 1; this.area = ''; this.zoneT = 0; this.saveT = 0;
   }
 
   async boot(state = {}) {
     const q = new URLSearchParams(location.search), canvas = document.getElementById('view');
-    this.r = new Renderer(canvas, { quality: this.settings.quality, preserve: q.has('shot') });
+    this.r = new Renderer(canvas, { quality: this.settings.quality, preserve: q.has('shot') }); if (this.sharp?.i >= 0 && this.sharp.i < 6) Object.assign(this.r.pacer, this.sharp);      // begin where this phone ended up last time
     this.audio = new AudioEngine(this); this.ui = new UI(this, document.getElementById('ui'));
     const tick = () => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = ok; requestAnimationFrame(() => c.port2.postMessage(0)); setTimeout(ok, 120); });
     this.data = await buildWorld({ only: q.get('parts')?.split(','), onProgress: (k, label) => { this.ui.progress(k, label); return tick(); } });
@@ -45,7 +45,9 @@ class Game {
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
     this.prev = this.sk.snapshot({}); this.cur = this.sk.snapshot({}); this.view = this.sk.snapshot({});
     const at = state.at || (this.spawns.length ? { spawn: this.spawns[0].id } : { p: [0, 0.2, 0], yaw: 0 }); this.place(at);
-    addEventListener('resize', () => this.resize()); this.resize(); document.addEventListener('visibilitychange', () => { this.last = 0; if (document.hidden) { this.save(); if (this.state === 'play') this.pause(); this.audio.suspend(true); } else this.audio.suspend(this.state === 'loading'); });
+    addEventListener('resize', () => this.resize()); this.resize(); let shown = false, away = false; const seen = () => { this.last = this.still = 0; const gone = away || document.hidden; if (gone) { this.save(); if (this.state === 'play') this.pause(); } this.audio.suspend(gone); };
+    document.addEventListener('visibilitychange', seen); if (globalThis.IntersectionObserver) (this.watch = new IntersectionObserver((l) => { const on = l[l.length - 1].isIntersecting; shown = shown || on; if (away !== (shown && !on)) { away = !away; seen(); } })).observe(canvas);      // the page around the game can put it out of sight without hiding the tab
+    canvas.addEventListener('webglcontextrestored', () => { this.still = 0; });
     this.ui.progress(0.97, 'Tuning the sunset'); await tick(); await this.r.warm({ x: this.view.p[0], y: this.view.p[1], z: this.view.p[2] });
     this.state = 'title'; this.ui.progress(1, 'Ready'); this.ui.ready(state); requestAnimationFrame((t) => this.frame(t));
   }
@@ -62,11 +64,11 @@ class Game {
   setMarker() { const s = this.sk.mode === 'ground' || this.sk.mode === 'foot' ? { p: this.sk.p, f: this.sk.f } : this.sk.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event(MARKER); this.audio.event(MARKER, this.view); }
   /** Change one setting and remember it. */
   set(k, v) {
-    this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') { this.body.setLook(v); this.locals.me(v); } else if (k === 'quality') this.r.setQuality(v); else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); else if (k === 'locals') this.locals.enable(v); this.save();
+    this.still = 0; this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') { this.body.setLook(v); this.locals.me(v); } else if (k === 'quality') this.r.setQuality(v); else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); else if (k === 'locals') this.locals.enable(v); this.save();
   }
-  save() { try { localStorage.setItem(KEY, JSON.stringify({ settings: this.settings, records: this.records })); } catch { /* private mode: play on without saving */ } }
+  save() { const q = this.r?.pacer; if (q?.held > 20) this.sharp = { i: q.i, thin: q.thin }; try { localStorage.setItem(KEY, JSON.stringify({ settings: this.settings, records: this.records, sharp: this.sharp })); } catch { /* private mode: play on without saving */ } }
   get times() { return TIMES; }
-  resize() { this.r.resize(); this.portrait = this.r.h > this.r.w; this.ui.resize(this.r.w, this.r.h); }
+  resize() { this.still = 0; this.r.resize(); this.portrait = this.r.h > this.r.w; this.ui.resize(this.r.w, this.r.h); }
 
   // ------------------------------------------------------------------ pocket ramps, replay, dares
   get drops() { return DROPS; }
@@ -93,7 +95,7 @@ class Game {
   // ------------------------------------------------------------------ loop
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); if (this.manual) return;
-    const ms = this.last ? now - this.last : 16.7; this.last = now; this.r.pace(ms); this.tick(Math.min(ms / 1000, 0.1)); this.draw(Math.min(ms / 1000, 0.1));
+    const ms = this.last ? now - this.last : 16.7; this.last = now; if (this.state !== 'pause' && !(self !== top && (this.state === 'title' || this.ui.wake))) this.r.pace(ms);      // an iPhone runs a frame nobody has touched yet at half speed: that says nothing about the phone this.tick(Math.min(ms / 1000, 0.1)); this.draw(Math.min(ms / 1000, 0.1));
   }
   tick(dt) {
     if (this.state !== 'play') return; this.ui.input(this.inp, dt, this.view); this.inp.yaw = this.cam.heading; this.acc = Math.min(this.acc + dt * this.slow, 0.12); const sk = this.sk;
@@ -129,7 +131,8 @@ class Game {
     if (this.state === 'replay') return this._drawReplay(dt);
     const v = this.view, live = this.state === 'play' ? dt * this.slow : 0; this.body.update(live, v); this.life.update(this.state === 'pause' ? 0 : dt * this.slow, v); this.locals.update(live, this.acc / STEP, v, this.r.camera); this.fx.update(live, v);
     if (this.state === 'title' && !this.freeCam) this._attract(dt); else if (!this.freeCam) this.cam.update(this.state === 'pause' ? 0 : dt * this.slow, v, { focus: v.mode === 'bail' ? this.body.focus : null, portrait: this.portrait });
-    this.audio.update(dt, v, this); this.ui.frame(dt, v); this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));
+    this.audio.update(dt, v, this); this.ui.frame(dt, v); this.still = this.state === 'pause' && !this.freeCam ? this.still + 1 : 0;
+    if (!(this.still > 3)) this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));      // the picture under the menu stays as it is, and the phone cool
   }
   _drawReplay(dt) {
     const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; this.body.update(live, v); this.life.update(live, v); this.locals.drawReplay(dt, this.r.camera); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;

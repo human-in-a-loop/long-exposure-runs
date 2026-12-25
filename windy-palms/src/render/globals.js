@@ -28,6 +28,8 @@ export const TIMES = {
   dusk: { name: 'Neon dusk', dir: sun(262, 9), sun: lin(0xff8468, 1.5), glow: lin(0xff5470, 1.2), top: lin(0x272c7c, 0.72), mid: lin(0x8656a8, 0.8), low: lin(0xff8672, 1.0), anti: lin(0x8f62ac, 0.72), ambSky: lin(0x8e8ee2, 0.72), ambGnd: lin(0x94527c, 0.32), ambSide: lin(0xff6a78, 0.24), shade: v(0.018, 0.002, 0.036), fog: 0.0012, exposure: 1.06, night: 0.72, water: lin(0x2a3c70, 0.45) },
   night: { name: 'After dark', dir: sun(152, 44), sun: lin(0xa2b8ff, 0.62), glow: lin(0x8fa6ff, 0.2), top: lin(0x0a1030, 0.5), mid: lin(0x1a2454, 0.6), low: lin(0x4c3c6c, 0.72), anti: lin(0x3a3466, 0.62), ambSky: lin(0x5468c8, 0.36), ambGnd: lin(0x4c4070, 0.2), ambSide: lin(0x6c84e0, 0.12), shade: v(0.012, 0.008, 0.034), fog: 0.0011, exposure: 1.35, night: 1, water: lin(0x0a1a34, 0.5) },
 };
+/** Textures rewritten since the last frame; the renderer uploads them before its first pass, never in the middle of one. */
+export const SENDS = new Set();
 export function applyTime(id) {
   const t = TIMES[id] || TIMES.golden;
   G.uSunDir.value.copy(t.dir).normalize(); G.uSunCol.value.copy(t.sun); G.uSunGlow.value.copy(t.glow); G.uSkyTop.value.copy(t.top); G.uSkyMid.value.copy(t.mid); G.uSkyLow.value.copy(t.low); G.uSkyAnti.value.copy(t.anti);

@@ -30,7 +30,10 @@ float shMap(sampler2DShadow m, vec3 q, float r) {
 float sunShade(vec3 p, vec3 n) {
   float nl = dot(n, uSunDir), k = 1. - max(nl, 0.), s = 1.; if (nl < -.45) return 0.;
   vec3 e = p - uEye; float far = dot(e, e), near = (1. - smoothstep(uShNearC.w * .84, uShNearC.w, distance(p, uShNearC.xyz))) * uShOn.y;
-  if (near > 0.) { vec3 q = (uShNearM * vec4(p + n * (.012 + .1 * k), 1.)).xyz; q.z -= .00012; s = shMap(uShNear, q, .0005); if (k > .45) s = mix(s, .5 * (shMap(uShNear, q, .0011) + shMap(uShNear, q, .0018)), smoothstep(.45, .75, k)); }   // wider where the light only grazes, or curved ramps get a ragged edge
+  if (near > 0.) { vec3 q = (uShNearM * vec4(p + n * (.012 + .1 * k), 1.)).xyz; q.z -= .00012; if (k <= .45) s = shMap(uShNear, q, .0005); else {   // wider where the light only grazes, or curved ramps get a ragged edge
+    const float r = .0018; vec4 o = vec4(texture(uShNear, q + vec3(-r, -r * .4, 0.)), texture(uShNear, q + vec3(r * .4, -r, 0.)), texture(uShNear, q + vec3(r, r * .4, 0.)), texture(uShNear, q + vec3(-r * .4, r, 0.))); float c = texture(uShNear, q), i = texture(uShNear, q + vec3(.00044, -.0011, 0.)), w = dot(o, vec4(.25)), t = smoothstep(.45, .75, k);
+    if (c + w + i < .001) s = 0.; else if (min(min(c, i), min(o.x, min(o.z, o.w))) > .999) s = mix(1., .5 + .5 * w, t);   // all dark, or all lit: no need to look closer
+    else s = mix(shMap(uShNear, q, .0005), .5 * (shMap(uShNear, q, .0011) + w), t); } }
   if (near < 1. && uShOn.x > 0.) { vec3 q = (uShFarM * vec4(p + n * (.3 + .7 * k), 1.)).xyz; q.z -= .0005; float f = far < 22500. ? shMap(uShFar, q, .0004) : texture(uShFar, q); s = mix(f, s, near); }
   if (uShOn.z > 0.) { vec3 q = (uShDynM * vec4(p + n * .012, 1.)).xyz, a = abs(q - .5); if (max(a.x, a.y) < .5 && q.z > 0.) { q.z = min(q.z - .0035, .9995); s = min(s, shMap(uShDyn, q, .0014)); } }   // beyond the far plane still counts, so jumps cast a shadow on ground far below
   return s;

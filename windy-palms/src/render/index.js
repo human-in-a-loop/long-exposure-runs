@@ -1,6 +1,6 @@
 // Owns the WebGL context and the scene. Knows nothing about skating. See README.md in this folder for a tour.
 import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, BufferGeometry, BufferAttribute, Sphere, Box3, Vector3, Group, LinearSRGBColorSpace, NoToneMapping } from '../../vendor/three.min.js';
-import { G, applyTime, TIMES } from './globals.js';
+import { G, applyTime, TIMES, SENDS } from './globals.js';
 import { worldMaterials, layerOf } from './worldMaterial.js';
 import { noiseTexture, poolTexture } from './textures.js';
 import { paintSigns, signFonts } from './signs.js';
@@ -21,6 +21,7 @@ export class Renderer {
   constructor(canvas, { quality = 'auto', preserve = false } = {}) {
     const gl = this.gl = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: preserve, stencil: false });
     gl.outputColorSpace = LinearSRGBColorSpace; gl.toneMapping = NoToneMapping; gl.autoClear = true; gl.setClearColor(0x000000, 1); gl.info.autoReset = false;
+    const first = () => { const x = gl.getContext().getExtension('WEBGL_provoking_vertex'); if (x) x.provokingVertexWEBGL(x.FIRST_VERTEX_CONVENTION_WEBGL); }; first();      // Apple's graphics chips take flat values from the first corner; asking for the last costs a pass per draw
     this.canvas = canvas; this.quality = quality; this.scale = 1; this.cap = CAPS[quality] || 2; this.ms = 16; this.pacer = new Pacer();
     /** Everything drawn on screen. Add moving things here. */
     this.scene = new Scene(); this.scene.matrixAutoUpdate = false;
@@ -31,7 +32,7 @@ export class Renderer {
     this.materials = worldMaterials(); this.chunks = []; this.detailFar = DETAIL[quality] || DETAIL.auto; this.box = [-430, -556, 466, 466];
     G.uNoise.value = noiseTexture(); this.shadows = new Shadows(gl, quality === 'low' ? { far: 1024, near: 1024, dyn: 256 } : {}); this.env = new Env(); this.stale = true;
     this.particles = new Particles(); this.scene.add(this.particles.mesh); this.scene.add(this.sky = makeSky());
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.stale = true; this.shadows.dirty(); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.stale = true; this.shadows.dirty(); first(); });
     this.setTime('golden'); this.resize(); if (typeof document !== 'undefined') signFonts();
     const seed = new BufferGeometry(); seed.setAttribute('position', new BufferAttribute(new Float32Array(9), 3)); const early = new Scene(); for (const m of this.materials) early.add(new Mesh(seed, m)); gl.compile(early, this.camera);   // the big shaders build in the background while the city is being put together
   }
@@ -78,7 +79,7 @@ export class Renderer {
 
   /** focus: Vector3-like point the shadows centre on (the skater). */
   render(dt, focus) {
-    if (this.lost) return; const gl = this.gl, cam = this.camera; G.uTime.value = (G.uTime.value + dt) % 3600; gl.info.reset();
+    if (this.lost) return; const gl = this.gl, cam = this.camera; for (const t of SENDS) gl.initTexture(t); SENDS.clear(); G.uTime.value = (G.uTime.value + dt) % 3600; gl.info.reset();
     cam.updateMatrixWorld(); G.uEye.value.setFromMatrixPosition(cam.matrixWorld); const e = G.uEye.value, f = _f.set(focus.x, focus.y, focus.z), acting = this.actors.children.length > 0;
     G.uBlob.value.set(f.x, f.y, f.z, acting && this.actors.visible ? 1 : 0); if (this.stale) { this.env.bake(gl); this.stale = false; }
     for (const m of this.chunks) if (m.userData.detail) { const s = m.geometry.boundingSphere, x = s.center.x - e.x, z = s.center.z - e.z, r = this.detailFar + s.radius; m.visible = true; m.userData.near = x * x + z * z < r * r; }
@@ -86,6 +87,7 @@ export class Renderer {
     this.actorScene.add(this.actors); this.shadows.update(this.cityScene, f, cam.getWorldDirection(_d), this.box, acting ? this.actorScene : null, dt); this.scene.add(this.actors);
     for (const m of this.chunks) if (m.userData.detail) m.visible = m.userData.near;
     gl.autoClear = true; gl.render(this.cityScene, cam); gl.autoClear = false; gl.render(this.scene, cam); gl.autoClear = true;
+    const g = gl.getContext(); g.invalidateFramebuffer(g.FRAMEBUFFER, [g.DEPTH]);                     // nobody reads the depth again, so the phone need not store it
   }
   get stats() { const i = this.gl.info.render; return { calls: i.calls, tris: i.triangles, ms: +this.ms.toFixed(1), scale: +this.scale.toFixed(2), px: this.gl.domElement.width + 'x' + this.gl.domElement.height }; }
 }

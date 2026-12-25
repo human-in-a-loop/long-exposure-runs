@@ -62,3 +62,8 @@ export const LOGO = (() => {
 <g font-family="Bungee, 'Arial Black', sans-serif" font-size="104" transform="translate(28 0) skewX(-7)">${line('WINDY', 222, '#f6f1e6', '#25c0b7', 392)}${line('PALMS', 314, '#f2ac2e', '#ff4f8b', 420)}</g>
 <g stroke="#f6f1e6" stroke-width="7" stroke-linecap="round" fill="none"><path d="M14 156h44M2 176h34" /><path d="M478 232h36M490 252h26"/></g></svg>`;
 })();
+/** A slider that follows a finger put down anywhere on it: iPhones only let you drag the knob itself. */
+export function slide(n) {
+  let id = null; const at = (e) => { if (e.pointerId !== id) return; const r = n.getBoundingClientRect(), k = Math.min(1, Math.max(0, (e.clientX - r.left - 14) / (r.width - 28))), was = n.value; n.value = Number(n.min) + k * (n.max - n.min); if (n.value !== was) n.dispatchEvent(new Event('input')); };      // 14: half the knob
+  n.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { id = e.pointerId; at(e); } }); n.addEventListener('pointermove', at); for (const t of ['pointerup', 'pointercancel']) n.addEventListener(t, (e) => { if (e.pointerId === id) id = null; }); return n;
+}
