@@ -20,7 +20,7 @@ export class Hud {
 
   // ------------------------------------------------------------------ banners: one at a time, big moments first
   banner(kind, title, sub = '', ms = 1700, rank = 1, unit = '') {
-    if (kind === 'area') this.queue = this.queue.filter((b) => b.kind !== 'area'); this.queue.push({ kind, title, sub, ms, rank, unit }); this.queue.sort((a, b) => b.rank - a.rank); if (this.queue.length > 4) this.queue.length = 4; if (this.card?.classList.contains('area') && rank > 1) this.shown = Math.min(this.shown, 0.01);      // a place name can wait, a huge air cannot
+    const now = this.card?.classList; if (kind === 'area' || kind === 'fast') this.queue = this.queue.filter((b) => b.kind !== kind); this.queue.push({ kind, title, sub, ms, rank, unit }); this.queue.sort((a, b) => b.rank - a.rank); if (this.queue.length > 4) this.queue.length = 4; if (now && (now.contains('area') && rank > 1 || kind === 'fast' && now.contains('fast'))) this.shown = Math.min(this.shown, 0.01);      // a place name can wait, a huge air cannot; a new speed takes the place of the last one
   }
   _nextBanner(dt) {
     if (this.shown > 0) { this.shown -= dt; if (this.shown <= 0 && this.card) { const c = this.card; this.card = null; const a = play(c, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-14px) scale(.96)', opacity: 0 }], 220); if (a) a.onfinish = () => c.remove(); else c.remove(); } return; }
