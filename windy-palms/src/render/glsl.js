@@ -1,54 +1,81 @@
-// GLSL shared by all materials: sky colour, shadows, lamp pools, lighting, fog and tone curve.
-// Include HEAD in a fragment shader, then call lit(...) and finish(...).
+// GLSL shared by all materials: sky colour, reflections, shadows, lamp pools, lighting, haze and tone curve.
+// Include HEAD in a fragment shader, then: sunShade, lightAt, finish. Never use `discard`: it switches off hidden-surface
+// removal on phone GPUs, which costs more than anything else in these shaders.
 
 export const HEAD = /* glsl */`
-precision highp float; precision highp int; precision highp sampler2DShadow;
-uniform vec3 uSunDir, uSunCol, uSunGlow, uSkyTop, uSkyMid, uSkyLow, uAmbSky, uAmbGnd, uEye, uWater;
+precision highp float; precision highp int; precision highp sampler2DShadow; precision highp samplerCube;
+uniform vec3 uSunDir, uSunCol, uSunGlow, uSkyTop, uSkyMid, uSkyLow, uSkyAnti, uAmbSky, uAmbGnd, uAmbSide, uEye, uWater, uShadeTint;
 uniform float uFogD, uExposure, uNight, uTime;
-uniform sampler2D uNoise, uPool, uPoolH; uniform vec4 uPoolBox;
+uniform sampler2D uNoise, uPool; uniform vec4 uPoolBox, uBlob; uniform samplerCube uEnv;
 uniform sampler2DShadow uShFar, uShNear, uShDyn; uniform mat4 uShFarM, uShNearM, uShDynM; uniform vec4 uShNearC; uniform vec3 uShOn;
 
 float hash21(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float sq(float x) { return x * x; }
 
-/** Sky radiance in direction d, without clouds. Also used for reflections and fog. */
+/** Sky at the horizon: warm under the sun, violet opposite it. s: cosine of the angle to the sun. */
+vec3 horizon(float s) { return mix(uSkyAnti, uSkyLow, smoothstep(-.7, .8, s)); }
+vec3 sunBloom(float s) { s = max(s, 0.); float s2 = s * s, s8 = s2 * s2 * s2 * s2; return uSunGlow * (s8 * .26 + s8 * s8 * s8 * s8 * .5); }
+/** Sky radiance in direction d, without clouds. */
 vec3 skyCol(vec3 d) {
-  float h = max(d.y, 0.); vec3 c = mix(uSkyLow, uSkyMid, smoothstep(0., .2, h)); c = mix(c, uSkyTop, smoothstep(.1, .75, h));
-  float s = max(dot(d, uSunDir), 0.); float s2 = s * s, s8 = s2 * s2 * s2 * s2; c += uSunGlow * (s8 * .3 + s8 * s8 * s8 * s8 * .55);
-  return c;
+  float h = max(d.y, 0.), s = dot(d, uSunDir); vec3 c = mix(horizon(s), uSkyMid, smoothstep(0., .22, h)); c = mix(c, uSkyTop, smoothstep(.1, .75, h));
+  return c + sunBloom(s);
 }
+/** Reflected surroundings (sky, clouds, skyline, ground), baked into a small cube map whenever the light changes. blur: mip levels to add. */
+vec3 envCol(vec3 r, float blur) { vec3 e = texture(uEnv, r, blur).rgb; return e * e * 6.; }
 
 float shMap(sampler2DShadow m, vec3 q, float r) {
-  float a = texture(m, q + vec3(-r, -r * .4, 0.)) + texture(m, q + vec3(r * .4, -r, 0.)) + texture(m, q + vec3(r, r * .4, 0.)) + texture(m, q + vec3(-r * .4, r, 0.));
-  return a * .25;
+  return .25 * (texture(m, q + vec3(-r, -r * .4, 0.)) + texture(m, q + vec3(r * .4, -r, 0.)) + texture(m, q + vec3(r, r * .4, 0.)) + texture(m, q + vec3(-r * .4, r, 0.)));
 }
-/** 1 in full sun, 0 in shade. */
+/** 1 in full sun, 0 in shade. Costs nothing on surfaces that face away. */
 float sunShade(vec3 p, vec3 n) {
-  float s = 1., k = 1. - max(dot(n, uSunDir), 0.);
-  vec2 e = abs(p.xz - uShNearC.xy); float edge = max(e.x, e.y), near = (1. - smoothstep(uShNearC.z * .8, uShNearC.z * .96, edge)) * uShOn.y;
-  if (near > 0.) { vec3 q = (uShNearM * vec4(p + n * (.03 + .09 * k), 1.)).xyz; q.z -= .0004; if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) s = shMap(uShNear, q, .00045); else near = 0.; }
-  if (near < 1. && uShOn.x > 0.) { vec3 q = (uShFarM * vec4(p + n * (.35 + .9 * k), 1.)).xyz; q.z -= .0012; float f = (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1. && q.z < 1.) ? shMap(uShFar, q, .00035) : 1.; s = mix(f, s, near); }
-  if (uShOn.z > 0.) { vec3 q = (uShDynM * vec4(p + n * .012, 1.)).xyz; if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1. && q.z > 0.) { q.z = min(q.z - .0035, .9995); s = min(s, shMap(uShDyn, q, .0016)); } }   // beyond the far plane still counts, so jumps cast a shadow on ground far below
+  float nl = dot(n, uSunDir), k = 1. - max(nl, 0.), s = 1.; if (nl < -.45) return 0.;
+  vec3 e = p - uEye; float far = dot(e, e), near = (1. - smoothstep(uShNearC.w * .84, uShNearC.w, distance(p, uShNearC.xyz))) * uShOn.y;
+  if (near > 0.) { vec3 q = (uShNearM * vec4(p + n * (.012 + .1 * k), 1.)).xyz; q.z -= .00012; s = shMap(uShNear, q, .0005); if (k > .45) s = mix(s, .5 * (shMap(uShNear, q, .0011) + shMap(uShNear, q, .0018)), smoothstep(.45, .75, k)); }   // wider where the light only grazes, or curved ramps get a ragged edge
+  if (near < 1. && uShOn.x > 0.) { vec3 q = (uShFarM * vec4(p + n * (.3 + .7 * k), 1.)).xyz; q.z -= .0005; float f = far < 22500. ? shMap(uShFar, q, .0004) : texture(uShFar, q); s = mix(f, s, near); }
+  if (uShOn.z > 0.) { vec3 q = (uShDynM * vec4(p + n * .012, 1.)).xyz, a = abs(q - .5); if (max(a.x, a.y) < .5 && q.z > 0.) { q.z = min(q.z - .0035, .9995); s = min(s, shMap(uShDyn, q, .0014)); } }   // beyond the far plane still counts, so jumps cast a shadow on ground far below
   return s;
 }
-/** Street-lamp and neon light at a point after dark. */
+/** Street-lamp and neon light at a point after dark. The map holds colour and the height of the lit ground. */
 vec3 lamps(vec3 p, vec3 n) {
   if (uNight <= 0.) return vec3(0.);
-  vec2 q = (p.xz - uPoolBox.xy) * uPoolBox.zw; vec3 c = texture(uPool, q).rgb; float dh = p.y - (texture(uPoolH, q).r * 180. - 20.);
-  return c * c * 3.2 * uNight * exp(-max(dh, 0.) * .2) * smoothstep(-9., -1., dh) * (.4 + .6 * max(n.y, 0.));
+  vec4 q = texture(uPool, (p.xz - uPoolBox.xy) * uPoolBox.zw); float dh = p.y - q.a;
+  return q.rgb * 2.9 * uNight * exp(-max(dh - 1.2, 0.) * .2) * smoothstep(-14., -5., dh) * (.42 + .58 * max(n.y, 0.));
+}
+/** Soft dark spot straight below the skater: grounds the feet and shows where a jump will come down. */
+float footSpot(vec3 p, vec3 n) {
+  vec3 d = uBlob.xyz - p; float h = max(d.y, 0.), r = .34 + min(h * .06, .5), k = 1. - smoothstep(.2, 1., length(d.xz) / r);
+  return 1. - k * uBlob.w * max(n.y, 0.) * smoothstep(-.12, -.02, d.y) * (1. - smoothstep(8., 30., h)) * .5;
 }
 /** Diffuse light arriving at a surface. wrap 0-1 softens the terminator (cloth, leaves). */
 vec3 lightAt(vec3 p, vec3 n, float ao, float sh, float wrap) {
-  float d = max((dot(n, uSunDir) + wrap) / (1. + wrap), 0.);
-  vec3 amb = mix(uAmbGnd, uAmbSky, n.y * .5 + .5) + uSunCol * .045 * max(0., .4 - dot(n, uSunDir) * .5);
-  return uSunCol * d * sh + (amb + lamps(p, n)) * ao;
+  float nl = dot(n, uSunDir), d = max((nl + wrap) / (1. + wrap), 0.), side = dot(n.xz, uSunDir.xz) * .5 + .5;
+  vec3 amb = mix(uAmbGnd, uAmbSky, n.y * .5 + .5) + uAmbSide * side * side + uSunCol * .02 * (1. - side);   // the last term is light bounced back off sunny walls
+  return (uSunCol * d * sh + (amb + lamps(p, n)) * ao) * footSpot(p, n);
 }
-vec3 tone(vec3 c) { c *= uExposure; c = clamp(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), 0., 1.); c = pow(c, vec3(1. / 2.2)); float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(l), c, 1.1); c += vec3(.012, .004, .022) * (1. - l) * (1. - l); return c; }
+/** Keeps hues true while highlights roll off to warm white, then lifts a little violet into the deepest tones. */
+vec3 tone(vec3 c) {
+  c = max(c * uExposure, 0.); float pk = max(c.r, max(c.g, c.b)), q = pk < .5 ? pk : .5 + .5 * (1. - exp(-(pk - .5) * 1.55)); c *= q / max(pk, 1e-4);
+  c = mix(c, vec3(q) * vec3(1., .985, .95), .72 * smoothstep(.9, 4., pk)); c = pow(c, vec3(.4545));
+  float l = dot(c, vec3(.3, .55, .15)); c = mix(c, c * c * (3. - 2. * c), .32); return c + uShadeTint * sq(1. - l);
+}
 /** Aerial haze, tone curve and output encoding. */
 vec4 finish(vec3 c, vec3 p, float a) {
   vec3 d = p - uEye; float l = length(d); d /= max(l, 1e-4);
-  float k = 1. - exp(-l * uFogD * mix(1., .45, clamp((p.y + uEye.y) * .004, 0., 1.)));
-  vec3 f = skyCol(normalize(vec3(d.x, max(d.y, 0.) * .5 + .02, d.z))); c = mix(c, f, k * k * (3. - 2. * k) * .35 + k * .6);
-  return vec4(tone(c), a);
+  float k = 1. - exp(-l * uFogD * mix(1., .45, clamp((p.y + uEye.y) * .004, 0., 1.))), s = dot(d, uSunDir);
+  return vec4(tone(mix(c, horizon(s) + sunBloom(s) * .8, k * (.62 + .33 * k))), a);
+}
+`;
+
+/** Drifting clouds over skyCol, for the dome and the reflection map. */
+export const CLOUDS = /* glsl */`
+vec3 cloudy(vec3 d, vec3 c) {
+  if (d.y < .012) return c;
+  vec2 q = d.xz / (d.y + .14); float t = uTime * .0022, s = dot(d, uSunDir);
+  float a = texture(uNoise, q * .075 + vec2(t, 0.)).g, b = texture(uNoise, q * .21 + vec2(t * 1.7, .3)).g, e = texture(uNoise, q * .55 + vec2(t * 2.3, .7)).g, k = a * .62 + b * .27 + e * .11;
+  float a2 = texture(uNoise, (q + uSunDir.xz * .2) * .075 + vec2(t, 0.)).g, cov = smoothstep(.5, .68, k) * smoothstep(.012, .13, d.y), lit = clamp(.42 + (a - a2) * 3. + (e - .5) * .5, 0., 1.);
+  vec3 shade = mix(uSkyMid, uAmbSky, .55) * .72, sun = horizon(s) * .72 + uSunCol * .13 + sunBloom(s) * .5;
+  vec3 cl = mix(shade, sun, lit * mix(1., .72, cov)); c = mix(c, cl, cov * .86);
+  float wisp = smoothstep(.55, .9, texture(uNoise, q * vec2(.03, .13) + vec2(t * .6, .1)).g) * smoothstep(.08, .4, d.y); return mix(c, sun, wisp * .28);   // thin high streaks
 }
 `;
 

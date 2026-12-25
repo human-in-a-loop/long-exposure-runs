@@ -11,9 +11,6 @@ uniform float uTime;
 #ifdef HAS_TINT
 in vec4 tint;
 #endif
-#ifdef USE_INSTANCING_COLOR
-in vec3 instanceColor;
-#endif
 #ifdef HAS_GLOW
 in float glow; out float vGlow;
 #endif
@@ -59,15 +56,19 @@ FRAGMENT_HEAD
 void main() {
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 V = normalize(uEye - vP), alb = uColor * vC.rgb, emit = vec3(0.); float gloss = uLook.x, refl = uLook.y, ao = vC.a, alpha = uOpacity;
   #ifdef HAS_MAP
-  vec4 t = texture(uMap, vUv); alb *= pow(t.rgb, vec3(2.2)); alpha *= t.a; if (alpha < .02) discard;
+  vec4 t = texture(uMap, vUv); alb *= pow(t.rgb, vec3(2.2)); alpha *= t.a;
+  #ifndef SEE_THROUGH
+  if (alpha < .4) discard;   // cut-out stickers and leaves on small moving things only
+  #endif
   #endif
   FRAGMENT_BODY
-  float sh = sunShade(vP, n); vec3 c = alb * lightAt(vP, n, ao, sh, uLook.z) + emit;
+  float sh = sunShade(vP, n), ndv = max(dot(V, n), 0.), edge = 1. - ndv; vec3 c = alb * lightAt(vP, n, ao, sh, uLook.z) + emit;
   #ifdef HAS_GLOW
   c += vC.rgb * vGlow * mix(.35, 2.2, uNight);
   #endif
-  float f = pow(1. - max(dot(V, n), 0.), 4.); c += (uSunCol * .2 * sh + uAmbSky * .55) * f * uLook.w * (.35 + .65 * max(n.y, 0.)) * (alb + .08);
-  if (gloss > 0.) { vec3 h = normalize(V + uSunDir); float e = mix(14., 220., gloss * gloss); c += uSunCol * pow(max(dot(n, h), 0.), e) * sh * (.04 + refl * .8) * (e * .012 + .3); vec3 r = reflect(-V, n); c = mix(c, r.y > 0. ? skyCol(r) : uAmbGnd * .6, clamp((refl + (1. - refl) * f * .6) * .6 * gloss, 0., 1.)); }
+  // rim: warm where the sun grazes, sky blue from above, so people and cars stand out from the street in any light
+  vec3 rim = uSunCol * .3 * sh * smoothstep(-.35, .5, dot(n, uSunDir)) + uAmbSky * .5 * (n.y * .5 + .5) + uAmbSide * .8 * (dot(n.xz, uSunDir.xz) * .5 + .5); c += rim * edge * edge * edge * uLook.w * (alb * .85 + .07) * ao; c += alb * (uAmbSky + uAmbSide) * (.34 * uLook.w * ndv * ao);   // a little fill from the camera's side keeps backlit faces readable
+  if (gloss > 0.) { vec3 h = normalize(V + uSunDir); float e = mix(14., 220., gloss * gloss), f = pow(edge, 4.); c += uSunCol * pow(max(dot(n, h), 0.), e) * sh * (.04 + refl * .8) * (e * .012 + .3); c = mix(c, envCol(reflect(-V, n), (1. - gloss) * 5.), clamp((refl + (1. - refl) * f * .55) * .75 * gloss, 0., 1.) * ao); }
   outCol = finish(c, vP, alpha);
 }`;
 
@@ -77,11 +78,11 @@ void main() {
  *   map texture · gloss 0-1 · refl 0-1 · wrap 0-1 (cloth, skin) · rim 0-1 · glow true when the geometry has a float `glow` attribute
  *   masked: instance colour only tints where tint.a is 1 (car paint versus glass and tyres) · double · opacity, transparent
  *   vertexHead / vertexBody (may edit `transformed`, `objectNormal`) · fragmentHead / fragmentBody (may edit alb, emit, gloss, refl, ao, alpha)
- *   uniforms: extra uniforms
+ *   uniforms: extra uniforms. Snippets can use everything in glsl.js (uNight, uTime, envCol, hash21 ...) and vP, vN, vUv, n, V
  */
 export function litMaterial(o = {}) {
-  const defines = {}; if (o.tint) defines.HAS_TINT = 1; if (o.map) defines.HAS_MAP = 1; if (o.glow) defines.HAS_GLOW = 1; if (o.masked) defines.MASKED = 1;
-  const put = (s, a, b) => s.replace(a + '_HEAD', o[b + 'Head'] || '').replace(a + '_BODY', o[b + 'Body'] || '');
+  const defines = {}; if (o.tint) defines.HAS_TINT = 1; if (o.map) defines.HAS_MAP = 1; if (o.glow) defines.HAS_GLOW = 1; if (o.masked) defines.MASKED = 1; if (o.transparent) defines.SEE_THROUGH = 1;
+  const put = (s, a, b) => s.replace(a + '_HEAD', () => o[b + 'Head'] || '').replace(a + '_BODY', () => o[b + 'Body'] || '');
   const m = new ShaderMaterial({
     name: o.name || 'lit', glslVersion: GLSL3, defines, vertexShader: put(VERT, 'VERTEX', 'vertex'), fragmentShader: put(FRAG, 'FRAGMENT', 'fragment'), side: o.double ? DoubleSide : FrontSide, transparent: !!o.transparent, depthWrite: !o.transparent,
     uniforms: { ...G, ...(o.uniforms || {}), uColor: { value: new Color(o.color ?? 0xffffff) }, uLook: { value: [o.gloss ?? 0, o.refl ?? 0, o.wrap ?? 0.15, o.rim ?? 0.4] }, uOpacity: { value: o.opacity ?? 1 }, uMap: { value: o.map || null } },

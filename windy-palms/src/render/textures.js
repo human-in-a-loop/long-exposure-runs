@@ -1,6 +1,5 @@
-// Textures made at start-up: tiling noise, the sign atlas and the map of lamp light on the ground.
-import { DataTexture, CanvasTexture, RGBAFormat, RedFormat, HalfFloatType, UnsignedByteType, RepeatWrapping, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, DataUtils } from '../../vendor/three.min.js';
-import { ATLAS } from '../world/kit.js';
+// Textures made at start-up: tiling noise and the map of lamp light on the ground. Signs are in signs.js.
+import { DataTexture, Color, RGBAFormat, HalfFloatType, UnsignedByteType, RepeatWrapping, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, DataUtils } from '../../vendor/three.min.js';
 import { hash2, clamp, smooth, lerp } from '../core/math.js';
 
 /** 256 x 256 tiling noise. r: speckle, g: soft clouds, b: ridges, a: fine grain. */
@@ -14,34 +13,16 @@ export function noiseTexture(N = 256) {
   const t = new DataTexture(d, N, N, RGBAFormat, UnsignedByteType); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = NoColorSpace; t.needsUpdate = true; return t;
 }
 
-const FONT = { block: '900 {}px "Bungee", "Arial Black", Impact, sans-serif', sans: '700 {}px "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif', script: 'italic 700 {}px "Brush Script MT", "Snell Roundhand", cursive', stencil: '900 {}px "Bungee", Impact, sans-serif' };
-/** Paint every sign the builder asked for. */
-export function paintSigns(signs, maxAniso = 4) {
-  const c = document.createElement('canvas'); c.width = c.height = ATLAS; const x = c.getContext('2d'); x.fillStyle = '#777'; x.fillRect(0, 0, ATLAS, ATLAS); x.textAlign = 'center'; x.textBaseline = 'middle';
-  for (const s of signs) {
-    const [px, py, w, h] = s.px, st = s.style || {}; x.save(); x.beginPath(); x.rect(px, py, w, h); x.clip(); x.fillStyle = st.bg || '#26222e'; x.fillRect(px, py, w, h);
-    const bw = Math.max(2, Math.min(w, h) * 0.05); if (st.border) { x.strokeStyle = st.border; x.lineWidth = bw; x.strokeRect(px + bw, py + bw, w - 2 * bw, h - 2 * bw); }
-    const lines = String(s.text).split('\n').filter((t) => t.length), F = FONT[st.font] || FONT.block; if (lines.length) {
-      let size = h * 0.72 / lines.length; x.font = F.replace('{}', size); const wide = Math.max(...lines.map((t) => x.measureText(t).width)); size *= Math.min(1, w * 0.86 / wide); x.font = F.replace('{}', size); x.fillStyle = st.fg || '#f6f1e6';
-      if (st.neon) { x.shadowColor = st.fg || '#ff4f8b'; x.shadowBlur = size * 0.35; }
-      lines.forEach((t, i) => { x.fillText(t, px + w / 2, py + h / 2 + (i - (lines.length - 1) / 2) * size * 1.08 + size * 0.04); });
-    }
-    x.restore();
-  }
-  const t = new CanvasTexture(c); t.flipY = false; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = maxAniso; t.colorSpace = NoColorSpace; return t;
-}
-
-/** Top-down maps of lamp light: colour (rgb) and the height of the lamps above the ground they light. */
-export function poolTextures(glows, [x0, z0, x1, z1], groundAt, N = 512) {
-  const rgb = new Float32Array(N * N * 3), hs = new Float32Array(N * N), wt = new Float32Array(N * N), sx = N / (x1 - x0), sz = N / (z1 - z0);
+/** Top-down map of lamp light: colour (rgb, linear) and the height of the ground each lamp lights (alpha, metres). */
+export function poolTexture(glows, [x0, z0, x1, z1], groundAt, N = 512) {
+  const d = new Float32Array(N * N * 4), wt = new Float32Array(N * N), sx = N / (x1 - x0), sz = N / (z1 - z0), c = new Color();
   for (const g of glows) {
-    if (!(g.pool > 0)) continue; const r = g.pool, y = groundAt(g.p[0], g.p[2], g.p[1]), cx = (g.p[0] - x0) * sx, cz = (g.p[2] - z0) * sz, rx = r * sx, rz = r * sz, C = [(g.c >> 16 & 255) / 255, (g.c >> 8 & 255) / 255, (g.c & 255) / 255];
+    if (!(g.pool > 0)) continue; const y = groundAt(g.p[0], g.p[2], g.p[1]), cx = (g.p[0] - x0) * sx, cz = (g.p[2] - z0) * sz, rx = g.pool * sx, rz = g.pool * sz; c.setHex(g.c);
     for (let j = Math.max(0, Math.floor(cz - rz)); j <= Math.min(N - 1, cz + rz); j++) for (let i = Math.max(0, Math.floor(cx - rx)); i <= Math.min(N - 1, cx + rx); i++) {
-      const d = Math.hypot((i + 0.5 - cx) / rx, (j + 0.5 - cz) / rz); if (d >= 1) continue; const k = (1 - d) * (1 - d), q = j * N + i; rgb[q * 3] += C[0] * k; rgb[q * 3 + 1] += C[1] * k; rgb[q * 3 + 2] += C[2] * k; hs[q] += y * k; wt[q] += k;
+      const r = Math.hypot((i + 0.5 - cx) / rx, (j + 0.5 - cz) / rz); if (r >= 1) continue; const k = (1 - r) * (1 - r), q = j * N + i; d[q * 4] += c.r * k; d[q * 4 + 1] += c.g * k; d[q * 4 + 2] += c.b * k; d[q * 4 + 3] += y * k; wt[q] += k;
     }
   }
-  const c8 = new Uint8Array(N * N * 4), h16 = new Uint16Array(N * N);
-  for (let q = 0; q < N * N; q++) { for (let k = 0; k < 3; k++) c8[q * 4 + k] = clamp(Math.sqrt(rgb[q * 3 + k]) * 0.9, 0, 1) * 255; c8[q * 4 + 3] = 255; h16[q] = DataUtils.toHalfFloat(((wt[q] > 1e-4 ? hs[q] / wt[q] : 0) + 20) / 180); }
-  const a = new DataTexture(c8, N, N, RGBAFormat, UnsignedByteType), b = new DataTexture(h16, N, N, RedFormat, HalfFloatType);
-  for (const t of [a, b]) { t.magFilter = t.minFilter = LinearFilter; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.generateMipmaps = false; t.colorSpace = NoColorSpace; t.needsUpdate = true; } return [a, b];
+  const o = new Uint16Array(N * N * 4);
+  for (let q = 0; q < N * N; q++) { const m = Math.max(d[q * 4], d[q * 4 + 1], d[q * 4 + 2]), k = m > 0.6 ? (0.6 + 0.5 * (1 - Math.exp(-(m - 0.6) * 1.6))) / m : 1; for (let i = 0; i < 3; i++) o[q * 4 + i] = DataUtils.toHalfFloat(d[q * 4 + i] * k); o[q * 4 + 3] = DataUtils.toHalfFloat(wt[q] > 1e-4 ? d[q * 4 + 3] / wt[q] : 0); }   // crowded lamps level off instead of burning out
+  const t = new DataTexture(o, N, N, RGBAFormat, HalfFloatType); t.magFilter = t.minFilter = LinearFilter; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.generateMipmaps = false; t.colorSpace = NoColorSpace; t.needsUpdate = true; return t;
 }
