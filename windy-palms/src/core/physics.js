@@ -239,7 +239,7 @@ export class Skater {
     const q = 0.5; set(_b, ox + hx[0] * 0.07 + n[0] * (q - 0.13), oy + hx[1] * 0.07 + n[1] * (q - 0.13), oz + hx[2] * 0.07 + n[2] * (q - 0.13));
     if (this.w.raycast(_b[0], _b[1], _b[2], -n[0], -n[1], -n[2], q, _hit2) && _hit2.nx * n[0] + _hit2.ny * n[1] + _hit2.nz * n[2] > 0.75) {
       const h = q - _hit2.t;
-      if (h > 0.004 && h < 0.24) {
+      if (h > 0.05 && h < 0.24) {
         if (t > 0.2 + sp / 240) return false;
         this._snap(() => { set(p, _hit2.x, _hit2.y, _hit2.z); });
         const k = 1 - h * 0.55; scale(v, v, k); this.surf = _hit2.surf; this.squashV -= h * 9; this.kappa = 0;
@@ -479,7 +479,7 @@ export class Skater {
     this.loadT = 0;
   }
   _launchTrick(id, power) { this.trick = null; this._launch(true); if (this.mode !== 'air') return; this.emit('pop', { power, nollie: this.nollie }); this._startTrick(id); }
-  _lipAhead() { const { p, v } = this, t = 0.16; set(_e, p[0] + v[0] * t, p[1] + v[1] * t, p[2] + v[2] * t); for (const e of this.w.edgesNear(_e[0], _e[2])) { if (e.kind !== 'coping') continue; const y = e.ay + e.ey * clamp((_e[0] - e.ax) * e.ex + (_e[2] - e.az) * e.ez, 0, e.len); if (y - p[1] < 2 && y - p[1] > -0.2) return e; } return null; }
+  _lipAhead() { const { p, v } = this, t = 0.16; set(_e, p[0] + v[0] * t, p[1] + v[1] * t, p[2] + v[2] * t); for (const e of this.w.edgesNear(_e[0], _e[2])) { if (e.kind !== 'coping') continue; const y = e.ay + e.ey * clamp((_e[0] - e.ax) * e.ex + (_e[2] - e.az) * e.ez, 0, e.len); if (y - p[1] < Math.max(2, v[1] * 0.3) && y - p[1] > -0.2) return e; } return null; }
   _startTrick(id, late = false) {
     const def = TRICKS[id]; if (this.grab) this._endGrab();
     const st = this.goofy ? 1 : -1, side = st * (this.airDir ?? this.dir);             // stance mirrors both; rolling tail first turns the shove round, but not the flip

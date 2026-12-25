@@ -1,7 +1,7 @@
 // The follow camera: low and wide behind the skater, calm on the ground, further back in big air.
 import { clamp, clamp01, damp, lerp, wrapPi, smoothstep } from './core/math.js';
 
-const hit = {};
+const hit = {}, UP = [0, 1, 0];
 export class FollowCamera {
   /** cam: three PerspectiveCamera; world: CollisionWorld */
   constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.p = [0, 2, -4]; this.t = [0, 1, 0]; this.fov = 62; this.shake = 0; this.orbit = 0; this.lift = 0; this.orbitT = 0; this.style = 'follow'; this.ready = false; this.time = 0; this.hang = 0; this.roll = 0; this.clear = 1; this.climb = 0; this.soft = false; }
@@ -35,8 +35,8 @@ export class FollowCamera {
     const slope = clamp(-Math.atan2(v.v[1], Math.max(vh, 3)), -0.6, 1.0) * (foot ? 0.3 : air ? 0.35 : 0.62) * (v.vert ? 0 : 1);
     const wantD = (portrait ? 5 : 4.25) * (foot ? 0.88 : 1) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + this.lift, -0.25, 1.35);
     this.dist += (wantD - this.dist) * damp(3, dt); this.pitch += (wantP - this.pitch) * damp(air ? 2.2 : 3.4, dt);
-    const ty = P[1] + (bail ? 0.4 : 0.95) + (air ? rise * 0.2 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = damp(air ? 12 : 16, dt), lead = 0.075;
-    const tx = P[0] + (bail ? 0 : vx * lead), tz = P[2] + (bail ? 0 : vz * lead);
+    const U = v.mode === 'ground' ? v.up : UP, ty = P[1] + (bail ? 0.4 : 0.95 * U[1]) + (air ? rise * 0.2 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = damp(air ? 12 : 16, dt), lead = 0.075 * clamp01(0.3 + 0.7 * U[1]);      // upside down in a loop, the skater's middle hangs below the wheels
+    const tx = P[0] + (bail ? 0 : vx * lead + 0.95 * U[0]), tz = P[2] + (bail ? 0 : vz * lead + 0.95 * U[2]);
     if (!k) { this.t[0] = tx; this.t[1] = ty; this.t[2] = tz; this.dist = wantD; this.pitch = wantP; } else { this.t[0] += (tx - this.t[0]) * sx; this.t[1] += (ty - this.t[1]) * sy; this.t[2] += (tz - this.t[2]) * sx; }
     const cam = this.cam, T = this.t, yaw = this.yaw + this.orbit;
     // the point we look at runs ahead of the skater: never let it slip through a tight wall
@@ -47,7 +47,7 @@ export class FollowCamera {
     this.climb = k ? this.climb + (climb - this.climb) * damp(climb > this.climb ? 6 : 1.4, dt) : climb; const pitch = Math.min(1.4, this.pitch + this.climb), cp = Math.cos(pitch), dx = -Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = -Math.cos(yaw) * cp;
     let D = this.climb > 0.01 ? this._room(yaw, pitch) : room;
     this.clear = k ? (D < this.clear ? D : Math.min(D, this.clear + dt * 5)) : D; D = Math.min(D, this.clear);
-    let x = T[0] + dx * D, y = T[1] + dy * D, z = T[2] + dz * D; if (this.w.raycast(x, y + 1.2, z, 0, -1, 0, 1.55, hit)) y = Math.max(y, hit.y + 0.35);
+    let x = T[0] + dx * D, y = T[1] + dy * D, z = T[2] + dz * D; const free = this.w.raycast(x, y, z, 0, 1, 0, 1.2, hit) ? Math.max(0, hit.t - 0.1) : 1.2; if (this.w.raycast(x, y + free, z, 0, -1, 0, free + 0.35, hit)) y = Math.max(y, hit.y + 0.35);
     this.ready = true; this.p[0] = x; this.p[1] = y; this.p[2] = z;
     this.shake *= Math.exp(-6 * dt); const soft = this.soft ? 0 : 1, q = this.shake * 0.09 + fast * fast * 0.008 * soft, a = this.time * 34; x += Math.sin(a) * q; y += Math.sin(a * 1.31 + 2) * q;
     this.fov += ((portrait ? 74 : 60) + fast * (soft ? 17 : 6) + big * (soft ? 5 : 2) - this.fov) * damp(4, dt); this.roll += (clamp(-(v.steer || 0) * fast * 0.05, -0.05, 0.05) * soft - this.roll) * damp(4, dt);
