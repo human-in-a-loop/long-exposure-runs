@@ -33,10 +33,10 @@ export class Hud {
     const a = play(n, [{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.08 }, { transform: 'none', opacity: 1, offset: 0.92 }, { transform: 'translateY(-8px)', opacity: 0 }], cls ? 4200 : 2300, { easing: 'ease-out' }); if (a) a.onfinish = () => n.remove(); else setTimeout(() => n.remove(), 2300);
   }
 
-  // ------------------------------------------------------------------ pocket ramps
+  // ------------------------------------------------------------------ pocket ramps (the world nearly stops while the tray is open)
   drawer(open = this.tray.hidden) {
-    const g = this.ui.g; this.tray.hidden = !open || this.rampB.hidden; this.rampB.classList.toggle('sel', !this.tray.hidden); if (this.tray.hidden) return; this.tray.textContent = '';
-    this.tray.append(h('p', {}, 'Drop one in front of you'), h('div', { class: 'ramps' }, g.drops.map((d) => { const b = h('button', { type: 'button', class: 'ramp' }, h('span', { svg: rampShape(d.id) }), d.name); onTap(b, () => { this.drawer(false); if (g.drop(d.id) === false) { this.ui.sound('error'); this.toast('No room for that here', 'ramp'); } else this.toast(`${d.name} ahead`, 'ramp'); }); return b; })));
+    const g = this.ui.g; this.tray.hidden = !open || this.rampB.hidden; this.rampB.classList.toggle('sel', !this.tray.hidden); g.slow = this.tray.hidden ? 1 : 0.12; if (this.tray.hidden) return; this.tray.textContent = '';
+    this.tray.append(h('p', {}, 'Drop one in front of you'), h('div', { class: 'ramps' }, g.drops.map((d) => { const b = h('button', { type: 'button', class: 'ramp' }, h('span', { svg: rampShape(d.id) }), d.name); onTap(b, () => { this.drawer(false); if (g.drop(d.id) === false) { this.ui.sound('error'); this.toast(g.view.mode === 'ground' ? 'No room for that here' : 'Land first, then build', 'ramp'); } else this.toast(`${d.name} ahead`, 'ramp'); }); return b; })));
     if (g.dropCount > 0 && g.clearDrops) { const b = h('button', { type: 'button', class: 'ramp clear' }, `Pack up all ${g.dropCount}`); onTap(b, () => { g.clearDrops(); this.drawer(false); }); this.tray.append(b); }
     play(this.tray, [{ transform: 'translateY(-10px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], 160);
   }

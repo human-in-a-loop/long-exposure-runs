@@ -123,7 +123,7 @@ class Game {
   }
   draw(dt) {
     if (this.state === 'replay') return this._drawReplay(dt);
-    const v = this.view, live = this.state === 'play' ? dt * this.slow : 0; this.body.update(live, v); this.life.update(this.state === 'pause' ? 0 : dt, v); this.fx.update(live, v);
+    const v = this.view, live = this.state === 'play' ? dt * this.slow : 0; this.body.update(live, v); this.life.update(this.state === 'pause' ? 0 : dt * this.slow, v); this.fx.update(live, v);
     if (this.state === 'title' && !this.freeCam) this._attract(dt); else if (!this.freeCam) this.cam.update(this.state === 'pause' ? 0 : dt * this.slow, v, { focus: v.mode === 'bail' ? this.body.focus : null, portrait: this.portrait });
     this.audio.update(dt, v, this); this.ui.frame(dt, v); this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));
   }

@@ -1,5 +1,5 @@
 // Dares: optional goals, judged from the same events and positions the HUD sees. Nothing is locked behind them.
-import { PLOTS, RIBBONS, PIER, DAM } from './world/layout.js';
+import { PLOTS, RIBBONS, DAM } from './world/layout.js';
 
 const rect = (r, y0 = -20, y1 = 200) => [r.x0, y0, r.z0, r.x1, y1, r.z1];
 const inside = (p, b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5];
@@ -11,10 +11,13 @@ const broke = (e) => e.type === 'bail' || e.type === 'splash' || e.type === 'pla
 /** A clean run from one box to another. */
 const run = (from, to) => ({ event(m, e) { if (broke(e)) m.on = false; return false; }, tick(m, v) { if (inside(v.p, from)) m.on = true; return !!m.on && v.mode !== 'bail' && inside(v.p, to); } });
 const land = (ok, where) => ({ event: (m, e, v) => e.type === 'land' && (!where || inside(v.p, where)) && ok(e, v) });
-const gap = (...names) => ({ event: (m, e) => e.type === 'gap' && names.includes(e.name) });
+/** Any one of these named gaps. `gaps` lets the tests check that the names exist in the city. */
+const gap = (...names) => ({ gaps: names, event: (m, e) => e.type === 'gap' && names.includes(e.name) });
 /** Several named gaps in one go without falling. */
-const chain = (names) => ({ event(m, e) { if (broke(e)) m.got = new Set(); if (e.type !== 'gap' || !names.includes(e.name)) return false; (m.got ||= new Set()).add(e.name); return m.got.size === names.length; } });
+const chain = (...names) => ({ gaps: names, event(m, e) { if (broke(e)) m.got = new Set(); if (e.type !== 'gap' || !names.includes(e.name)) return false; (m.got ||= new Set()).add(e.name); return m.got.size === names.length; } });
 const over = (type, key, n, where) => ({ event: (m, e, v) => e.type === type && e[key] >= n && (!where || inside(v.p, where)) });
+/** Up one side of a loop, over the top with wheels on, and out again. */
+const looped = (where) => ({ event(m, e) { if (broke(e) || e.type === 'launch') m.top = false; return false; }, tick(m, v) { if (!inside(v.p, where) || v.mode !== 'ground') return false; if (v.up[1] < -0.75) m.top = true; return !!m.top && v.up[1] > 0.9; } });
 /** Laps round a centre without falling, counted by angle. */
 const laps = (x, z, r0, r1, n) => ({
   event(m, e) { if (broke(e)) m.sum = 0; return false; },
@@ -28,7 +31,14 @@ export const DARES = [
   { id: 'spillway', place: 'The Spillway', text: 'Hit 30 m/s down the dam. That is a motorway.', tick: (m, v) => v.mode === 'ground' && v.speed >= 30 && inside(v.p, [150, -9, 280, DAM.crestX + 6, 60, 395]) },
   { id: 'dish', place: 'Deep Dish', text: 'Get 4 m of air out of the pizza.', ...land((e) => e.height >= 4, rect(PLOTS.deepDish, -9, 40)) },
   { id: 'donut', place: 'The Glazed', text: 'Two laps of the donut without falling off.', ...laps(...mid(PLOTS.glazed), 11, 31, 2) },
-  { id: 'pier', place: 'Pacifigan Pier', text: 'Run out of pier.', event: (m, e, v) => e.type === 'splash' && v.p[0] < PIER.x0 + 14 && v.p[2] > PIER.z0 - 14 && v.p[2] < PIER.z1 + 14 },
+  { id: 'pier', place: 'Pacifigan Pier', text: 'Run out of pier.', ...gap('Long Walk, Short Pier') },
+  { id: 'halsted', place: 'Big Shoulders', text: 'Jump Halsted Street. All four lanes.', ...gap('Over Halsted', 'Halsted to Go') },
+  { id: 'gravity', place: 'Gravity Ave', text: 'Link all three jumps down the hill without falling.', ...chain('Second Thoughts', 'Third Degree', 'Last Chance') },
+  { id: 'shaft', place: 'The Rooftops', text: 'Take the elevator shaft. The elevator is out.', ...gap('Lost Your Floor') },
+  { id: 'nowhere', place: 'The Nowhere Ramp', text: 'Leave the motorway where it ends.', ...gap('Exit Only') },
+  { id: 'bridge', place: 'Melrose Street', text: 'Jump the half open bridge.', ...gap('Mind the Gap Bridge') },
+  { id: 'loop', place: 'Loop-de-Loop', text: 'Go all the way round a loop.', ...looped(rect(PLOTS.loop, -2, 60)) },
+  { id: 'chrome', place: 'Chrome Plaza', text: 'The whole line: the dozen, the bearing and the seven.', ...chain('The Whole Dozen', 'Loose Bearing', 'Lucky Seven') },
   { id: 'rail', place: 'Up on the L', text: 'Grind 30 m of railway track.', event: (m, e, v) => e.type === 'grindOff' && e.dist >= 30 && v.p[1] > 6 && Math.abs(v.p[0]) < 130 && Math.abs(v.p[2]) < 130 },
   { id: 'ditch', place: 'The Ditch', text: 'Dam to lake: 500 m of ditch in one run.', ...run([150, -9, 287, 380, 60, 387], [-380, -9, 287, -270, 6, 387]) },
   { id: 'spin', place: 'Anywhere', text: 'Land a 720.', ...land((e) => Math.abs(e.spin) >= 700) },
@@ -51,4 +61,3 @@ export class Dares {
   reset() { for (const k in this.done) delete this.done[k]; for (const m of this.mem.values()) for (const k in m) delete m[k]; this._list(); }
 }
 const NONE = [];
-void gap; void chain;
