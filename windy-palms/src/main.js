@@ -9,6 +9,7 @@ import { SkaterView } from './skater/index.js';
 import { UI } from './ui/index.js';
 import { AudioEngine } from './audio/index.js';
 import { Life } from './life/index.js';
+import { Locals } from './locals.js';
 import { Effects } from './effects.js';
 import { Drops, DROPS } from './world/drops.js';
 import { Replay, REPLAY_CAMS, blend } from './replay.js';
@@ -18,7 +19,7 @@ import { BOUNDS, AREAS } from './world/layout.js';
 import { v3 } from './core/math.js';
 
 const KEY = 'windy-palms-v1';
-const DEFAULTS = { time: 'golden', look: null, goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, tips: true, buzz: true };
+const DEFAULTS = { time: 'golden', look: null, goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, tips: true, buzz: true };
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 
 class Game {
@@ -38,6 +39,7 @@ class Game {
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
     this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy });
     this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.life = new Life(this.r, d); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r);
+    this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
     this.prev = this.sk.snapshot({}); this.cur = this.sk.snapshot({}); this.view = this.sk.snapshot({});
@@ -59,7 +61,7 @@ class Game {
   setMarker() { const s = this.sk.mode === 'ground' ? { p: this.sk.p, f: this.sk.f } : this.sk.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event(MARKER); this.audio.event(MARKER, this.view); }
   /** Change one setting and remember it. */
   set(k, v) {
-    this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') this.body.setLook(v); else if (k === 'quality') this.r.setQuality(v); else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); this.save();
+    this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') { this.body.setLook(v); this.locals.me(v); } else if (k === 'quality') this.r.setQuality(v); else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); else if (k === 'locals') this.locals.enable(v); this.save();
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify({ settings: this.settings, records: this.records })); } catch { /* private mode: play on without saving */ } }
   get times() { return TIMES; }
@@ -79,10 +81,10 @@ class Game {
   get replayCams() { return REPLAY_CAMS; }
   startReplay() {
     if (!this.canReplay || (this.state !== 'play' && this.state !== 'pause')) return false; this.back = this.state; this.state = 'replay';
-    this.rec.start({ reset: () => this.body.reset(), event: (e, v) => { this.body.event(e, v); this.audio.event(e, v); this.fx.event(e, v); } }); this.audio.duck(false); return true;
+    this.rec.start({ reset: () => this.body.reset(), event: (e, v) => { this.body.event(e, v); this.audio.event(e, v); this.fx.event(e, v); } }); this.locals.startReplay(); this.audio.duck(false); return true;
   }
-  replaySet(o) { if (this.state === 'replay') this.rec.set(o); }
-  stopReplay() { if (this.state !== 'replay') return; this.state = this.back; this.last = 0; this.audio.duck(this.state === 'pause'); this.body.reset(); if (this.cur.mode === 'bail') this.stand(); else { this._blend(1); this.cam.snap(this.view); } }
+  replaySet(o) { if (this.state === 'replay') { this.rec.set(o); this.locals.replaySet(o); } }
+  stopReplay() { if (this.state !== 'replay') return; this.state = this.back; this.last = 0; this.audio.duck(this.state === 'pause'); this.body.reset(); this.locals.stopReplay(); if (this.cur.mode === 'bail') this.stand(); else { this._blend(1); this.cam.snap(this.view); } }
   get dares() { return this.goals ? this.goals.list : []; }
   _dares(list) { for (const e of list) { if (this.settings.buzz) feel(e); this.ui.event(e); this.audio.event(e, this.view); this.fx.party(this.view); this.save(); } }
   resetRecords() { Object.assign(this.records, { best: 0, bestAir: 0, topSpeed: 0, longGrind: 0, bill: 0, gaps: {}, visited: {}, total: 0 }); this.goals.reset(); this.combo.best = 0; this.save(); }
@@ -94,7 +96,7 @@ class Game {
   }
   tick(dt) {
     if (this.state !== 'play') return; this.ui.input(this.inp, dt, this.view); this.acc = Math.min(this.acc + dt * this.slow, 0.12); const sk = this.sk;
-    while (this.acc >= STEP) { this.acc -= STEP; const t = this.prev; this.prev = this.cur; this.cur = t; sk.step(STEP, this.inp); this.inp.flick = null; this.inp.tap = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); }
+    while (this.acc >= STEP) { this.acc -= STEP; const t = this.prev; this.prev = this.cur; this.cur = t; sk.step(STEP, this.inp); this.inp.flick = null; this.inp.tap = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); if (this.locals.on) this.locals.step(sk); }
     this._blend(this.acc / STEP);
     this._plunge(); const v = this.view; if (v.mode === 'bail' && this.body.settled(v) && (v.bailT > 2.6 || (v.bailT > 0.7 && this.ui.wantsUp()))) this.stand();
     this.combo.tick(dt, v.mode === 'grind' || v.manual || v.tow || v.slide || v.wallride || v.mode === 'air' || v.groundT < 0.15); this.records.topSpeed = Math.max(this.records.topSpeed, v.mode === 'bail' ? 0 : v.speed);
@@ -117,19 +119,19 @@ class Game {
   _plunge() {
     const s = this.sk; if (s.mode !== 'bail' || s.wet || !this.body.wet) return; s.wet = 1; s.snapshot(this.cur); const p = [...this.body.focus]; p[1] = this.world.waterAt(p[0], p[2]); if (p[1] > -1e3) this._event({ type: 'splash', after: true, speed: 9, p, v: [0, -9, 0] });
   }
-  _combo(e) { if (e.type === 'bank') { this.records.total += e.value; if (e.isBest) this.records.best = e.value; if (e.value > 4000) this.fx.party(this.view); this.life.event(e, this.view); this._dares(this.goals.event(e, this.view)); } this.ui.combo(e); this.audio.combo(e); }
+  _combo(e) { if (e.type === 'bank') { this.records.total += e.value; if (e.isBest) this.records.best = e.value; if (e.value > 4000) this.fx.party(this.view); if (e.value > 1500) this.locals.cheer(this.sk); this.life.event(e, this.view); this._dares(this.goals.event(e, this.view)); } this.ui.combo(e); this.audio.combo(e); }
   _area(dt) {
     if ((this.zoneT -= dt) > 0) return; this.zoneT = 0.25; this._dares(this.goals.tick(this.view)); for (const q of this.spawns) if (!this.records.visited[q.id] && Math.abs(q.p[0] - this.view.p[0]) < 24 && Math.abs(q.p[2] - this.view.p[2]) < 24 && Math.abs(q.p[1] - this.view.p[1]) < 14) this.records.visited[q.id] = 1;
     const p = this.view.p, inside = (b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5], z = this.data.zones.find((q) => inside(q.box)) || AREAS.find((q) => inside(q.box)), name = z ? z.name : ''; if (name && name !== this.area) { this.area = name; this.ui.event({ type: 'area', name, sub: z.sub || '' }); }
   }
   draw(dt) {
     if (this.state === 'replay') return this._drawReplay(dt);
-    const v = this.view, live = this.state === 'play' ? dt * this.slow : 0; this.body.update(live, v); this.life.update(this.state === 'pause' ? 0 : dt * this.slow, v); this.fx.update(live, v);
+    const v = this.view, live = this.state === 'play' ? dt * this.slow : 0; this.body.update(live, v); this.life.update(this.state === 'pause' ? 0 : dt * this.slow, v); this.locals.update(live, this.acc / STEP, v, this.r.camera); this.fx.update(live, v);
     if (this.state === 'title' && !this.freeCam) this._attract(dt); else if (!this.freeCam) this.cam.update(this.state === 'pause' ? 0 : dt * this.slow, v, { focus: v.mode === 'bail' ? this.body.focus : null, portrait: this.portrait });
     this.audio.update(dt, v, this); this.ui.frame(dt, v); this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));
   }
   _drawReplay(dt) {
-    const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; this.body.update(live, v); this.life.update(live, v); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;
+    const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; this.body.update(live, v); this.life.update(live, v); this.locals.drawReplay(dt, this.r.camera); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;
     r.camera(this.r.camera, this.cam, dt, focus, this.portrait); this.audio.update(dt, v, this); this.ui.frame(dt, v); this.r.render(dt, _p(focus || v.p));
   }
   /** Slow orbit round the skater behind the title. */

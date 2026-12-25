@@ -54,6 +54,7 @@ export class Hud {
       case 'land': this.nameT = Math.min(this.nameT, 0.35); if (e.height >= 3.2) this.banner('air', `${airWord(e.height)} ${e.height.toFixed(1)}`, e.height > (g.records.bestAir || 0) + 0.05 && g.records.bestAir > 0 ? 'New best' : '', 1500, 3, 'm'); break;
       case 'gap': this.banner('gap', e.name, `Gap +${num(e.pts)}`, 1900, 4); break;
       case 'dare': this.toast(`Dare done: ${e.text}`, 'check', 'dare'); break;
+      case 'talk': if (this.ui.tutor?.step || !this.tray.hidden || this.toastBox.children.length) break; setTimeout(() => { if (g.state === 'play') this.toast(h('span', {}, h('b', {}, e.who), ` ${e.text}`), 'talk', 'talk'); }, (e.after || 0) * 1000); break;
       case 'area': if (this.skipArea !== e.name) this.banner('area', e.name, e.sub, 2400, 0); this.skipArea = ''; break;
       case 'lift': this.toast(e.label || 'Going up', 'ramp'); this.nameT = 0; break; case 'lost': this.toast('That is the edge of the map. Nice try.', 'map'); break;
       case 'marker': this.toast('Marker set. Tap the flag to come back, hold it to move it.'); break;

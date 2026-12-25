@@ -118,6 +118,9 @@ export class Sfx {
       case 'cheer': rest.cheer = this.t + 1.3; this.hit('cheer', { g: clamp(0.14 + 0.04 * (m.n || 1), 0, 0.42) * near(18), rate: rnd(0.94, 1.07), pan }); break;
       case 'dodge': rest.dodge = this.t + 0.9; this.hit('shout', { g: 0.34 * near(9), rate: rnd(0.78, 1.3), pan }); break;
       case 'birds': rest.birds = this.t + 0.7; this.hit('wings', { g: 0.4 * near(10), rate: rnd(0.92, 1.1), pan }); break;
+      case 'local': { rest.local = this.t + 0.05; if (d > 40) break; const g = near(7);      // the other skaters
+        if (m.what === 'pop') this.hit('pop', { g: 0.5 * g, rate: rnd(0.92, 1.08), pan }); else if (m.what === 'land') this.hit('catch', { g: 0.55 * g, rate: rnd(0.72, 0.85), pan }); else if (m.what === 'grindOn') this.hit(m.surf === SURF.METAL ? 'grindOnMetal' : 'grindOnStone', { g: 0.4 * g, rate: rnd(0.95, 1.05), pan });
+        else { this.hit('thud', { g: 0.5 * g, pan }); this.hit('clatter', { g: 0.4 * g, at: 0.08, rate: rnd(0.92, 1.08), pan }); } break; }
       case 'trainStop': this.hit('brakes', { g: 0.3 * near(30), rate: rnd(0.95, 1.04), pan }); break;
       case 'trainGo': [4, 2, 5].forEach((n, i) => this.note('ding', n, { g: 0.16 * near(24), at: i * 0.17, pan })); break;
       default:
