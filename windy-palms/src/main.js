@@ -77,7 +77,7 @@ class Game {
   causeChaos(id) { return this.chaos.start(id); }
   /** Whatever else is going wrong. */
   _chaos(dt) {
-    const C = this.chaos, sk = this.sk, T = this.life.traffic; C.on = this.settings.chaos && !this.ui.tutor.step?.side; C.update(dt, sk, this.cam.heading); this.whales.grav = T.grav = sk.grav; T.riot = C.has('riot');
+    const C = this.chaos, sk = this.sk, T = this.life.traffic; C.on = this.settings.chaos && !this.ui.tutor?.step?.side; C.update(dt, sk, this.cam.heading); this.whales.grav = T.grav = sk.grav; T.riot = C.has('riot');
     for (const e of C.drain()) {
       if (e.type === 'smash') { if (C.has('twister')) T.toss(e.p[0], e.p[2], 11 * e.size, 13); this.whales.flatten(e, { traffic: C.has('twister') ? null : T, crowd: this.life.crowd, locals: this.locals, rides: this.rides }); continue; }
       e.p ||= [...sk.p]; this.fx.event(e, this.view); this.audio.life(e); if (e.type === 'chaos' || e.type === 'abducted' || e.type === 'dropped' || e.type === 'swept') this.ui.event(e);
@@ -90,7 +90,7 @@ class Game {
   }
   /** Whales, when it is that sort of weather. */
   _whales(dt) {
-    const W = this.whales, sk = this.sk; W.on = this.settings.whales && !this.ui.tutor.step?.side; W.update(dt, sk, this.cam.heading); this.whaleView.list = W.list;
+    const W = this.whales, sk = this.sk; W.on = this.settings.whales && !this.ui.tutor?.step?.side; W.update(dt, sk, this.cam.heading); this.whaleView.list = W.list;
     let booms = 0; for (const e of W.drain()) {
       e.p ||= [...sk.p]; if (e.type !== 'whale' || ++booms < 4) this.fx.event(e, this.view); this.audio.life(e); if (e.type === 'whales' || e.type === 'rebuilt') this.ui.event(e); if (e.type !== 'whale') continue;
       W.flatten(e, { traffic: this.life.traffic, crowd: this.life.crowd, locals: this.locals, rides: this.rides }); const near = 1 / (1 + (Math.hypot(e.p[0] - sk.p[0], e.p[1] - sk.p[1], e.p[2] - sk.p[2]) / 28) ** 2); this.cam.kick(near * e.size); if (this.settings.buzz && near > 0.25) feel(e);
