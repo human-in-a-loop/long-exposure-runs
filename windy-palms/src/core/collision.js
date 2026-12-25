@@ -236,7 +236,7 @@ export class CollisionWorld {
     this.guideCells = new Map(); this.hasGuides = list.length > 0;
     for (const G of list) for (let i = 0; i < G.pts.length - (G.closed ? 0 : 1); i++) {
       const a = G.pts[i], b = G.pts[(i + 1) % G.pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (l < 1e-4) continue;
-      const e = { ax: a[0], ay: a[1], az: a[2], ex: (b[0] - a[0]) / l, ey: (b[1] - a[1]) / l, ez: (b[2] - a[2]) / l, len: l, r: G.r, k: G.k };
+      const e = { ax: a[0], ay: a[1], az: a[2], ex: (b[0] - a[0]) / l, ey: (b[1] - a[1]) / l, ez: (b[2] - a[2]) / l, len: l, r: G.r, k: G.k, h: G.h ?? Math.min(G.r, 5) };
       for (let x = Math.floor((Math.min(a[0], b[0]) - G.r) / CELL); x <= Math.floor((Math.max(a[0], b[0]) + G.r) / CELL); x++) for (let z = Math.floor((Math.min(a[2], b[2]) - G.r) / CELL); z <= Math.floor((Math.max(a[2], b[2]) + G.r) / CELL); z++) { const k = x * 4096 + z; let c = this.guideCells.get(k); if (!c) this.guideCells.set(k, c = []); c.push(e); }
     }
     return this;
@@ -245,7 +245,7 @@ export class CollisionWorld {
   guideNear(x, y, z, out) {
     if (!this.hasGuides) return null;
     const c = this.guideCells.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)); if (!c) return null; let best = null, bd = Infinity;
-    for (const e of c) { const t = clamp((x - e.ax) * e.ex + (y - e.ay) * e.ey + (z - e.az) * e.ez, 0, e.len), dx = e.ax + e.ex * t - x, dy = e.ay + e.ey * t - y, dz = e.az + e.ez * t - z, d = dx * dx + dy * dy + dz * dz; if (d < bd && d < e.r * e.r) { bd = d; best = e; out.dx = dx; out.dy = dy; out.dz = dz; } }
+    for (const e of c) { const t = clamp((x - e.ax) * e.ex + (y - e.ay) * e.ey + (z - e.az) * e.ez, 0, e.len), dx = e.ax + e.ex * t - x, dy = e.ay + e.ey * t - y, dz = e.az + e.ez * t - z, d = dx * dx + dy * dy + dz * dz; if (d < bd && d < e.r * e.r && Math.abs(dy) < e.h) { bd = d; best = e; out.dx = dx; out.dy = dy; out.dz = dz; } }
     if (!best) return null; out.ex = best.ex; out.ey = best.ey; out.ez = best.ez; out.k = best.k; return out;
   }
 

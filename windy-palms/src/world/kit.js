@@ -314,9 +314,10 @@ export class Builder {
   }
   /**
    * Soft steering line for loops, snake runs and long straight drops: gently keeps riders travelling along it on course.
-   * r: reach in metres. k: 0-1 strength (0.4 for a snake run you want to carve, 1 for a loop).
+   * r: reach in metres. k: 0-1 strength (0.4 for a snake run you want to carve, 1 for a loop). h: how far above or below the line
+   * it still works (the reach, up to 5 m, unless given), so that a guide in a channel leaves the bridge over it alone.
    */
-  guide(pts, { r = 3, k = 0.5, closed = false } = {}) { this.guides.push({ pts: pts.map((p) => this.pt(p[0], p[1], p[2])), r, k, closed }); }
+  guide(pts, { r = 3, k = 0.5, h, closed = false } = {}) { this.guides.push({ pts: pts.map((p) => this.pt(p[0], p[1], p[2])), r, k, h, closed }); }
   /** Metal coping: draws the pipe and registers the lip. `inward` as in edge(). */
   coping(pts, inward, { closed = false, r = 0.045, c = PAL.steelCoping, draw = true } = {}) {
     if (draw) this.tube(pts.map((p) => [p[0], p[1] - r * 0.35, p[2]]), r, { c, mat: MAT.METAL, solid: false }, { closed, seg: 6 });

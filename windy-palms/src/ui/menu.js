@@ -1,0 +1,88 @@
+// The pause menu: map, dares, tricks, skater, settings.
+import { h, num, play, text, ICON } from './dom.js';
+import { drawMap, toMap, spread, ASPECT } from './map.js';
+import { flips, grabs, grinds } from './book.js';
+import { KEY_HELP, PAD_HELP } from './keys.js';
+import { LOOKS } from '../skater/index.js';
+import * as sound from '../audio/index.js';
+import { canBuzz } from '../haptics.js';
+
+const TABS = [['map', 'Map'], ['dares', 'Dares'], ['tricks', 'Tricks'], ['skater', 'Skater'], ['settings', 'Settings']], GLYPH = { map: 'map', dares: 'dare', tricks: 'trick', skater: 'skater', settings: 'gear' };
+const btn = (label, fn, cls = '', icon) => h('button', { type: 'button', class: `btn ${cls}`, on: { click: fn } }, icon && h('span', { class: 'ic', svg: ICON[icon] }), h('span', {}, label));
+
+export class Menu {
+  constructor(ui) {
+    this.ui = ui; this.tab = 'map'; this.isOpen = false; this.book = 'flips'; this.zoom = 1;
+    this.tabs = Object.fromEntries(TABS.map(([id, name]) => [id, h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-controls': 'panel', on: { click: () => { ui.sound('tap'); this.open(id); } } }, h('span', { class: 'ic', svg: ICON[GLYPH[id]] }), h('span', {}, name))]));
+    this.root = h('div', { class: 'menu', role: 'dialog', 'aria-label': 'Game menu', hidden: true },
+      h('nav', { class: 'side' }, btn('Skate on', () => ui.resume(), 'go', 'play'), h('div', { class: 'tabs', role: 'tablist' }, Object.values(this.tabs))), this.panel = h('section', { class: 'panel', id: 'panel', role: 'tabpanel', tabindex: '-1' }));
+  }
+  show(on) { if (on === this.isOpen) return; this.isOpen = on; this.root.hidden = !on; if (on) { this.open(this.tab, true); if (this.ui.root.dataset.input === 'keys') this.tabs[this.tab].focus({ preventScroll: true }); play(this.root, [{ opacity: 0 }, { opacity: 1 }], 140); } else { this.panel.textContent = ''; this.ui.showroom(false); } }
+  open(id, quiet) {
+    this.tab = id; if (!this.isOpen) return; for (const [k, b] of Object.entries(this.tabs)) { b.setAttribute('aria-selected', k === id); b.tabIndex = k === id ? 0 : -1; }
+    this.root.dataset.tab = id; this.panel.setAttribute('aria-labelledby', `tab-${id}`); this.panel.textContent = ''; this.panel.scrollTop = 0; this.panel.append(...this[id]()); this.ui.showroom(id === 'skater'); if (id === 'map') this._centre(); if (!quiet) play(this.panel, [{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 160);
+  }
+  key(c) {
+    const ids = TABS.map((t) => t[0]), i = ids.indexOf(this.tab); if (document.activeElement?.closest?.('.tabs')) { const d = c === 'ArrowDown' || c === 'ArrowRight' ? 1 : c === 'ArrowUp' || c === 'ArrowLeft' ? -1 : 0; if (d) { this.open(ids[(i + d + 5) % 5]); this.tabs[this.tab].focus(); return; } }
+    if (c === 'Escape' || c === 'KeyP') this.ui.resume(); else if (/^Digit[1-5]$/.test(c)) this.open(ids[c[5] - 1]);
+  }
+
+  // ------------------------------------------------------------------ map
+  map() {
+    const g = this.ui.g, seen = g.records.visited || {}, p = g.view.p, spots = g.spawns || []; this.canvas ||= Object.assign(drawMap(), { className: 'poster' });
+    const go = (s) => () => this.ui.travel(s), yaw = Math.atan2(g.view.f[0], g.view.f[2]), [px, py] = toMap(p[0], p[2]), pins = spread(spots.map((s) => toMap(s.p[0], s.p[2])), 9.8);
+    this.sheet = h('div', { class: 'sheet', style: `aspect-ratio:${ASPECT.toFixed(4)}` }, this.canvas,
+      spots.map((s, i) => { const [x, y] = pins[i]; return h('button', { type: 'button', class: `pin${seen[s.id] ? ' seen' : ''}`, style: `left:${x}%;top:${y}%`, 'aria-label': `Travel to ${s.name}`, on: { click: go(s) } }, h('b', {}, String(i + 1))); }),
+      g.marker && h('div', { class: 'mflag', style: `left:${toMap(g.marker.p[0])[0]}%;top:${toMap(0, g.marker.p[2])[1]}%`, svg: ICON.flag }), this.me = h('div', { class: 'me', style: `left:${px}%;top:${py}%`, 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: '<svg viewBox="0 0 24 24"><path d="M12 1l8 20-8-5-8 5z" fill="#ff4f8b" stroke="#26222e" stroke-width="2.500" stroke-linejoin="round"/></svg>' })));
+    this.wrap = h('div', { class: 'mapwrap' }, this.sheet); const zoomB = h('button', { type: 'button', class: 'zoom', 'aria-label': 'Zoom the map', svg: ICON[this.zoom > 1 ? 'minus' : 'plus'], on: { click: () => { this.zoom = this.zoom > 1 ? 1 : 2.1; zoomB.innerHTML = ICON[this.zoom > 1 ? 'minus' : 'plus']; this._centre(); } } });
+    const found = spots.filter((s) => seen[s.id]).length;
+    return [h('div', { class: 'mapbox' }, this.wrap, zoomB),
+      h('div', { class: 'places' }, h('header', {}, h('h2', {}, 'Where to?'), h('p', {}, `${found} of ${spots.length} found`)), h('div', { class: 'row' }, btn('Set marker', () => { g.setMarker(); this.ui.resume(); }, '', 'flag'), g.marker && btn('To marker', () => { this.ui.resume(); this.ui.retry(); }, '', 'back')),
+        h('ol', {}, spots.map((s, i) => h('li', {}, h('button', { type: 'button', class: `place${seen[s.id] ? ' seen' : ''}`, on: { click: go(s) } }, h('b', { class: 'n' }, String(i + 1)), h('span', {}, h('strong', {}, s.name), s.desc && h('small', {}, s.desc)), !seen[s.id] && h('em', {}, 'New'))))))];
+  }
+  _centre() { const z = this.zoom, s = this.sheet, w = this.wrap; if (!s) return; s.style.setProperty('--z', z); const k = [parseFloat(this.me.style.left) / 100, parseFloat(this.me.style.top) / 100]; w.scrollLeft = s.offsetWidth * k[0] - w.clientWidth / 2; w.scrollTop = s.offsetHeight * k[1] - w.clientHeight / 2; }
+
+  // ------------------------------------------------------------------ dares and records
+  dares() {
+    const g = this.ui.g, r = g.records, D = g.dares || [], done = D.filter((d) => d.done).length, gaps = Object.keys(r.gaps || {}).length;
+    const stat = (k, v, u) => h('div', { class: 'stat' }, h('dt', {}, k), h('dd', {}, v, u && h('i', {}, u)));
+    return [h('dl', { class: 'stats' }, stat('Best combo', num(r.best || 0)), stat('Best air', (r.bestAir || 0).toFixed(1), 'm'), stat('Top speed', (r.topSpeed || 0).toFixed(1), 'm/s'), stat('Longest grind', (r.longGrind || 0).toFixed(1), 'm'), stat('Gaps found', String(gaps), g.data?.gaps?.length ? `/${new Set(g.data.gaps.map((q) => q.name)).size}` : ''), stat('Hospital bills', `$${num(r.bill || 0)}`)),
+      D.length ? h('header', {}, h('h2', {}, 'Dares'), h('p', {}, `${done} of ${D.length} done. Nothing is locked. Do them for the glory.`)) : null, D.length ? h('ul', { class: 'dares' }, D.map((d) => h('li', { class: d.done ? 'done' : '' }, h('span', { class: 'box', svg: d.done ? ICON.check : '' }), h('span', {}, h('small', {}, d.place), h('strong', {}, d.text)), d.done && h('span', { class: 'sr' }, 'Done')))) : null].filter(Boolean);
+  }
+
+  // ------------------------------------------------------------------ tricks and controls
+  tricks() {
+    const kinds = [['flips', 'Flips'], ['grabs', 'Grabs'], ['grinds', 'Grinds'], ['controls', 'Controls']], side = this.ui.g.settings.swap ? 'left' : 'right';
+    const say = { flips: `Pull your ${side} thumb to the dot, then flick along the arrow. A quick flick with no pull works too, just lower. Push up and flick down to pop off the nose.`, grabs: `In the air, put your ${side} thumb down and hold. Lean it to pick the grab. Let go before you land.`, grinds: `Ollie at a rail or ledge. Hold the ${side} thumb in a direction to pick the grind, or leave it off for a 50-50.` };
+    const list = { flips, grabs, grinds }[this.book], help = (t, rows) => h('div', { class: 'help' }, h('h3', {}, t), h('dl', {}, rows.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))));
+    const hand = side === 'right' ? ['Left thumb', 'Right thumb'] : ['Right thumb', 'Left thumb'];
+    return [this._seg(kinds, this.book, (v) => { this.book = v; this.open('tricks', true); }, 'Trick kinds'), say[this.book] && h('p', { class: 'lead' }, say[this.book]), list ? h('ul', { class: 'moves' }, list()) :
+      h('div', { class: 'helps' }, help('Thumbs', [[hand[0], 'up to push, sides to steer or spin, down to brake'], [hand[1], 'pull down to crouch, flick up to pop'], ['Rest it on the ground', 'manual (lean up for the nose)'], ['Hold it in the air', 'grab'], ['Drag up top', 'look around'], ['Flag button', 'tap to go back, hold to set']]), help('Keyboard', KEY_HELP), help('Gamepad', PAD_HELP))].filter(Boolean);
+  }
+  _seg(opts, val, fn, label) { return h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label }, opts.map(([v, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === val), on: { click: (e) => { this.ui.sound('tap'); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); fn(v); } } }, t))); }
+
+  // ------------------------------------------------------------------ skater
+  skater() {
+    const g = this.ui.g, now = g.settings.look || LOOKS[0]?.id;
+    return [h('h2', {}, 'Who is riding?'), h('div', { class: 'looks', role: 'radiogroup', 'aria-label': 'Skater' }, LOOKS.map((l) => h('button', { type: 'button', class: 'look', role: 'radio', 'aria-checked': String(l.id === now), on: { click: (e) => { this.ui.sound('tap'); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); g.set('look', l.id); } } }, h('strong', {}, l.name), l.tag && h('small', {}, l.tag)))),
+      h('h3', {}, 'Stance'), this._seg([[false, 'Regular'], [true, 'Goofy']], !!g.settings.goofy, (v) => g.set('goofy', v), 'Stance'), h('p', { class: 'lead' }, 'Regular leads with the left foot, goofy with the right.')];
+  }
+
+  // ------------------------------------------------------------------ settings
+  settings() {
+    const g = this.ui.g, s = g.settings, stations = sound.STATIONS || [];
+    const tag = h('span', {}, stations[s.station]?.tag || ''), track = h('span'), song = () => { clearTimeout(this.songT); const n = g.audio.nowPlaying; text(track, n?.track ? `. Now playing: ${n.track}` : ''); this.songT = setTimeout(() => { if (track.isConnected) song(); }, 900); }; song();
+    const row = (name, note, ctl) => h('div', { class: 'opt' }, h('div', {}, h('strong', {}, name), note && h('small', {}, note)), ctl);
+    const sw = (key, name, note, after) => row(name, note, h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-label': name, 'aria-checked': String(!!s[key]), on: { click: (e) => { const v = !s[key]; g.set(key, v); e.currentTarget.setAttribute('aria-checked', String(v)); this.ui.sound('tap'); after?.(v); } } }, h('i')));
+    const vol = (key, name) => row(name, '', h('input', { type: 'range', min: 0, max: 1, step: 0.05, 'aria-label': name, style: `--v:${s[key]}`, value: s[key], on: { input: (e) => { e.target.style.setProperty('--v', e.target.value); g.set(key, Number(e.target.value)); } } }));
+    const wipe = btn('Reset records', () => { if (wipe.armed) { wipe.armed = false; if (g.resetRecords) g.resetRecords(); text(wipe.lastChild, 'All gone. Fresh start.'); } else { wipe.armed = true; text(wipe.lastChild, 'Tap again to wipe them'); setTimeout(() => { if (wipe.armed) { wipe.armed = false; text(wipe.lastChild, 'Reset records'); } }, 4000); } }, 'danger');
+    const full = document.documentElement.requestFullscreen && document.fullscreenEnabled;
+    return [h('h2', {}, 'Settings'), h('div', { class: 'opts' },
+      h('fieldset', {}, h('legend', {}, 'Time of day'), this._seg(Object.entries(g.times || {}).map(([id, t]) => [id, t.name]), s.time, (v) => g.set('time', v), 'Time of day')),
+      stations.length > 0 && h('fieldset', {}, h('legend', {}, 'Radio'), this._seg(stations.map((q, i) => [i, q.name]), s.station, (v) => { g.set('station', v); text(tag, stations[v].tag || ''); song(); }, 'Radio station'), h('p', { class: 'lead' }, tag, track), g.audio.skip && btn('Next song', () => { g.audio.skip(); song(); }, '', 'next')),
+      vol('music', 'Music'), vol('sfx', 'Sound effects'), sw('swap', 'Swap thumbs', 'Tricks on the left, steering on the right', () => this.ui.touch.swap()), sw('assist', 'Forgiving landings', 'Straightens you out and finds the rail'), canBuzz && sw('buzz', 'Vibration', ''), sw('traffic', 'Traffic', 'Cars, trains and other obstacles'),
+      h('fieldset', {}, h('legend', {}, 'Graphics'), this._seg([['auto', 'Auto'], ['high', 'Sharp'], ['low', 'Light']], s.quality, (v) => g.set('quality', v), 'Graphics quality')),
+      h('div', { class: 'row' }, btn('Show the lessons again', () => { g.set('tips', true); this.ui.tutor.restart(); this.ui.resume(); }), full && btn('Full screen', () => { const d = document, p = d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen(); p?.catch?.(() => {}); }, '', 'full'), wipe)),
+      h('p', { class: 'lead' }, 'No sound on a phone? Check the silent switch.')];
+  }
+}

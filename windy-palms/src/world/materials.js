@@ -22,7 +22,7 @@ export const SURF_INFO = [
   { name: 'wood', drag: 0.10, rough: 0.3 },
   { name: 'metal', drag: 0.08, rough: 0.2 },
   { name: 'grass', drag: 3.2, rough: 1 },
-  { name: 'sand', drag: 5.5, rough: 1 },
+  { name: 'sand', drag: 4.6, rough: 1 },
   { name: 'brick', drag: 0.35, rough: 1 },
   { name: 'paint', drag: 0.06, rough: 0.15 },
   { name: 'stairs', drag: 3.0, rough: 1 },

@@ -1,0 +1,110 @@
+// Everything that floats over the ride. Text is written only when it changes; all motion is transform and opacity.
+import { h, text, num, play, onTap, ICON } from './dom.js';
+import { billFor, billCard } from './bill.js';
+
+const SPEEDS = [18, 24, 30, 36, 42], SPEED_WORDS = ['Quick', 'Rapid', 'Ludicrous', 'Illegal', 'Airworthy'];
+const airWord = (m) => (m >= 14 ? 'Low Orbit' : m >= 9 ? 'Huge Air' : m >= 5.5 ? 'Big Air' : 'Nice Air');
+
+export class Hud {
+  constructor(ui) {
+    this.ui = ui; const g = ui.g, tool = (icon, label, fn, hold) => { const b = h('button', { class: 'tool', type: 'button', 'aria-label': label, svg: ICON[icon] }); onTap(b, fn, hold); return b; };
+    this.root = h('div', { class: 'hud' },
+      h('div', { class: 'corner' }, h('div', { class: 'score' }, this.score = h('b', { class: 'ol' }, '0')), this.fast = h('div', { class: 'speed' }, this.speed = h('b', { class: 'ol' }, '0'), h('i', { class: 'ol' }, 'm/s'))),
+      this.tools = h('div', { class: 'tools' }, tool('pause', 'Pause and menu', () => g.pause()), this.flag = tool('flag', 'Set a marker here', () => (g.marker ? ui.retry() : g.setMarker()), () => g.setMarker()), this.rampB = tool('ramp', 'Pocket ramps', () => this.drawer()), this.repB = tool('replay', 'Instant replay', () => ui.replayNow())),
+      this.top = h('div', { class: 'top' }, this.stage = h('div', { class: 'stage', role: 'status' }), this.toastBox = h('div', { class: 'toasts', role: 'status' })),
+      this.combo = h('div', { class: 'combo' }, this.live = h('div', { class: 'live' }, this.liveName = h('b', { class: 'ol' }), this.liveNum = h('i', { class: 'ol' }), this.liveUnit = h('u', { class: 'ol' }, 'm')), this.chain = h('div', { class: 'chain' }, this.names = h('div', { class: 'names ol' }), this.sum = h('div', { class: 'sum' }, this.pts = h('b', { class: 'ol' }), this.mul = h('i')), h('div', { class: 'bar' }, this.bar = h('i')))),
+      this.slam = h('div', { class: 'slam' }), this.bill = h('div', { class: 'billbox' }), this.tray = h('div', { class: 'tray', hidden: true }));
+    this.queue = []; this.shown = 0; this.lastSpeed = -1; this.speedT = 0; this.scoreV = 0; this.dist = 0; this.tier = 0; this.tierT = 0; this.nameT = 0; this.items = [];
+  }
+  ready() { const g = this.ui.g; this.rampB.hidden = !g.drop || !g.drops?.length; this.repB.hidden = !g.startReplay; this.scoreV = g.combo.total; text(this.score, num(this.scoreV)); this.score.hidden = !this.scoreV; }
+
+  // ------------------------------------------------------------------ banners: one at a time, big moments first
+  banner(kind, title, sub = '', ms = 1700, rank = 1, unit = '') {
+    if (kind === 'area') this.queue = this.queue.filter((b) => b.kind !== 'area'); this.queue.push({ kind, title, sub, ms, rank, unit }); this.queue.sort((a, b) => b.rank - a.rank); if (this.queue.length > 4) this.queue.length = 4; if (this.card?.classList.contains('area') && rank > 1) this.shown = Math.min(this.shown, 0.01);      // a place name can wait, a huge air cannot
+  }
+  _nextBanner(dt) {
+    if (this.shown > 0) { this.shown -= dt; if (this.shown <= 0 && this.card) { const c = this.card; this.card = null; const a = play(c, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-14px) scale(.96)', opacity: 0 }], 220); if (a) a.onfinish = () => c.remove(); else c.remove(); } return; }
+    const b = this.queue.shift(); if (!b) return; this.shown = b.ms / 1000; this.stage.textContent = '';
+    this.stage.append(this.card = h('div', { class: `card ${b.kind}` }, h('b', {}, b.title, b.unit && h('small', {}, ` ${b.unit}`)), b.sub && h('span', {}, b.sub)));
+    play(this.card, b.kind === 'area' ? [{ transform: 'translateX(-46px) skewX(8deg)', opacity: 0 }, { transform: 'none', opacity: 1 }] : [{ transform: 'scale(1.9) rotate(-5deg)', opacity: 0 }, { transform: 'scale(.94) rotate(.6deg)', opacity: 1, offset: 0.55 }, { transform: 'none', opacity: 1 }], b.kind === 'area' ? 380 : 340);
+  }
+  toast(msg, icon = 'flag', cls = '') {
+    while (this.toastBox.children.length > 1) this.toastBox.firstChild.remove(); const n = h('div', { class: `toast ${cls}` }, h('span', { class: 'ic', svg: ICON[icon] }), h('span', {}, msg)); this.toastBox.append(n);
+    const a = play(n, [{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.08 }, { transform: 'none', opacity: 1, offset: 0.92 }, { transform: 'translateY(-8px)', opacity: 0 }], cls ? 4200 : 2300, { easing: 'ease-out' }); if (a) a.onfinish = () => n.remove(); else setTimeout(() => n.remove(), 2300);
+  }
+
+  // ------------------------------------------------------------------ pocket ramps
+  drawer(open = this.tray.hidden) {
+    const g = this.ui.g; this.tray.hidden = !open || this.rampB.hidden; this.rampB.classList.toggle('sel', !this.tray.hidden); if (this.tray.hidden) return; this.tray.textContent = '';
+    this.tray.append(h('p', {}, 'Drop one in front of you'), h('div', { class: 'ramps' }, g.drops.map((d) => { const b = h('button', { type: 'button', class: 'ramp' }, h('span', { svg: rampShape(d.id) }), d.name); onTap(b, () => { this.drawer(false); if (g.drop(d.id) === false) { this.ui.sound('error'); this.toast('No room for that here', 'ramp'); } else this.toast(`${d.name} ahead`, 'ramp'); }); return b; })));
+    if (g.dropCount > 0 && g.clearDrops) { const b = h('button', { type: 'button', class: 'ramp clear' }, `Pack up all ${g.dropCount}`); onTap(b, () => { g.clearDrops(); this.drawer(false); }); this.tray.append(b); }
+    play(this.tray, [{ transform: 'translateY(-10px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], 160);
+  }
+
+  // ------------------------------------------------------------------ events
+  /** Name of what is happening right now, over the combo line. */
+  say(name, hold = 0.9) { this.liveText = name; this.nameT = hold; text(this.liveName, name); text(this.liveNum, ''); text(this.liveUnit, ''); this.lastNum = ''; play(this.live, [{ transform: 'translateY(16px) scale(.6)', opacity: 0 }, { transform: 'translateY(-3px) scale(1.12)', opacity: 1, offset: 0.55 }, { transform: 'none', opacity: 1 }], 240); this.liveOn = true; }
+  event(e) {
+    const g = this.ui.g;
+    switch (e.type) {
+      case 'trick': this.say((g.sk?.nollie ? 'Nollie ' : '') + (e.late ? 'Late ' : '') + e.name); break;
+      case 'grab': this.say(e.name, 9); break; case 'grindOn': this.say(`${e.side} ${e.name}`, 9); this.dist = 0; break;
+      case 'manualOn': this.dist = 0; this.manual = e.name; break; case 'manualOff': case 'grindOff': case 'grabOff': this.nameT = Math.min(this.nameT, 0.5); this.manual = null; break;
+      case 'land': this.nameT = Math.min(this.nameT, 0.35); if (e.height >= 3.2) this.banner('air', `${airWord(e.height)} ${e.height.toFixed(1)}`, e.height > (g.records.bestAir || 0) + 0.05 && g.records.bestAir > 0 ? 'New best' : '', 1500, 3, 'm'); break;
+      case 'gap': this.banner('gap', e.name, `Gap +${num(e.pts)}`, 1900, 4); break;
+      case 'dare': this.toast(`Dare done: ${e.text}`, 'check', 'dare'); break;
+      case 'area': if (this.skipArea !== e.name) this.banner('area', e.name, e.sub, 2400, 0); this.skipArea = ''; break;
+      case 'lift': this.toast(e.label || 'Going up', 'ramp'); this.nameT = 0; break; case 'lost': this.toast('That is the edge of the map. Nice try.', 'map'); break;
+      case 'marker': this.toast('Marker set. Tap the flag to come back, hold it to move it.'); break;
+      case 'bail': case 'splash': this._bill(e); break;
+      case 'placed': this.queue = []; this.shown = Math.min(this.shown, 0.01); // falls through
+      case 'respawn': this.nameT = 0; this._clearBill(e.type === 'placed' ? 0 : 1500); this.manual = null; this.dist = 0; break;
+    }
+    if (e.type === 'marker') { this.flag.setAttribute('aria-label', 'Go back to the marker (hold to move it here)'); this.flag.classList.add('set'); }
+  }
+  _bill(e) {
+    this.nameT = 0; const g = this.ui.g, bill = billFor(e), s = g.combo.stats; s.bill += bill.total; g.records.bill = (g.records.bill || 0) + bill.total; this.billAt = 0.55; this.pending = bill; clearTimeout(this.billT);
+  }
+  _clearBill(ms) { this.pending = null; clearTimeout(this.billT); const n = this.bill.firstChild; if (!n) return; this.billT = setTimeout(() => { const a = play(n, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(40px) rotate(9deg)', opacity: 0 }], 260); if (a) a.onfinish = () => n.remove(); else n.remove(); }, ms); }
+
+  onCombo(e) {
+    const C = this.ui.g.combo;
+    if (e.type === 'add') {
+      if (!this.items.length) { this.names.textContent = ''; this.chain.classList.add('on'); } this.items.push(e.name); const n = this.names; if (n.children.length > 3) { n.firstChild.remove(); n.firstChild.dataset.more = `+${this.items.length - 4} more`; }
+      const it = h('span', { class: e.kind }, e.name); n.append(it); play(it, [{ transform: 'translateY(12px) scale(1.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220);
+      while (n.children.length > 1 && n.offsetHeight > 48) { n.firstChild.remove(); n.firstChild.dataset.more = `+${this.items.length - n.children.length} more`; }
+      text(this.pts, num(C.sum)); text(this.mul, C.mult > 1 ? `x${C.mult}` : ''); play(this.sum, [{ transform: 'scale(1.22)' }, { transform: 'none' }], 200); if (this.liveOn && this.nameT < 1) this.nameT = Math.min(this.nameT, 0.1);
+    } else {
+      const won = e.type === 'bank'; if (this.liveOn) { this.liveOn = false; play(this.live, [{ opacity: 0 }, { opacity: 0 }], 1); } if (!this.items.length && !e.value) return; this.items = []; this.chain.classList.remove('on'); if (!e.value) return; clearTimeout(this.slamT); this.slam.textContent = '';
+      if (won) { this.slam.append(h('b', { class: 'ol' }, `+${num(e.value)}`), e.isBest && e.count > 1 ? h('span', {}, 'Best combo yet') : ''); play(this.slam, [{ transform: 'scale(2.4) rotate(-6deg)', opacity: 0 }, { transform: 'scale(.9) rotate(1deg)', opacity: 1, offset: 0.14 }, { transform: 'scale(1) rotate(-1.5deg)', opacity: 1, offset: 0.22 }, { transform: 'scale(1) rotate(-1.5deg)', opacity: 1, offset: 0.8 }, { transform: 'translateY(-26px) scale(.8)', opacity: 0 }], e.isBest ? 1700 : 1150, { easing: 'ease-out' }); this.slam.className = `slam won${e.value >= 4000 ? ' big' : ''}`; }
+      else { this.slam.className = 'slam lost'; this.slam.append(h('b', { class: 'ol' }, num(e.value)), h('span', {}, 'gone')); play(this.slam, [{ transform: 'none', opacity: 1 }, { transform: 'skewX(24deg) scale(1.02,.62) rotate(3deg)', opacity: 1, offset: 0.16 }, { transform: 'skewX(-30deg) scale(.9,.4) rotate(-5deg)', opacity: 1, offset: 0.36 }, { transform: 'translateY(8px) skewX(18deg) scale(.7,.3) rotate(8deg)', opacity: 0.9, offset: 0.6 }, { transform: 'translateY(76px) skewX(30deg) scale(.4,.16) rotate(26deg)', opacity: 0 }], 950, { easing: 'ease-in' }); }
+    }
+  }
+
+  // ------------------------------------------------------------------ every frame
+  frame(dt, v) {
+    const g = this.ui.g; this._nextBanner(dt);
+    if (this.pending && (this.billAt -= dt) <= 0) { this.bill.textContent = ''; const n = billCard(this.pending); this.pending = null; this.bill.append(n); play(n, [{ transform: 'translateY(-60px) rotate(-9deg)', opacity: 0 }, { transform: 'translateY(6px) rotate(-1deg)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 380); }
+
+    // speed: a number that swells, changed at most ten times a second
+    this.speedT -= dt; if (this.speedT <= 0) { this.speedT = 0.1; const s = v.mode === 'bail' ? 0 : v.speed, r = Math.round(s); if (r !== this.lastSpeed) { this.lastSpeed = r; text(this.speed, String(r)); this.fast.style.transform = `scale(${(1 + Math.min(1, Math.max(0, r - 6) / 26) * 0.95).toFixed(3)})`; const c = r >= 24 ? 'hot' : r >= 15 ? 'warm' : ''; if (c !== this.fastC) { this.fastC = c; this.fast.className = `speed ${c}`; } }
+      if (this.scoreV !== g.combo.total) { const d = g.combo.total - this.scoreV; this.scoreV = Math.abs(d) < 12 ? g.combo.total : this.scoreV + d * 0.4; text(this.score, num(this.scoreV)); this.score.hidden = !this.scoreV; }
+      const t = v.mode === 'bail' ? 0 : SPEEDS.findLastIndex ? SPEEDS.findLastIndex((x) => s >= x) + 1 : SPEEDS.filter((x) => s >= x).length; if (t > this.tier) { this.banner('fast', String(SPEEDS[t - 1]), `${SPEED_WORDS[t - 1]}. ${Math.round(SPEEDS[t - 1] * 3.6)} km/h on a plank.`, 1500, 2, 'm/s'); this.tier = t; this.tierT = 12; } else if (s < 12) { this.tierT -= 0.1; if (this.tierT <= 0) this.tier = 0; }
+      this._number(v); }
+
+    // name of the moment, then distance or height beside it
+    if (v.mode === 'grind' || v.manual) { this.dist += v.speed * dt; if (this.manual && this.dist > 1.6) { this.say(this.manual, 9); this.manual = null; } if (this.liveOn && (v.mode === 'grind' || this.nameT > 1)) this.nameT = Math.max(this.nameT, 0.4); }
+    else if (v.mode === 'air' && this.liveOn && this.nameT > 0 && v.airT > 0.3 && v.height > 1.3) this.nameT = Math.max(this.nameT, 0.3);
+    if (!this.liveOn && v.mode === 'air' && v.airT > 0.45 && v.height > 1.8) { this.say('Air', 0.4); }
+    if (this.liveOn && (this.nameT -= dt) <= 0) { this.liveOn = false; play(this.live, [{ opacity: 1 }, { opacity: 0 }], 160); }
+
+    if (this.items.length) { const k = Math.max(0, Math.min(1, g.combo.timer / 1.7)); if (Math.abs(k - (this.barK || 0)) > 0.004) { this.barK = k; this.bar.style.transform = `scaleX(${k.toFixed(3)})`; } }
+  }
+  _number(v) { if (!this.liveOn) return; const n = v.mode === 'grind' || (v.manual && this.dist > 1.6) ? this.dist.toFixed(0) : v.mode === 'air' && v.height > 1 ? v.height.toFixed(1) : this.lastNum || ''; this.lastNum = n; text(this.liveNum, n); text(this.liveUnit, n ? 'm' : ''); }
+}
+
+/** Side views of the pocket ramps. */
+function rampShape(id) {
+  const P = { kicker: 'M6 30H44V14Q24 28 6 30z', big: 'M4 32H46V6Q22 28 4 32z', rail: 'M4 16h42M12 16v14M38 16v14', kink: 'M4 26Q25 -2 46 26M14 16v14M36 16v14', box: 'M6 18H44V30H6z', pad: 'M3 24H47V30H3z', quarter: 'M6 31H46V8H36Q34 28 6 31z', spine: 'M4 31Q22 29 24 8h2Q28 29 46 31z' }, line = id === 'rail' || id === 'kink';
+  return `<svg viewBox="0 0 50 36" aria-hidden="true"><path d="${P[id] || P.kicker}" fill="${line ? 'none' : 'currentColor'}" stroke="currentColor" stroke-width="${line ? 4 : 2}" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}

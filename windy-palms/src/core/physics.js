@@ -111,7 +111,7 @@ export class Skater {
     if (sp0 < 1.2 && n[1] < 0.985 && Math.abs(inp.steer) < 0.2) {        // stalled on a slope: let the board swing to the fall line
       set(_a, 0, -1, 0); reject(_a, _a, n); if (len(_a) > 0.1) { norm(_a); let a = signedAngle(f, _a, n); if (Math.abs(a) > Math.PI / 2) a -= Math.sign(a) * Math.PI; w += clamp(a * 3, -1.6, 1.6) * (1 - sp0 / 1.2); }
     }
-    if (this.assist && sp0 > 2.5) w += this._guide(sp0, vf);
+    if (this.assist && sp0 > 2.5) w += this._guide(sp0, vf, w);
     rotAxis(f, f, n, w * dt); reject(f, f, n); norm(f); cross(l, n, f);
 
     // forces along and across the board
@@ -120,12 +120,12 @@ export class Skater {
     vf += gf * dt;
     const slip = Math.abs(gl) - grip; if (slip > 0) vl += Math.sign(gl) * slip * dt;
     const bite = Math.min(Math.abs(vl), Math.max(1.5, grip - Math.abs(gl)) * dt * 1.4);
-    if (bite > 0) { const a = Math.abs(vl) - bite, gain = vl * vl - a * a; vl = Math.sign(vl) * a; vf = (vf >= 0 && this.dir > 0 || vf > 0.3 ? 1 : -1) * Math.sqrt(vf * vf + gain * 0.55); }
+    if (bite > 0) { const a = Math.abs(vl) - bite, gain = vl * vl - a * a; vl = Math.sign(vl) * a; vf = (Math.abs(vf) > 0.02 ? Math.sign(vf) : Math.sign(gf) || this.dir) * Math.sqrt(vf * vf + gain * 0.55); }
     if (Math.abs(vl) > 0.4) { const a = Math.atan2(vl, Math.abs(vf)) * Math.sign(vf || 1); rotAxis(f, f, n, clamp(a, -1, 1) * 5 * dt); }
 
     // rolling and air drag
     const tuck = this.crouch > 0.3 ? 0.0024 : 0.0036;
-    let drag = info.drag + tuck * sp0 * sp0 + (this.manual ? 0.12 : 0);
+    let drag = (info.drag > 2 ? info.drag * (0.3 + 0.7 * Math.min(1, sp0 / 3.5)) : info.drag) + tuck * sp0 * sp0 + (this.manual ? 0.12 : 0);
     if (this.surf === SURF.STAIRS && sp0 > 2.5) drag += 2;
     const s = Math.abs(vf); vf = Math.sign(vf) * Math.max(0, s - drag * dt);
 
@@ -186,13 +186,13 @@ export class Skater {
     }
   }
 
-  /** Extra yaw rate that eases the board back to a guide line (loops, snake runs) when the player is not steering hard. */
-  _guide(sp, vf) {
+  /** Extra yaw rate that eases the board back to a guide line (loops, snake runs) unless the player, turning at rate w, is steering the other way. */
+  _guide(sp, vf, w) {
     const { p, f, n } = this, g = this.w.guideNear(p[0], p[1], p[2], _gd); if (!g) return 0;
     const sg = Math.sign(vf || 1), al = (f[0] * g.ex + f[1] * g.ey + f[2] * g.ez) * sg; if (Math.abs(al) < 0.35) return 0;
     const dir = al > 0 ? 1 : -1, k = 2.2 / Math.max(3, sp);
     set(_a, g.ex * dir + g.dx * k, g.ey * dir + g.dy * k, g.ez * dir + g.dz * k); reject(_a, _a, n); if (len(_a) < 1e-3) return 0; norm(_a); scale(_b, f, sg);
-    return clamp(signedAngle(_b, _a, n) * 5, -1.8, 1.8) * g.k * (1 - Math.min(1, Math.abs(this.steer) * 1.1));
+    const h = clamp(signedAngle(_b, _a, n) * 5, -1.8, 1.8) * g.k; return h * w >= 0 ? h : h * (1 - Math.min(1, Math.abs(this.steer) * 1.1));
   }
 
   /** Keep the wheels on the surface, or decide that we have left it. */
@@ -205,6 +205,7 @@ export class Skater {
     if (!ok) return this._launch(false);
     const gap = hit.t - H; set(_a, hit.nx, hit.ny, hit.nz);
     if (gap > 0.03) return this._launch(false);
+    if (hit.surf === SURF.NORIDE && hit.ny < 0.5) { addS(v, v, _a, Math.max(0, -dot(v, _a)) + 0.4); return this._launch(false); }     // a fence, not a wall to carve
     const c = clamp(dot(_a, n), -1, 1), ds = Math.max(1e-4, sp * dt);
     if (c < 0.52) return;                             // a wall under the board: the obstacle probe deals with it
     const ang = Math.acos(c), rise = -(dot(_a, hx) - dot(n, hx));   // > 0 when the surface curls up towards us
@@ -255,6 +256,7 @@ export class Skater {
   // ------------------------------------------------------------------------------------------------ leaving the ground
   _launch(popped, info) {
     const { p, v, n } = this;
+    if (this.mode === 'ground' && this.w.raycast(p[0] + n[0] * 0.3, p[1] + n[1] * 0.3, p[2] + n[2] * 0.3, -n[0], -n[1], -n[2], 0.3, _hit2)) set(p, _hit2.x + _hit2.nx * 0.004, _hit2.y + _hit2.ny * 0.004, _hit2.z + _hit2.nz * 0.004);
     if (this.manual) this._endManual();
     if (this.slide) { this.emit('slideOff', { dist: this.slideD }); this.slide = 0; }
     if (this.wallride) { this.emit('wallrideOff', { dist: this.wallride }); this.wallride = 0; }
@@ -292,8 +294,9 @@ export class Skater {
       // Up and out of a transition: hang over the coping and come back down the same face.
       const along = v[0] * e.ex + v[2] * e.ez, k = 0.3; let T = 0, q = null, ly = lip.y;
       for (let i = 0; i < 4; i++) { T = (v[1] + Math.sqrt(Math.max(0, v[1] * v[1] + 2 * G * (p[1] - ly + 0.2)))) / G; q = this._walkEdge(e, lip.t, along * T, _q); ly = q.y; }     // the lip may rise or fall along the way
-      const tx = q.x + q.mx * k - p[0], tz = q.z + q.mz * k - p[2];
-      v[0] = tx / T; v[2] = tz / T; this.vertAir = { m: [q.mx, 0, q.mz], side: Math.abs(along) > 0.6 ? Math.sign(along * (q.e.ez * q.mx - q.e.ex * q.mz)) : 0 };   // which way a natural turn goes this.ownAir = true;
+      const side = Math.abs(along) > 0.6 ? Math.sign(along * (q.e.ez * q.mx - q.e.ex * q.mz)) : 0, a = q.d / T, m1 = [q.mx, 0, q.mz];      // side: which way a natural turn goes
+      this._walkEdge(e, lip.t, 0, q); const k0 = (p[0] - q.x) * q.mx + (p[2] - q.z) * q.mz;
+      this.vertAir = { m: m1, side, e, t: lip.t, along: a, T, k0, k }; this._followLip(1 / 120); this.ownAir = true;
     } else if (n[1] > 0.8 && v[1] < 0.6 && out < -0.05 && len(v) < 7.5 && !this.popped) {
       // Rolling off a deck over the coping: tip in and take the transition.
       const x = p[0] + m[0] * 0.5, z = p[2] + m[2] * 0.5, y = lip.y - 0.14;
@@ -308,16 +311,23 @@ export class Skater {
       }
     }
   }
-  /** Point `d` metres along an edge polyline from segment e at t. */
+  /** Steer a vert air so that it stays over the lip, however the coping bends, and comes down just inside it. */
+  _followLip(dt) {
+    const { p, v } = this, a = this.vertAir, at = this.airT + dt, u = Math.min(1, at / a.T), q = this._walkEdge(a.e, a.t, a.along * Math.min(at, a.T), _q), k = lerp(a.k0, a.k, u);
+    if (at >= a.T) return;                             // nearly down: keep the last heading
+    const x = (q.x + q.mx * k - p[0]) / dt, z = (q.z + q.mz * k - p[2]) / dt, l = Math.hypot(x, z), cap = Math.abs(a.along) * 1.3 + 3, c = l > cap ? cap / l : 1; v[0] = x * c; v[2] = z * c;
+  }
+  /** Point `d` metres along an edge polyline from segment e at t. o.d is how far it could really go. */
   _walkEdge(e, t, d, o) {
-    const E = this.w.edges; let s = t + d, guard = 0;
-    while (guard++ < 400) { if (s < 0) { if (e.prev < 0) { s = 0; break; } e = E[e.prev]; s += e.len; } else if (s > e.len) { if (e.next < 0) { s = e.len; break; } s -= e.len; e = E[e.next]; } else break; }
+    const E = this.w.edges; let s = t + d, guard = 0; o.d = d;
+    while (guard++ < 400) { if (s < 0) { if (e.prev < 0) { o.d = d - s; s = 0; break; } e = E[e.prev]; s += e.len; } else if (s > e.len) { if (e.next < 0) { o.d = d - (s - e.len); s = e.len; break; } s -= e.len; e = E[e.next]; } else break; }
     const u = s / e.len; o.x = e.ax + e.ex * s; o.y = e.ay + e.ey * s; o.z = e.az + e.ez * s; o.mx = lerp(e.mx, e.nx, u); o.mz = lerp(e.mz, e.nz, u); const l = Math.hypot(o.mx, o.mz) || 1; o.mx /= l; o.mz /= l; o.e = e; o.t = s; return o;
   }
 
   // ------------------------------------------------------------------------------------------------ air
   _air(dt, inp) {
     const { p, v, up, f, w } = this, hit = _hit;
+    if (this.vertAir && this.vertAir.e) this._followLip(dt);
     this.airT += dt; v[1] -= G * dt; const sp = len(v); addS(v, v, v, -0.0011 * sp * dt);
     if (p[1] > this.peak) this.peak = p[1];
     this.predT -= dt; if (this.predT <= 0 || !this.pred) this._predict(); else this.pred.t -= dt;
@@ -377,6 +387,7 @@ export class Skater {
   /** The wheels met something. */
   _touch(hit, inp) {
     const { p, v, up, f, n } = this, m = set(_c, hit.nx, hit.ny, hit.nz), vi = -dot(v, m), s = len(v);
+    if (hit.surf === SURF.NORIDE && m[1] < 0.5) { if (vi > 8) return this._bail('wall', vi); addS(v, v, m, vi * 1.2 + 0.2); addS(p, p, m, 0.02); this.pred = null; this.vertAir = null; if (vi > 1.5) this.emit('wall', { speed: vi }); return; }
     if (m[1] < 0.35 && !(this.vertAir && dot(m, up) > 0.3)) {                         // a wall, not a landing
       const tang = Math.sqrt(Math.max(0, s * s - vi * vi));
       if (vi > 3 && (vi > tang * 0.95 || m[1] < -0.2)) { if (vi > 8) return this._bail('wall', vi); addS(v, v, m, vi * 1.2); addS(p, p, m, 0.02); this.pred = null; this.emit('wall', { speed: vi }); return; }

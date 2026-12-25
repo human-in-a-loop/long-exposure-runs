@@ -3,13 +3,23 @@
 <head>
 <meta charset="utf-8">
 <title>Windy Palms</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<style>html,body{margin:0;height:100%;background:#26222e;color:#f6f1e6;font-family:system-ui;overflow:hidden}#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#ui{position:fixed;inset:0;pointer-events:none;padding:12px}</style>
+<meta name="claude:search" content="Windy Palms is a free-roam skateboarding game you play in the browser, made for phones and two thumbs. Push, flick and grind through an invented lakeside city with palm trees, an elevated railway, a giant pizza bowl and a very long concrete ditch. Works with touch, keyboard or gamepad, with replays, dares, pocket ramps and four times of day.">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#26222e">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>html,body{margin:0;height:100%;background:#26222e;color:#f6f1e6;overflow:hidden}</style>
+<link rel="preload" href="assets/fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="view"></canvas>
+<canvas id="view" aria-label="Skateboarding in Windy Palms"></canvas>
 <div id="ui"></div>
-<div id="fail" hidden><h1>Windy Palms</h1><p></p></div>
+<div id="fail" role="alert" hidden><div><h1>Windy Palms</h1><p>Something went wrong while loading. Reload the page to try again.</p></div></div>
+<noscript><div id="fail"><div><h1>Windy Palms</h1><p>This game needs JavaScript to roll.</p></div></div></noscript>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

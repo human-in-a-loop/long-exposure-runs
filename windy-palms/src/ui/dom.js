@@ -1,0 +1,61 @@
+// Small helpers for building the interface. Text always goes in as text; only the fixed drawings below are markup.
+export function h(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) { if (v == null || v === false) continue; if (k === 'class') n.className = v; else if (k === 'svg') n.innerHTML = v; else if (k === 'on') for (const e in v) n.addEventListener(e, v[e]); else if (k === 'style') n.style.cssText = v; else n.setAttribute(k, v === true ? '' : v); }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c);
+  return n;
+}
+/** Write text only when it changed. */
+export const text = (n, s) => { if (n._t !== s) { n._t = s; n.textContent = s; } };
+export const num = (n) => Math.round(n).toLocaleString('en-US');
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Run a short animation on transform and opacity; with reduced motion only the fades are kept. */
+export function play(n, frames, ms, opts = {}) {
+  if (!n.animate) return null; if (calm()) frames = frames.map(({ opacity = 1 }) => ({ opacity }));
+  return n.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'both', ...opts });
+}
+/**
+ * A tap that also works while another finger is holding the stick (phones send no click then). hold: called after a long press.
+ */
+export function onTap(n, fn, hold) {
+  let id = null, timer = 0, done = 0;
+  n.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; n.classList.add('down'); if (hold) timer = setTimeout(() => { timer = 0; id = -1; n.classList.remove('down'); done = performance.now(); hold(); }, 480); });
+  const stop = () => { clearTimeout(timer); n.classList.remove('down'); id = null; };
+  n.addEventListener('pointerup', (e) => { const mine = id === e.pointerId; if (id === -1) done = performance.now(); stop(); if (mine) { done = performance.now(); fn(e); } });
+  n.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); }); n.addEventListener('pointercancel', stop); n.addEventListener('pointerleave', stop); n.addEventListener('click', (e) => { if (performance.now() - done > 600) fn(e); });
+}
+
+const svg = (body, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" ${extra}>${body}</svg>`;
+export const ICON = {
+  pause: svg('<path d="M8 5v14M16 5v14" stroke-width="4"/>'),
+  play: svg('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),
+  flag: svg('<path d="M6 21V4M6 4.5c4-2.4 7 2 12.5 0v8.500c-5.500 2-8.500-2.400-12.500 0" />'),
+  back: svg('<path d="M9 6L4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 0 10h-3"/>'),
+  ramp: svg('<path d="M3 19h18V7C18 14 12 18 3 19z" fill="currentColor" stroke-width="2"/>'),
+  replay: svg('<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M3.500 3.500v5h5"/><path d="M10.500 9.200v5.600l4.600-2.800z" fill="currentColor" stroke-width="1.500"/>'),
+  map: svg('<path d="M12 21c4.500-5 6.500-8.200 6.500-11a6.500 6.500 0 1 0-13 0c0 2.800 2 6 6.500 11z"/><circle cx="12" cy="10" r="1.800" fill="currentColor"/>'),
+  dare: svg('<path d="M12 3.500l2.500 5.600 6 .7-4.500 4.100 1.300 6-5.300-3.100-5.300 3.100 1.300-6-4.500-4.100 6-.7z"/>'),
+  trick: svg('<path d="M12 20V6M6.500 10.500L12 4.500l5.500 6"/><path d="M4 20h16"/>'),
+  skater: svg('<circle cx="13" cy="5" r="2.200" fill="currentColor"/><path d="M12.500 9.500l-3 3.500 3.500 2.500-1.500 3.500M12.500 9.500l3.500 2.500 3-1M4 19.500h15"/><path d="M7 22h.01M16 22h.01" stroke-width="3"/>'),
+  gear: svg('<path d="M4 7h9M18.500 7H20M4 17h2M11.500 17H20"/><circle cx="15.700" cy="7" r="2.700"/><circle cx="8.700" cy="17" r="2.700"/>'),
+  close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  check: svg('<path d="M5 12.500l4.500 4.500L19 7"/>', 'class="tick"'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'), minus: svg('<path d="M5 12h14"/>'),
+  cam: svg('<rect x="3.500" y="7" width="12" height="10.500" rx="2"/><path d="M15.500 11l5-2.500v7.500l-5-2.500"/>'),
+  slow: svg('<path d="M3 17.500h15M5 17.500a5.500 5.500 0 0 1 11 0M16.500 16c1.500-2.500.500-6 2.500-6.500 2-.300 2.500 3-.5 5"/>'),
+  next: svg('<path d="M5 6v12l8.500-6zM18 6v12" fill="currentColor"/>'),
+  full: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+};
+
+/** The logo: a windblown palm in front of a skate-wheel sun, and two leaning lines of type. */
+export const LOGO = (() => {
+  const leaf = (a, l, w = 1) => { const c = Math.cos(a), s = Math.sin(a), p = (x, y) => `${(196 + x * c - y * s).toFixed(1)} ${(64 + x * s + y * c).toFixed(1)}`; return `M196 64C${p(l * 0.25, -20 * w)} ${p(l * 0.7, -20 * w)} ${p(l, 7)}C${p(l * 0.66, -3 * w)} ${p(l * 0.3, 0)} 196 64z`; };
+  const balls = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4 + 0.3; return `<circle cx="${(260 + Math.cos(a) * 24).toFixed(1)}" cy="${(100 + Math.sin(a) * 24).toFixed(1)}" r="5.500"/>`; }).join('');
+  const line = (t, y, fill, back, len) => ['stroke="#26222e" stroke-width="22" stroke-linejoin="round" transform="translate(5 7)"', `fill="${back}" stroke="${back}" stroke-width="5" transform="translate(5 6)"`, `fill="${fill}" stroke="#26222e" stroke-width="3"`].map((s) => `<text x="260" y="${y}" text-anchor="middle" textLength="${len}" lengthAdjust="spacingAndGlyphs" ${s}>${t}</text>`).join('');
+  return `<svg viewBox="0 0 520 330" role="img" aria-label="Windy Palms"><defs><clipPath id="wpsun"><circle cx="260" cy="100" r="92"/></clipPath></defs>
+<g clip-path="url(#wpsun)"><rect x="160" y="0" width="200" height="200" fill="#f2ac2e"/><rect x="160" y="96" width="200" height="110" fill="#ee8468"/><rect x="160" y="126" width="200" height="80" fill="#ff4f8b"/><path d="M160 92h200v7H160zM160 122h200v8H160z" fill="#26222e"/></g>
+<circle cx="260" cy="100" r="92" fill="none" stroke="#26222e" stroke-width="7"/><circle cx="260" cy="100" r="37" fill="#f6f1e6" stroke="#26222e" stroke-width="6"/><g fill="#26222e">${balls}</g><circle cx="260" cy="100" r="11" fill="#25c0b7" stroke="#26222e" stroke-width="5"/>
+<g stroke="#26222e" stroke-width="6" stroke-linejoin="round" paint-order="stroke"><path d="M150 214C152 160 166 104 190 60l13 6C184 112 176 162 178 214z" fill="#92765a"/><g fill="#25c0b7"><path d="${leaf(-0.75, 84)}"/><path d="${leaf(-0.28, 112)}"/><path d="${leaf(0.18, 118)}"/><path d="${leaf(0.68, 92)}"/><path d="${leaf(-2.6, 40, 0.7)}"/><path d="${leaf(-1.45, 54, 0.8)}"/></g></g>
+<g font-family="Bungee, 'Arial Black', sans-serif" font-size="104" transform="translate(28 0) skewX(-7)">${line('WINDY', 222, '#f6f1e6', '#25c0b7', 392)}${line('PALMS', 314, '#f2ac2e', '#ff4f8b', 420)}</g>
+<g stroke="#f6f1e6" stroke-width="7" stroke-linecap="round" fill="none"><path d="M14 156h44M2 176h34" /><path d="M478 232h36M490 252h26"/></g></svg>`;
+})();
