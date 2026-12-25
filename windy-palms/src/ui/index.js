@@ -70,8 +70,9 @@ export class UI {
   _aim(x, y) { const c = this.g.r?.camera, k = `${x},${y},${this.w},${this.h}`; if (!c || this.aimed === k) return; this.aimed = k; if (x || y) c.setViewOffset(this.w, this.h, -x * this.w, -y * this.h, this.w, this.h); else c.clearViewOffset(); }
   _titleView() { const c = this.g.r.camera, wide = this.w > this.h; if (!wide) { c.fov = 66; c.updateProjectionMatrix(); } this._aim(wide ? 0.2 : 0, wide ? 0.02 : 0.1); }
   showroom(on) { if (!!on === !!this.room) return; this.room = on; this.g.freeCam = on; if (on) this.turn = 0.5; else this._aim(0, 0); }
+  /** A slow walk round the skater. Held upright, they fill whatever the panel leaves free. */
   _showroom(dt, v) {
-    this.turn += dt * 0.55; const c = this.g.r.camera, p = v.p, wide = this.w > this.h, a = Math.atan2(v.f[0], v.f[2]) + this.turn, dx = Math.sin(a), dz = Math.cos(a), hit = {}; let d = wide ? 3.3 : 7; const y = p[1] + 1.0; if (this.g.world.raycast(p[0], y, p[2], dx, 0.06, dz, d + 0.3, hit)) d = Math.max(1.5, hit.t - 0.3);
-    c.position.set(p[0] + dx * d, y + 0.25, p[2] + dz * d); c.up.set(0, 1, 0); c.lookAt(p[0], y - 0.05, p[2]); if (c.fov !== 45) { c.fov = 45; c.updateProjectionMatrix(); } this._aim(wide ? -0.13 : 0, wide ? 0 : -0.305);
+    this.turn += dt * 0.55; const c = this.g.r.camera, p = v.p, wide = this.w > this.h, a = Math.atan2(v.f[0], v.f[2]) + this.turn, dx = Math.sin(a), dz = Math.cos(a), hit = {}, free = wide ? 1 : Math.min(0.8, Math.max(0.2, this.menu.panel.offsetTop / this.h)); let d = wide ? 3.3 : 2.75 / free; const y = p[1] + 1.0; if (this.g.world.raycast(p[0], y, p[2], dx, 0.06, dz, d + 0.3, hit)) d = Math.max(1.5, hit.t - 0.3);
+    c.position.set(p[0] + dx * d, y + 0.25, p[2] + dz * d); c.up.set(0, 1, 0); c.lookAt(p[0], y - 0.05, p[2]); if (c.fov !== 45) { c.fov = 45; c.updateProjectionMatrix(); } this._aim(wide ? -0.13 : 0, wide ? 0 : +(free / 2 - 0.5).toFixed(3));
   }
 }

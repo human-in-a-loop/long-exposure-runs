@@ -180,4 +180,10 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 28p
 .rec { position: absolute; left: calc(var(--l) + 4px); top: calc(var(--t) + 8px); display: flex; align-items: center; gap: 9px; font: 400 20px/1 var(--display); text-shadow: 0 2px 0 var(--ink), 0 0 6px var(--ink); } .rec i { width: 15px; height: 15px; border-radius: 50%; background: var(--pink); animation: rec 1.2s steps(2, jump-none) infinite; } @keyframes rec { from { opacity: 1; } to { opacity: .2; } }
 
 @media (max-height: 360px) { .wide .side .btn.go { min-height: 44px; } .wide .tabs button { min-height: 44px; } }
+/* sideways inside a browser with all its bars showing */
+@media (max-height: 330px) {
+  .wide .side { gap: 4px; padding-top: 6px; padding-bottom: 6px; } .wide .side .btn.go { min-height: 40px; } .wide .tabs { min-height: 0; } .wide .tabs button { min-height: 36px; flex: 1 1 0; }
+  .wide .tutor:not([hidden]) ~ .stage { display: none; }
+  .wide .billbox { top: calc(var(--t) + 2px); transform: scale(.84); transform-origin: 0 0; } .wide .toasts { position: absolute; left: -146px; top: 62px; justify-items: start; max-width: 236px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
