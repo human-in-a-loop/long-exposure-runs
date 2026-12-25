@@ -61,9 +61,10 @@ npm test                                    # physics, kit, replay, dares and th
 node tools/city.mjs --holes                 # whole-city check with random riders
 node tools/check.mjs parks/deepdish --plot deepDish
 node tools/shots.mjs --parts terrain,parks/deepdish --cam "200,30,120>200,0,160" --out /tmp/dish
+node tools/thumbs.mjs --at deepdish --plan "push 0-6; flick UL 3.4" --shots 3.6 --out /tmp/thumbs
 ```
 
-The two picture tools need Playwright with Chromium; nothing else does.
+The tools that open the game or take pictures (`shots`, `play`, `tour`, `thumbs`) need Playwright with Chromium; nothing else does.
 
 ## Licences of bundled files
 

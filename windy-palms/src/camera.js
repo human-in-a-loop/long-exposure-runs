@@ -26,7 +26,7 @@ export class FollowCamera {
 
     const fall = clamp01(-v.v[1] / 22), rise = clamp01(v.v[1] / 12), big = clamp01((v.height || 0) / 7), fast = clamp01((sp - 6) / 22);
     const slope = clamp(-Math.atan2(v.v[1], Math.max(vh, 3)), -0.6, 1.0) * (air ? 0.35 : 0.62) * (v.vert ? 0 : 1);
-    const wantD = (portrait ? 5 : 4.1) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + this.lift, -0.25, 1.35);
+    const wantD = (portrait ? 5 : 4.25) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + this.lift, -0.25, 1.35);
     this.dist += (wantD - this.dist) * damp(3, dt); this.pitch += (wantP - this.pitch) * damp(air ? 2.2 : 3.4, dt);
     const ty = P[1] + (bail ? 0.4 : 0.95) + (air ? rise * 0.2 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = damp(air ? 12 : 16, dt), lead = 0.075;
     const tx = P[0] + (bail ? 0 : vx * lead), tz = P[2] + (bail ? 0 : vz * lead);
@@ -40,7 +40,8 @@ export class FollowCamera {
     this.ready = true; this.p[0] = x; this.p[1] = y; this.p[2] = z;
     this.shake *= Math.exp(-6 * dt); const q = (this.shake * 0.09 + fast * fast * 0.008) , a = this.time * 34; x += Math.sin(a) * q; y += Math.sin(a * 1.31 + 2) * q;
     this.fov += ((portrait ? 74 : 60) + fast * 17 + big * 5 - this.fov) * damp(4, dt); this.roll += (clamp(-(v.steer || 0) * fast * 0.05, -0.05, 0.05) - this.roll) * damp(4, dt);
-    cam.position.set(x, y, z); cam.up.set(Math.cos(yaw) * Math.sin(this.roll), 1, -Math.sin(yaw) * Math.sin(this.roll)); cam.lookAt(T[0], T[1] + 0.15, T[2]); if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    // held sideways, the skater rides a little high in the picture, clear of the trick names
+    cam.position.set(x, y, z); cam.up.set(Math.cos(yaw) * Math.sin(this.roll), 1, -Math.sin(yaw) * Math.sin(this.roll)); cam.lookAt(T[0], T[1] + (portrait ? 0.15 : -0.14), T[2]); if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
   }
 }
 void smoothstep;

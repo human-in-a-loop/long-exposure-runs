@@ -67,6 +67,8 @@ svg { display: block; width: 100%; height: 100%; }
 .top { position: absolute; left: 66px; right: 66px; top: calc(var(--t) + 74px); display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .wide .top { left: calc(var(--l) + 150px); right: calc(var(--r) + 220px); top: var(--t); }
 .stage:empty, .toasts:empty { display: none; }
+/* sideways, with a lesson at the top, news goes under the speed instead of over the skater's head */
+.wide .tutor:not([hidden]) ~ .stage { position: absolute; left: -146px; top: 64px; max-width: 250px; } .wide .tutor:not([hidden]) ~ .toasts { position: absolute; left: -146px; top: 136px; justify-items: start; max-width: 250px; }
 .card { text-align: center; max-width: 100%; }
 .card b { display: block; font: 400 25px/1.02 var(--display); text-wrap: balance; overflow-wrap: anywhere; }
 .card small { font: 700 .74em/1 var(--body); } .card span { display: block; font: 700 16px/1.15 var(--body); text-wrap: balance; }
@@ -79,10 +81,12 @@ svg { display: block; width: 100%; height: 100%; }
 .toast.dare { background: var(--mustard); color: var(--ink); } .toast.dare .ic { color: var(--ink); }
 
 .combo { position: absolute; left: 50%; bottom: calc(var(--b) + 17.5%); width: min(330px, 92vw); margin-left: calc(min(330px, 92vw) / -2); text-align: center; contain: layout style; }
-.wide .combo { bottom: calc(var(--b) + 2px); width: min(44vw, 460px); margin-left: calc(min(44vw, 460px) / -2); }
+.wide .combo { bottom: var(--b); width: min(44vw, 460px); margin-left: calc(min(44vw, 460px) / -2); }
 .live { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 9px; min-height: 28px; opacity: 0; will-change: transform; }
 .live b { font: 400 23px/1.1 var(--display); color: var(--paper); } .live i { font: 400 20px/1.1 var(--display); color: var(--turq); font-variant-numeric: tabular-nums; } .live u { font: 700 17px/1 var(--body); text-decoration: none; margin-left: -5px; }
 .chain { opacity: 0; transition: opacity .12s; } .chain.on { opacity: 1; }
+/* sideways the screen is short: names and points share one line, so the block stays clear of the skater's feet */
+.wide .chain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 11px; } .wide .chain .bar { flex: none; margin: 0 calc(50% - 85px); } .wide .names { max-width: calc(100% - 140px); } .wide .names:empty { display: none; }
 .names { font: 700 17px/1.2 var(--body); min-height: 21px; } .names span { display: inline-block; max-width: 100%; }
 .names span + span::before { content: '+'; color: var(--mustard); margin: 0 6px; } .names span[data-more]::before { content: attr(data-more); color: var(--dim); margin-right: 7px; }
 .names .gap { color: #ff8db4; } .names .grind { color: #7fe3dc; }

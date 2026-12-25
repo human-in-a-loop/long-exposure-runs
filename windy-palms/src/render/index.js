@@ -14,6 +14,7 @@ export { litMaterial } from './litMaterial.js';
 export { GlowSet } from './sky.js';
 
 const CAPS = { low: 1.25, high: 3, auto: 2 };   // most device pixels per CSS pixel
+const DETAIL = { low: 110, high: 230, auto: 170 };   // metres beyond which railings, lamps and other small things are left out
 
 export class Renderer {
   /** quality: 'auto' | 'high' | 'low' */
@@ -27,7 +28,7 @@ export class Renderer {
     this.actors = new Group(); this.actorScene = new Scene(); this.scene.add(this.actors);
     this.cityScene = new Scene(); this.cityScene.matrixAutoUpdate = false;         // static chunks only, shared with the shadow maps
     this.camera = new PerspectiveCamera(60, 1, 0.12, 3200);
-    this.materials = worldMaterials(); this.chunks = []; this.detailFar = 170; this.box = [-430, -556, 466, 466];
+    this.materials = worldMaterials(); this.chunks = []; this.detailFar = DETAIL[quality] || DETAIL.auto; this.box = [-430, -556, 466, 466];
     G.uNoise.value = noiseTexture(); this.shadows = new Shadows(gl, quality === 'low' ? { far: 1024, near: 1024, dyn: 256 } : {}); this.env = new Env(); this.stale = true;
     this.particles = new Particles(); this.scene.add(this.particles.mesh); this.scene.add(this.sky = makeSky());
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.stale = true; this.shadows.dirty(); });
@@ -56,6 +57,8 @@ export class Renderer {
     this.shadows.dirty();
     return () => { for (const m of mine) { m.removeFromParent(); m.geometry.dispose(); this.chunks.splice(this.chunks.indexOf(m), 1); } this.shadows.dirty(); };
   }
+  /** 'auto' | 'high' | 'low', at any time. */
+  setQuality(q) { this.quality = q; this.cap = CAPS[q] || CAPS.auto; this.detailFar = DETAIL[q] || DETAIL.auto; this.scale = 1; this.pacer.reset(); this.resize(this.w, this.h, this.dpr); }
   setTime(id) { this.time = TIMES[id] ? id : 'golden'; const t = applyTime(this.time); this.stale = true; this.shadows.dirty(); return t; }
   /** Call once behind the loading screen, after everything has been added: waits for fonts and shaders and draws one frame, so play starts without hitches. */
   async warm(focus = { x: 0, y: 0, z: 0 }) {

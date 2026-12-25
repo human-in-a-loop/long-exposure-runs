@@ -24,8 +24,8 @@ An obstacle's local frame: the rider approaches along **+Z**, +Y is up, **+X is 
 Each piece of the world is a module listed in `src/world/parts.js`. It exports `build(b)` and draws with the shared `Builder` from `src/world/kit.js`. Whatever is solid is exactly what the wheels touch. Read the comments in `kit.js`, `materials.js`, `props.js` and `layout.js` before you start: they are the reference. In short:
 
 - `b.at(x, y, z, yaw, () => ...)` nests transforms, `b.with({ c, mat, ... }, () => ...)` nests styles.
-- Style: `{ c: hex, mat: MAT.x, surf: SURF.x, solid, vis, aux, ao, detail }`. `detail: true` for small dressing (hidden beyond about 170 m). `solid: false` for anything thin, high up or purely decorative: it saves physics memory and avoids snags. `vis: false` for invisible collision helpers.
-- Ramps: `bank kicker quarter half spine loop funbox profile stairs bowl channel pipe`; grindables: `rail ledge coping edge`; `track()` draws long side profiles; `guide()` adds a soft steering line for loops, snake runs and long drops.
+- Style: `{ c: hex, mat: MAT.x, surf: SURF.x, solid, vis, aux, ao, detail }`. `detail: true` for small dressing (hidden beyond about 170 m). Thin rails, coping, posts and tubes are fine detail by themselves; `detail: false` keeps one in sight for good. `solid: false` for anything thin, high up or purely decorative: it saves physics memory and avoids snags. `vis: false` for invisible collision helpers.
+- Ramps: `bank kicker quarter half spine loop funbox profile stairs bowl channel pipe`; grindables: `rail ledge coping edge`; `track()` draws long side profiles; `guide()` adds a soft steering line for loops, snake runs and long drops; it works up to 5 m above and below the line unless you give it `h`.
 - `b.sign`, `b.glow`, `b.spawn`, `b.gap`, `b.zone`, `b.lift`, `b.waters.push`.
 - Shared plants and furniture are in `src/world/props.js`: `palm tree bush lamp bench planter bin hydrant cone fence lights flag post blob`.
 
@@ -47,6 +47,9 @@ City 60k · buildings 70k · dressing 60k · a big park 25k · a small park 15k 
 - `node tools/check.mjs parks/deepdish --plot deepDish --riders 40` prints size, holes, seams, bad normals, and how random riders fare (bails, stuck spots, airs). Aim for no `problems`, no `stuck`, no `lost`.
 - `node tools/shots.mjs --parts terrain,parks/deepdish --cam "x,y,z>tx,ty,tz" [--cam ...] [--tod golden|noon|dusk|night] --out <scratch>/name` saves pictures. **Look at them.** Software 3D is slow and shared: at most a few pictures per run, never leave a browser open.
 - `node tools/play.mjs --parts terrain,parks/deepdish --at spawnId --keys "w:0-3,space:2-2.4" --secs 6 --every 1 --out <scratch>/run` plays the real game with keys and saves pictures.
+- `node tools/thumbs.mjs --at spawnId --plan "push 0-6; turn 0.5 2-3; flick U 1.6; grab L 4-4.6" --shots 1.8,4.3 --out <scratch>/run` plays the real game with two real fingers at true speed, saves pictures and lists every event the player would see. `--size 390x844` turns the phone.
+- `node tools/tour.mjs --out <scratch>/tour` photographs every start point; `--numbers` prints draw calls and triangles instead, `--spin` the worst of eight directions.
+- `node tools/city.mjs --riders 40 --holes --flicker --who` checks the whole city: start points, holes, random riders, and faces that overlap, with the source lines that made them.
 - `--extra src/dev/scratch-<yourname>.js` on `shots.mjs` adds a scratch scene (exports any of `build(b)`, `setup({ renderer, data })`, `step(dt, t)`). Delete it when you finish.
 - `tools/bot.mjs` has `makeWorld`, `ride`, `flickAt`, `masher` for scripted riders in Node. The way to prove a jump works is to ride it with a script.
 
@@ -58,29 +61,31 @@ City 60k · buildings 70k · dressing 60k · a big park 25k · a small park 15k 
 `q p v up f n mode('ground'|'air'|'grind'|'bail') speed dir(±1) goofy steer surf time crouch squash push(−1 or 0..1) brake slide sketch airT groundT popped vert landIn height spinV wind trick trickT flip shove nollie grab grabK manual(1 tail, −1 nose, 0) manualT grind grindKind grindSide grindBack grindT bailT wet wallride liftT`.
 `q` turns local axes (+Z nose, +Y up, +X rider's left) into the world. `flip` (about the board's long axis) and `shove` (about its up axis) are extra radians for the board alone. A regular rider stands left foot forward with the chest towards −X; goofy mirrors that; `dir −1` means rolling tail first.
 
-Events: `push slideOn slideOff{dist} manualOn manualOff{dist} bump{speed} curb{h,speed} wall{speed} land{speed,tricks,grabs,spin,spinSide,height,drop,airTime,vert,sketchy,sw,surf,onGrind} settle launch{speed,vert} pop{power} stall dropin wallrideOn wallrideOff trick{id,name} catch grab{name} grabOff grindOn{name,side,kind,surf} grindOff{dist,name} gap{name,pts} bail{why,impact,speed,p,v} respawn splash lost bonk{kind} lift{label}`, and from the game: `area{name,sub} marker placed`. Combo changes: `add{name,pts,kind} bank{value,count,isBest,items} lose{value}`.
+Events: `push slideOn slideOff{dist} manualOn manualOff{dist} bump{speed} curb{h,speed} wall{speed} land{speed,tricks,grabs,spin,spinSide,height,drop,airTime,vert,sketchy,sw,surf,onGrind} settle launch{speed,vert} pop{power} stall dropin wallrideOn wallrideOff trick{id,name} catch grab{name} grabOff grindOn{name,side,kind,surf} grindOff{dist,name} gap{name,pts} bail{why,impact,speed,p,v} respawn splash{p,v,speed,after} lost bonk{kind} lift{label}`, and from the game: `area{name,sub} marker placed`. Combo changes: `add{name,pts,kind} bank{value,count,isBest,items} lose{value}`.
 
 ## Module interfaces (called by `src/main.js`)
 
 ```js
 // src/skater/index.js
 export const LOOKS = [{ id, name, tag, ... }];
-class SkaterView { constructor(renderer, world, { look }); setLook(lookOrId); reset(); event(e, view); update(dt, view); settled(view) /* ragdoll at rest */; focus /* [x,y,z] to watch during a bail */ }
+class SkaterView { constructor(renderer, world, { look }); setLook(lookOrId); reset(); event(e, view); update(dt, view); settled(view) /* ragdoll at rest */; wet /* ragdoll in the water */; focus /* [x,y,z] to watch during a bail */ }
 // src/ui/index.js
 class UI { constructor(game, root); progress(k, label); ready(state); input(inp, dt, view); wantsUp(); event(e); combo(e); frame(dt, view); paused(on); resize(w, h) }
 // src/audio/index.js
-class AudioEngine { constructor(game); unlock(); suspend(on); duck(on); volumes({ music, sfx }); station(i); event(e, view); combo(e); ui(kind); update(dt, view, game) }
+class AudioEngine { constructor(game); unlock(); suspend(on); duck(on); volumes({ music, sfx }); station(i); event(e, view); combo(e); ui(kind); life(message); update(dt, view, game) }
 // src/life/index.js
-class Life { constructor(renderer, data); update(dt, view); enable(on) }     // keeps data.world.boxes up to date
+class Life { constructor(renderer, data); update(dt, view); enable(on); event(e, view) /* crowds react */; onEvent /* set it to hear about cheers, birds, trains */ }     // keeps data.world.boxes up to date
 ```
 
-`game` (see `src/main.js`): `state settings records marker spawns combo view cam r world data portrait times`, and `start() pause() resume() place({spawn}|{p,yaw}|{marker:true}) setMarker() set(key, value) stand()`. Settings keys: `time look goofy assist swap music sfx station quality traffic tips`.
+`game` (see `src/main.js`): `state settings records marker spawns combo view cam r world data portrait times`, and `start() pause() resume() place({spawn}|{p,yaw}|{marker:true}) setMarker() set(key, value) stand()`. Settings keys: `time look goofy assist swap music sfx station quality traffic tips buzz`.
+
+A `splash` with `after: true` means the slammed body reached the water after the bail. `data.world.boxes` holds the moving cars and trains near the skater, each `{ x y z hx hy hz yaw vx vz kind horn }`; the physics reads it, the sound uses `horn` and the speeds.
 
 Extras on `game` that the interface shows and `src/main.js` runs:
 
 - **Pocket ramps**: `game.drops` is `[{ id, name }]`; `game.drop(id)` puts one down in front of the skater (returns false if there is no room), `game.clearDrops()` removes them, `game.dropCount`.
 - **Replay** of the last 12 seconds: `game.canReplay`, `game.startReplay()`, `game.stopReplay()`; while running `game.state` is `'replay'` and `game.replay` is `{ t, length, cam, playing, speed }`, with `game.replaySet({ t?, cam?, playing?, speed? })` and `game.replayCams` `[{ id, name }]`. The skater view, sound and effects are fed the recorded snapshots and events again, so they must depend only on those.
-- **Dares**: optional goals. `game.dares` is `[{ id, place, text, done }]`; finishing one sends the event `dare{text, place, left}`.
+- **Dares**: optional goals, judged in `src/dares.js` from events, positions and gap names, so renaming a gap can break one (`tests/dares.test.mjs` checks the names). `game.dares` is `[{ id, place, text, done }]`; finishing one sends the event `dare{text, place, left}`.
 
 Rendering (`src/render/index.js`): `renderer.scene` for moving things, `renderer.actors` for the skater (gets its own crisp shadow), `renderer.particles.burst(kind, p, v, n, opts)`, `litMaterial({...})` for anything that moves so it shares the city's sun, shadows, lamps and haze, `GlowSet` for halos on moving lights, `G` for the shared uniforms (`G.uNight.value` is 0 by day, 1 at night).
 

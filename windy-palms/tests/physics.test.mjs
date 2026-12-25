@@ -144,3 +144,12 @@ test('shove-its and flips turn the right way for each stance', () => {
     assert.ok(goofy ? mid > 0.3 : mid < -0.3, `${dir} goofy ${goofy}: ${mid}`);
   }
 });
+
+test('a flip the ground cuts short is snatched down with help on, and only a slam without it', () => {
+  // a low ceiling of time: pop into a steep up-slope that arrives before the board is round
+  const ramp = (b) => { ground(b); b.quad([-6, 0, 4], [-6, 2.6, 9], [6, 2.6, 9], [6, 0, 4], { mat: MAT.CONCRETE }); b.quad([-6, 2.6, 9], [-6, 2.6, 40], [6, 2.6, 40], [6, 2.6, 9], { mat: MAT.CONCRETE }); };
+  const go = (assist, at0) => { const { w } = makeWorld(ramp); return ride(at(w, 0, 0, -4, 0, 9, { assist }), 1.6, (t, s, i) => flickAt(t, i, at0, 'UL')); };
+  let helped = 0, slammed = 0;
+  for (let t = 0.5; t < 0.95; t += 0.03) { const a = go(1, t), b = go(0, t); if (b.has('bail').some((e) => e.why === 'trick')) { slammed++; if (!a.has('bail').length) { helped++; const l = a.has('land')[0]; assert.ok(l, 'still a landing'); } } }
+  assert.ok(slammed >= 2, `the set-up should cut some flips short without help, got ${slammed}`); assert.ok(helped >= slammed - 1, `help saved ${helped} of ${slammed}`);
+});

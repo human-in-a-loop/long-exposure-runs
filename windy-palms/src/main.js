@@ -38,6 +38,7 @@ class Game {
     this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy });
     this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.life = new Life(this.r, d); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r);
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
+    d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
     this.prev = this.sk.snapshot({}); this.cur = this.sk.snapshot({}); this.view = this.sk.snapshot({});
     const at = state.at || (this.spawns.length ? { spawn: this.spawns[0].id } : { p: [0, 0.2, 0], yaw: 0 }); this.place(at);
     addEventListener('resize', () => this.resize()); this.resize(); document.addEventListener('visibilitychange', () => { this.last = 0; if (document.hidden) { this.save(); if (this.state === 'play') this.pause(); this.audio.suspend(true); } else this.audio.suspend(this.state === 'loading'); });
@@ -57,7 +58,7 @@ class Game {
   setMarker() { const s = this.sk.mode === 'ground' ? { p: this.sk.p, f: this.sk.f } : this.sk.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event(MARKER); this.audio.event(MARKER, this.view); }
   /** Change one setting and remember it. */
   set(k, v) {
-    this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') this.body.setLook(v); else if (k === 'quality') { this.r.quality = v; this.r.cap = v === 'low' ? 1.25 : v === 'high' ? 3 : 2; this.r.scale = 1; this.resize(); } else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); this.save();
+    this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') this.body.setLook(v); else if (k === 'quality') this.r.setQuality(v); else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); this.save();
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify({ settings: this.settings, records: this.records })); } catch { /* private mode: play on without saving */ } }
   get times() { return TIMES; }

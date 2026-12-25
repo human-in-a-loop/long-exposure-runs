@@ -33,8 +33,8 @@ export class UI {
     this._carry(p, air, dt); if (this.carry) this._pad(inp, false); else if (p.on) this._pad(inp, true, p.x, p.y, p.held); else if (k.on) this._pad(inp, true, k.x, k.y, k.held); else this._pad(inp, q.on, q.x, q.y, q.held);
     const a = T.pad.take(), f = a || K.take() || P.take(); if (f) { inp.flick = f; T.lit(f); }
   }
-  /** Rolling off a lip with the thumb still pulled down is not asking for a tailgrab, unless it moves or stays there. */
-  _carry(p, air, dt) { if (air && !this.wasAir && p.on && p.y < -0.3) this.carry = { x: p.x, y: p.y, t: 0.5 }; this.wasAir = air; const c = this.carry; if (c && (!air || !p.on || (c.t -= dt) < 0 || Math.hypot(p.x - c.x, p.y - c.y) > 0.4)) this.carry = null; }
+  /** Rolling off a lip with the thumb still pulled down is not asking for a tailgrab, unless it settles somewhere new or stays there. A flick on its way through is not a grab either. */
+  _carry(p, air, dt) { if (air && !this.wasAir && p.on && p.y < -0.3) this.carry = { x: p.x, y: p.y, t: 0.5 }; this.wasAir = air; const c = this.carry; if (!c) return; if (!air || !p.on || (c.t -= dt) < 0) this.carry = null; else if (Math.hypot(p.x - c.x, p.y - c.y) > 0.4) { c.x = p.x; c.y = p.y; c.t = Math.min(c.t, 0.1); } }
   _pad(i, on, x, y, held) { i.padOn = on; i.padX = on ? x : 0; i.padY = on ? y : 0; i.padT = on ? held : 0; }
   /** Any fresh press since the slam. */
   wantsUp() { const w = this.touch.upTap || this.keys.upTap || this.pad.upTap; if (w) this._noUp(); return w; }

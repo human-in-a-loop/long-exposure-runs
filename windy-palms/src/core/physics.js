@@ -396,14 +396,16 @@ export class Skater {
     // Is the board pointing somewhere sensible?
     reject(_a, v, m); const vt = len(_a); let yaw = 0;
     if (vt > 0.8) { norm(_a); copy(_b, f); reject(_b, _b, m); if (len(_b) > 0.05) { norm(_b); yaw = signedAngle(_b, _a, m); if (Math.abs(yaw) > Math.PI / 2) yaw -= Math.sign(yaw) * Math.PI; } }
-    const tr = this.trick, open = tr && tr.t / tr.dur < 0.8, silent = !this.popped && this.airT < 0.13 && vi < 4;
+    const tr = this.trick, done = tr ? tr.t / tr.dur : 1, silent = !this.popped && this.airT < 0.13 && vi < 4; let open = done < 0.8;
     const limit = hit.surf === SURF.SOFT ? 25 : 12.8;
     if (vi > limit) return this._bail('drop', vi);
     if (dot(up, m) < 0.25 && !silent) return this._bail('sideways', vi);
+    // The ground came up before the board was round. With help on, a near miss (or a hop too short for any trick) is snatched down: no points, a wobble.
+    const snatched = open && this.airT > 0.12 && this.assist > 0 && (done > 0.5 || this.airT < 0.3); if (snatched) { this.trick = null; open = false; }
     if (open && this.airT > 0.12) return this._bail('trick', vi);
     if (Math.abs(yaw) > (this.assist ? 1.05 : 0.7) && vt > 3 && this.popped) return this._bail('sideways', vi);
-    if (tr) this._finishTrick();
-    const info = this._landInfo(vi, false); info.sketchy = Math.abs(yaw) > 0.45 || vi > 9;
+    if (this.trick) this._finishTrick();
+    const info = this._landInfo(vi, false); info.sketchy = snatched || Math.abs(yaw) > 0.45 || vi > 9;
     copy(n, m);
     const turn = Math.abs(yaw) > 0.01, go = () => { alignUp(up, f, n); if (turn && vt > 0.8) { rotAxis(f, f, n, yaw); reject(f, f, n); norm(f); } };
     if (dot(up, n) < 0.995 || turn) this._snap(go); else go();

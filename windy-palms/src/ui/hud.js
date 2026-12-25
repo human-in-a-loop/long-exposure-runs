@@ -74,7 +74,7 @@ export class Hud {
     if (e.type === 'add') {
       if (!this.items.length) { this.names.textContent = ''; this.chain.classList.add('on'); } this.items.push(e.name); const n = this.names; if (n.children.length > 3) { n.firstChild.remove(); n.firstChild.dataset.more = `+${this.items.length - 4} more`; }
       const it = h('span', { class: e.kind }, e.name); n.append(it); play(it, [{ transform: 'translateY(12px) scale(1.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220);
-      while (n.children.length > 1 && n.offsetHeight > 48) { n.firstChild.remove(); n.firstChild.dataset.more = `+${this.items.length - n.children.length} more`; }
+      while (n.children.length > 1 && n.offsetHeight > (this.ui.w > this.ui.h ? 26 : 48)) { n.firstChild.remove(); n.firstChild.dataset.more = `+${this.items.length - n.children.length} more`; }
       text(this.pts, num(C.sum)); text(this.mul, C.mult > 1 ? `x${C.mult}` : ''); play(this.sum, [{ transform: 'scale(1.22)' }, { transform: 'none' }], 200); if (this.liveOn && this.nameT < 1) this.nameT = Math.min(this.nameT, 0.1);
     } else {
       const won = e.type === 'bank'; if (this.liveOn) { this.liveOn = false; play(this.live, [{ opacity: 0 }, { opacity: 0 }], 1); } if (!this.items.length && !e.value) return; this.items = []; this.chain.classList.remove('on'); if (!e.value) return; clearTimeout(this.slamT); this.slam.textContent = '';
