@@ -55,6 +55,10 @@ export const SOUNDS = {
   // ---------------------------------------------------------------- street
   bonk: () => { const x = mono(0.7); modes(x, 0, [[84, 1.1, 0.28], [171, 0.9, 0.3], [263, 0.7, 0.34], [418, 0.45, 0.3], [655, 0.3, 0.22]]); burst(x, 0, { a: 1.2, t60: 0.07, type: 'lp', f: 900, seed: 4 }); return finish(drive(x, 1.4), 0.92, 0.1); },
   honk: () => { const x = mono(0.62), g = (t) => (t < 0.012 ? t / 0.012 : t < 0.15 ? 1 : t < 0.18 ? (0.18 - t) / 0.03 : t < 0.24 ? 0 : t < 0.252 ? (t - 0.24) / 0.012 : t < 0.55 ? 1 : Math.max(0, (0.6 - t) / 0.05)); for (const f of [369, 465]) osc(x, 0, 0.61, () => f, g, pulse(0.28)); filt(x, 'lp', 2600, 0.7); filt(x, 'peak', 1150, 1.2, 7); return finish(drive(x, 1.2), 0.75); },
+  // ---------------------------------------------------------------- whales
+  whomp: () => { const x = mono(1.5); modes(x, 0, [[52, 1.5, 0.6], [88, 1.3, 0.5], [131, 0.9, 0.36], [197, 0.5, 0.25]]); burst(x, 0, { a: 2.4, t60: 0.4, type: 'lp', f: 700, seed: 131, att: 0.004 }); burst(x, 0.02, { a: 1.1, t60: 0.7, f: 1400, q: 0.5, seed: 132, att: 0.01 }); for (let i = 0; i < 7; i++) knock(x, 0.09 + i * 0.085, 340 + i * 57, 0.5 - i * 0.05, 140 + i); return finish(drive(x, 1.6), 0.97, 0.3); },
+  whalecall: () => { const x = mono(1.9); for (const [m, a] of [[1, 0.8], [2, 0.45], [3, 0.2]]) osc(x, 0, 1.85, (t) => m * (t < 0.7 ? 170 + 150 * (t / 0.7) : 320 - 150 * ((t - 0.7) / 1.15)) * (1 + 0.035 * Math.sin(TAU * 5.3 * t)), (t) => a * Math.min(1, t / 0.18) * Math.min(1, Math.max(0, 1.85 - t) / 0.5)); return finish(x, 0.8, 0.45); },
+  spout: () => { const x = noisy(0.8, 151); filt(x, 'bp', (t) => 1100 + 2600 * Math.min(1, t / 0.25), 0.7); env(x, (t) => Math.min(1, t / 0.04) * Math.exp(-3.6 * t)); return finish(x, 0.75); },
   // ---------------------------------------------------------------- people, birds and trains
   cheer: () => {
     const x = mono(1.7), c = mono(1.7), r = noise(61), u = () => Math.abs(r());

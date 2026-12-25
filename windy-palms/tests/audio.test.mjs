@@ -95,3 +95,9 @@ test('phone calls, hidden pages and pausing', () => {
   a.duck(true); assert.ok(a.radio.dim.frequency.value < 1000); a.duck(false); assert.ok(a.radio.dim.frequency.value > 10000); a.volumes({ music: 0, sfx: 0 }); assert.equal(a.radio.vol.gain.value, 0); a.volumes({ music: 9, sfx: 1 }); assert.equal(a.vol.music, 1);
   a.station(2); assert.equal(a.nowPlaying.station, 'Garage Door'); a.station(3); assert.equal(a.nowPlaying, null); a.station(0); assert.ok(a.nowPlaying.track); for (let i = 0; i < 200; i++) { a.update(0.016, view(), a.g); c.tick(0.016); } done();
 });
+
+test('whales can be heard coming, landing, splashing and blowing', () => {
+  const { a } = stage(), done = noFaults(a); a.unlock(); const c = a.ctx; a.sfx.earAt = { p: [50, 1, 50], r: [1, 0, 0] };
+  for (const m of [{ type: 'whales' }, { type: 'whale', size: 1, wet: false }, { type: 'whale', size: 0.8, wet: true }, { type: 'whaleSplash', size: 1, up: true }, { type: 'spout', size: 1.2 }]) { const n = c.starts.length; a.life({ p: [52, 0, 53], ...m }); assert.ok(c.starts.length > n, `${m.type} is silent`); c.tick(3); }
+  done();
+});

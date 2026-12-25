@@ -18,11 +18,11 @@ export class FollowCamera {
 
   /** v: Skater.snapshot() output (interpolated), dt: seconds. focus overrides the point looked at (used for bails). */
   update(dt, v, { focus, portrait = false } = {}) {
-    this.time += dt; dt = Math.min(dt, 0.05); const P = focus || v.p, sp = v.speed, air = v.mode === 'air', bail = v.mode === 'bail', foot = v.mode === 'foot', rides = foot && !!v.mount, car = rides && v.kind === 'car', heli = rides && v.kind === 'heli', swims = foot && !!v.swim;
+    this.time += dt; dt = Math.min(dt, 0.05); const P = focus || v.p, sp = v.speed, air = v.mode === 'air', bail = v.mode === 'bail', foot = v.mode === 'foot', rides = foot && !!v.mount, car = rides && v.kind === 'car', heli = rides && v.kind === 'heli', wing = rides && v.kind === 'glider', swims = foot && !!v.swim;
     // which way are we going? Ignore the wall's direction while hanging over a coping.
     const vx = v.v[0], vz = v.v[2], vh = Math.hypot(vx, vz), steep = 1 - clamp01(v.up[1]);
     if (foot) {                                              // walking: dragging turns the picture for good, otherwise it drifts round behind you
-      this.yaw = wrapPi(this.yaw + this.orbit); this.orbit = 0; const d = wrapPi((car || heli ? Math.atan2(v.f[0], v.f[2]) : Math.atan2(vx, vz)) - this.yaw); if (car || heli) { if (this.orbitT <= 0) this.yaw = wrapPi(this.yaw + d * damp(car ? 3.4 : 2.6, dt)); } else if (vh > 0.8 && this.orbitT <= 0 && Math.abs(d) < 2.5) this.yaw = wrapPi(this.yaw + clamp(d * (rides ? 1.7 : 0.95), rides ? -1.9 : -1.05, rides ? 1.9 : 1.05) * clamp01(vh / (swims ? 2.6 : 5)) * dt);
+      this.yaw = wrapPi(this.yaw + this.orbit); this.orbit = 0; const d = wrapPi((car || heli || wing ? Math.atan2(v.f[0], v.f[2]) : Math.atan2(vx, vz)) - this.yaw); if (car || heli || wing) { if (this.orbitT <= 0) this.yaw = wrapPi(this.yaw + d * damp(car ? 3.4 : 2.6, dt)); } else if (vh > 0.8 && this.orbitT <= 0 && Math.abs(d) < 2.5) this.yaw = wrapPi(this.yaw + clamp(d * (rides ? 1.7 : 0.95), rides ? -1.9 : -1.05, rides ? 1.9 : 1.05) * clamp01(vh / (swims ? 2.6 : 5)) * dt);
     } else if (vh > 1.1 && !bail) {
       const want = Math.atan2(vx, vz), d = wrapPi(want - this.yaw), flip = Math.abs(d) > 2.2;
       let rate = lerp(1.6, 4.6, clamp01(vh / 9)) * (air ? 0.35 : 1) * (v.vert ? 0.12 : 1) * lerp(1, 0.4, steep);
@@ -33,9 +33,10 @@ export class FollowCamera {
 
     const fall = clamp01(-v.v[1] / 22), rise = clamp01(v.v[1] / 12), big = clamp01((v.height || 0) / 7), fast = clamp01((sp - 6) / 22);
     const slope = clamp(-Math.atan2(v.v[1], Math.max(vh, 3)), -0.6, 1.0) * (foot ? 0.3 : air ? 0.35 : 0.62) * (v.vert ? 0 : 1);
-    const wantD = v.chute ? (portrait ? 9 : 7.4) : (portrait ? 5 : 4.25) * (heli ? 2.15 : car ? 1.62 : rides ? 1.42 : swims ? 0.84 : foot ? 0.88 : 1) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = v.chute ? 0.1 + this.lift : clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + (swims ? 0.16 : heli ? 0.1 : 0) + this.lift, -0.25, 1.35);
+    const drop = v.high && !v.chute;                   // free fall: looked down on, so the city is in the picture
+    const wantD = drop ? (portrait ? 7.4 : 6.2) : v.chute ? (portrait ? 9 : 7.4) : (portrait ? 5 : 4.25) * (heli ? 2.15 : wing ? 2 : car ? 1.62 : rides ? 1.42 : swims ? 0.84 : foot ? 0.88 : 1) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = drop ? clamp(1.25 + this.lift, 0.3, 1.42) : v.chute ? (v.high ? 0.3 : 0.1) + this.lift : clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + (swims ? 0.16 : heli ? 0.1 : wing ? 0.14 : 0) + (heli || wing ? (wing ? 0.45 : 0.3) * clamp01((P[1] - 130) / 500) : 0) + this.lift, -0.25, 1.35);
     this.dist += (wantD - this.dist) * damp(3, dt); this.pitch += (wantP - this.pitch) * damp(air ? 2.2 : 3.4, dt);
-    const U = v.mode === 'ground' ? v.up : UP, ty = P[1] + (bail ? 0.4 : heli ? 1.7 : car ? 1.2 : rides ? 1.75 : swims ? 1.5 : 0.95 * U[1]) + (air ? rise * 0.2 : 0) + (v.chute ? 1.1 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = damp(air ? 12 : 16, dt), lead = 0.075 * clamp01(0.3 + 0.7 * U[1]);      // upside down in a loop, the skater's middle hangs below the wheels
+    const U = v.mode === 'ground' ? v.up : UP, ty = P[1] + (bail ? 0.4 : heli ? 1.7 : wing ? 1.7 : car ? 1.2 : rides ? 1.75 : swims ? 1.5 : 0.95 * U[1]) + (air ? rise * 0.2 : 0) + (v.chute ? 1.1 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = drop || v.chute && v.high ? 1 : damp(air ? 12 : 16, dt), lead = 0.075 * clamp01(0.3 + 0.7 * U[1]);      // upside down in a loop, the skater's middle hangs below the wheels
     const tx = P[0] + (bail ? 0 : vx * lead + 0.95 * U[0]), tz = P[2] + (bail ? 0 : vz * lead + 0.95 * U[2]);
     if (!k) { this.t[0] = tx; this.t[1] = ty; this.t[2] = tz; this.dist = wantD; this.pitch = wantP; } else { this.t[0] += (tx - this.t[0]) * sx; this.t[1] += (ty - this.t[1]) * sy; this.t[2] += (tz - this.t[2]) * sx; }
     const cam = this.cam, T = this.t, yaw = this.yaw + this.orbit;

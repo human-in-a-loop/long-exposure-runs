@@ -4,11 +4,13 @@
 import { set, copy, clamp, clamp01, damp, wrapPi, v3 } from './math.js';
 import { eject } from './drive.js';
 
-export const CRUISE = 27, CLIMB = 10, CEILING = 230;
+export const CRUISE = 27, CLIMB = 10, CEILING = 1750;
+/** The higher it is, the faster it climbs and drops: the roofs are a long way up. */
+const rush = (y) => 1 + clamp((y - 25) / 50, 0, 5);
 const R = [[0, 1.2, 0, 1.05], [0, 2.75, 0, 1.9], [0, 1.45, -2.7, 0.5]], EJECT = 24;      // x, y, z, radius: the bee, its rotor, its tail
 
 /** The ground or the water below, and which of the two. */
-function below(s) { const { p, w } = s, wy = w.waterAt(p[0], p[2]), hit = w.raycast(p[0], p[1] + 1, p[2], 0, -1, 0, 420, _h); _b.y = Math.max(hit ? _h.y : -1e3, wy); _b.wet = !hit || wy > _h.y; _b.ny = _b.wet ? 1 : _h.ny; _b.surf = _b.wet ? 0 : _h.surf; return _b; }
+function below(s) { const { p, w } = s, wy = w.waterAt(p[0], p[2]), hit = w.raycast(p[0], p[1] + 1, p[2], 0, -1, 0, 2400, _h); _b.y = Math.max(hit ? _h.y : -1e3, wy); _b.wet = !hit || wy > _h.y; _b.ny = _b.wet ? 1 : _h.ny; _b.surf = _b.wet ? 0 : _h.surf; return _b; }
 
 export function fly(s, dt, inp) {
   const { p, v, w } = s, o = s.foot, h = o.horse; o.t += dt; s.groundT += dt; const tap = inp.jump; inp.jump = false; if (tap) o.tap = 0.5; else o.tap -= dt;
@@ -18,7 +20,7 @@ export function fly(s, dt, inp) {
     if ((lift > 0.15 || Math.hypot(x, y) > 0.35) && o.spool > 0.62) { o.air = 1e-3; o.rise = true; v[1] = 1.5; s.emit('takeoff', { wet: g.wet, p: v3(...p) }); }
     if (!g.wet && g.ny > 0.985 && (s.safeT += dt) > 0.6) { set(_f, Math.sin(o.yaw), 0, Math.cos(o.yaw)); s.keep(p, _f, true); }
   } else {
-    o.air += dt; if (lift < -0.1 || o.alt > 3.6) o.rise = false; let up = lift > 0 ? lift * CLIMB : lift * 9; if (o.rise && lift < 0.3) up = Math.max(up, 2.6); if (up < 0) up = Math.max(up, -(0.8 + Math.max(0, o.alt) * 1.25)); if (p[1] > CEILING - 12) up = Math.min(up, (CEILING - p[1]) * 0.8);
+    o.air += dt; if (lift < -0.1 || o.alt > 3.6) o.rise = false; let up = (lift > 0 ? lift * CLIMB : lift * 9) * rush(p[1]); if (o.rise && lift < 0.3) up = Math.max(up, 2.6); if (up < 0) up = Math.max(up, -(0.8 + Math.max(0, o.alt) * 1.25)); if (p[1] > CEILING - 100) up = Math.min(up, (CEILING - p[1]) * 0.65);
     v[1] += (up - v[1]) * damp(3.2, dt); o.rate += (-x * 1.7 - o.rate) * damp(4.5, dt); o.yaw = wrapPi(o.yaw + o.rate * dt); const sn = Math.sin(o.yaw), cs = Math.cos(o.yaw), F = (y > 0 ? y * CRUISE : y * 10) * clamp01(0.35 + o.alt / 3), q = damp(1.35, dt); v[0] += (sn * F - v[0]) * q; v[2] += (cs * F - v[2]) * q;
     p[0] += v[0] * dt; p[1] += v[1] * dt; p[2] += v[2] * dt; const B = s.bounds; p[0] = clamp(p[0], B[0] + 6, B[2] - 6); p[2] = clamp(p[2], B[1] + 6, B[3] - 6);
     const sp = v[0] * sn + v[2] * cs, k = damp(3.2, dt); o.tilt += (clamp(-(F - sp) * 0.016 - sp * 0.0075, -0.5, 0.4) - o.tilt) * k; o.roll += (clamp(-o.rate * (0.08 + Math.abs(sp) * 0.011), -0.55, 0.55) - o.roll) * k;

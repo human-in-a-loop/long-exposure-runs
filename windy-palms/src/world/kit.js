@@ -102,7 +102,7 @@ export class Builder {
     this.pos = new Buf(Float32Array, 1 << 18); this.nrm = new Buf(Float32Array, 1 << 18);
     this.uv = new Buf(Float32Array, 1 << 17); this.col = new Buf(Uint8Array, 1 << 18); this.mt = new Buf(Uint8Array, 1 << 18);
     this.idx = new Buf(Uint32Array, 1 << 18); this.surf = new Buf(Uint8Array, 1 << 16); this.vis = new Buf(Uint8Array, 1 << 16);
-    this.edges = []; this.signs = []; this.glows = []; this.spawns = []; this.lifts = []; this.gaps = []; this.zones = []; this.waters = []; this.guides = [];
+    this.edges = []; this.signs = []; this.glows = []; this.spawns = []; this.lifts = []; this.pads = []; this.gaps = []; this.zones = []; this.waters = []; this.guides = [];
     this.R = [1, 0, 0, 0, 1, 0, 0, 0, 1]; this.T = [0, 0, 0];
     /** Current style. c colour, mat look, surf feel (defaults from mat), solid collides, vis drawn, aux 0-255 per-material seed, ao 0-1 ambient, detail: small dressing, not drawn beyond about 170 m (rails, coping and thin bars are by default; detail: false keeps one). */
     this.S = { c: 0xcfc6b8, mat: MAT.CONCRETE, surf: undefined, solid: true, vis: true, aux: 0, ao: 1 };
@@ -542,6 +542,8 @@ export class Builder {
     this.at(p[0], p[1], p[2], 0, () => { this.with({ c: PAL.flagBlue, mat: MAT.GLOW, solid: false }, () => { this.cyl(0, 0.005, 0, r, 0.03, r, 24); this.revolve([[r, 0.03], [r, 2.6]], 24, { aux: 40 }, { side: 'out' }); }); this.with({ c: PAL.white, mat: MAT.GLOW, solid: false }, () => { for (const z of [-0.35, 0.35]) this.poly([[-0.6, 0.05, z + 0.3], [0, 0.05, z - 0.3], [0.6, 0.05, z + 0.3], [0.6, 0.05, z + 0.55], [0, 0.05, z - 0.02], [-0.6, 0.05, z + 0.55]].reverse()); }); });
     this.lifts.push({ p: this.pt(...p), r, to: this.pt(...to), yaw: this.yaw(yaw), label });
   }
+  /** A roof somebody can be taken to, or a glider left on. p: middle of its deck; r: how far the deck reaches. */
+  pad({ p, r, name }) { this.pads.push({ p: this.pt(...p), r, name }); }
   /** Named gap: leave the ground inside box `a`, land inside box `b`. Boxes are [x0,y0,z0,x1,y1,z1] in local space. */
   gap({ name, pts = 500, a, b }) { this.gaps.push({ name, pts, a: this._aabb(a), b: this._aabb(b) }); }
   /** Named area shown on the HUD when entered. */

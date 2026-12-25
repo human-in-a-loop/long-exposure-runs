@@ -54,6 +54,27 @@ void main() {
 }
 
 /** Flat water sheets. list: [{x0, x1, z0, z1, y}]; the first also reaches out to the horizon in the west and south. */
+/** The rest of the basin, seen from the roofs: flat blocks and streets out to the haze, with no detail and nothing to stand on. */
+export function makeSprawl(list) {
+  const pos = []; for (const w of list) pos.push(w.x0, w.y, w.z0, w.x0, w.y, w.z1, w.x1, w.y, w.z1, w.x0, w.y, w.z0, w.x1, w.y, w.z1, w.x1, w.y, w.z0);
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  const m = new ShaderMaterial({ name: 'sprawl', glslVersion: GLSL3, uniforms: G,
+    vertexShader: `precision highp float; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+    fragmentShader: HEAD + /* glsl */`
+in vec3 vP; out vec4 outCol;
+float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec3 V = uEye - vP; float l = length(V); V /= l; float near = 1. / (1. + l * .0012);
+  vec2 q = vP.xz / 44., cell = floor(q), f = fract(q), sub = floor(f * 3.); float h = dice(cell), h2 = dice(cell * 7.31 + sub);
+  vec3 roof = h < .16 ? vec3(.07, .11, .035) : h2 < .3 ? vec3(.3, .11, .07) : h2 < .65 ? vec3(.3, .25, .17) : vec3(.16, .15, .16);
+  float street = 1. - step(.11, f.x) * step(.11, f.y); vec3 base = mix(vec3(.19, .15, .1), mix(roof, vec3(.055, .05, .06), street), near);
+  vec3 c = base * (uSunCol * max(uSunDir.y, .12) * .9 + uAmbSky * .85);
+  c += vec3(1.6, .8, .3) * uNight * near * street * step(.86, fract((f.x + f.y) * 5.));
+  float s = -dot(V, uSunDir); c = mix(c, horizon(s) + sunBloom(s) * .8, smoothstep(1100., 2900., l));
+  outCol = finish(c, vP, 1.);
+}` });
+  const mesh = new Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.renderOrder = 3; return mesh;
+}
 export function makeWater(list) {
   const pos = [], quad = (x0, z0, x1, z1, y) => pos.push(x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0);
   for (const w of list) quad(w.x0, w.z0, w.x1, w.z1, w.y);

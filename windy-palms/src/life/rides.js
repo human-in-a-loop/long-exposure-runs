@@ -89,4 +89,17 @@ const f = (v) => v.toFixed(4), VBODY = /* glsl */`{ vec3 q = transformed, n = ob
   transformed = turned(q * iPos.w) + iPos.xyz; objectNormal = turned(n); }`;
 const SPEC = { iPos: [4, 'f32'], iTurn: [4, 'f32'], iSpin: [4, 'f32'], iGlow: [2, 'f32'], iC1: [4, 'u8'], iC2: [4, 'u8'] };
 const make = (shape, name, max, crease) => new Batch(shape.geometry(crease), shapeMaterial({ name, head: VHEAD, body: VBODY, wrap: 0.2, rim: 0.45 }), max, SPEC);
-export const garage = (cars, helis) => ({ car: make(lowrider(), 'lowrider', cars, 38), heli: make(bumble(), 'bumble', helis, 50), chute: make(canopy(), 'canopy', 1, 60) });
+/** A delta wing on an A-frame, its origin at the feet of whoever carries it. */
+function hangGlider() {
+  const s = new Shape(), A = { slot: 1, gloss: 0.2 }, B = { slot: 2, gloss: 0.2 }, TUBE = { c: 0xd8dde2, gloss: 0.85 }, WIRE = { c: 0x2a2730, gloss: 0 }, nose = [0, 2.3, 1.35], tail = [0, 2.3, -1.15];
+  for (const e of [1, -1]) {
+    const tip = [e * 4.3, 2.44, -1.2], at = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+    for (let i = 0; i < 4; i++) s.with(i % 2 ? B : A, () => s.leaf([at(nose, tip, i / 4), at(tail, tip, i / 4), at(tail, tip, (i + 1) / 4), at(nose, tip, (i + 1) / 4)]));
+    s.with(TUBE, () => { s.rod(nose, tip, 0.035); s.rod([0, 2.26, 0.3], [e * 0.6, 1.08, 0.62], 0.028); });
+    s.with(WIRE, () => { s.rod([e * 0.6, 1.08, 0.62], [e * 2.2, 2.34, -0.1], 0.008); s.rod([e * 0.6, 1.08, 0.62], nose, 0.008); s.rod([e * 0.6, 1.08, 0.62], tail, 0.008); s.rod([0, 2.95, 0.15], [e * 2.6, 2.4, -0.45], 0.008); });
+  }
+  s.with(TUBE, () => { s.rod(nose, tail, 0.035); s.rod([-0.62, 1.08, 0.62], [0.62, 1.08, 0.62], 0.032); s.rod([-2.3, 2.34, -0.1], [2.3, 2.34, -0.1], 0.03); s.rod([0, 2.3, 0.15], [0, 2.95, 0.15], 0.025); });
+  s.with(WIRE, () => { s.rod([0, 2.95, 0.15], nose, 0.008); s.rod([0, 2.95, 0.15], tail, 0.008); s.rod([0, 2.28, -0.05], [0, 1.45, -0.1], 0.014); });
+  return s;
+}
+export const garage = (cars, helis, gliders = 0) => ({ glider: make(hangGlider(), 'glider', Math.max(1, gliders), 40), car: make(lowrider(), 'lowrider', cars, 38), heli: make(bumble(), 'bumble', helis, 50), chute: make(canopy(), 'canopy', 1, 60) });

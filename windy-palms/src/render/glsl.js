@@ -66,7 +66,7 @@ vec3 tone(vec3 c) {
 /** Aerial haze, tone curve and output encoding. */
 vec4 finish(vec3 c, vec3 p, float a) {
   vec3 d = p - uEye; float l = length(d); d /= max(l, 1e-4);
-  float k = 1. - exp(-l * uFogD * mix(1., .45, clamp((p.y + uEye.y) * .004, 0., 1.))), s = dot(d, uSunDir);
+  float k = 1. - exp(-l * uFogD * mix(1., .45, clamp((p.y + uEye.y) * .004, 0., 1.)) * (1. - .55 * clamp((uEye.y - 120.) * .0011, 0., 1.))), s = dot(d, uSunDir);
   return vec4(tone(mix(c, horizon(s) + sunBloom(s) * .8, k * (.62 + .33 * k))), a);
 }
 `;

@@ -18,14 +18,18 @@ export const RIDES = [
   { id: 'sirhovers', name: 'Sir Hovers', kind: 'heli', at: [368, 50, 340, 270], c1: 0x9fe06a, c2: 0x7a3fc4 },
   { id: 'cityhum', name: 'City Hum', kind: 'heli', at: [61, 2.19, 97, 90], c1: 0x66c8f2, c2: 0xf58a2c },
 ];
-const FAR = { car: 260, heli: 420 }, STRAY = 70, SHIRT = [0x1f8a5a, 0xf3b63a];
+const FAR = { car: 260, heli: 420, glider: 600 }, STRAY = 70, SHIRT = [0x1f8a5a, 0xf3b63a];
+/** One wing is left on every roof with a pad on it. */
+const WINGS = [['Sunday Kite', 0xff6248, 0xffd23f], ['Paper Falcon', 0x2bb8b0, 0xf6ecd6], ['Big Moth', 0x8a4fd0, 0xff9fc0], ['Mango Wing', 0xff9b2e, 0x3f9a4c], ['Night Heron', 0x2f6fd6, 0xf2477f]];
+export const gliders = (pads) => pads.map((q, i) => ({ id: `wing${i}`, name: WINGS[i % 5][0], kind: 'glider', at: [q.p[0] - (q.r - 5.2), q.p[1], q.p[2] - 1.5, 270], c1: WINGS[i % 5][1], c2: WINGS[i % 5][2] }));
 
 export class Rides {
-  constructor(world, life) {
-    this.w = world; this.life = life; this.t = 0; this.home = new Map(); this.batch = garage(RIDES.filter((r) => r.kind === 'car').length, RIDES.filter((r) => r.kind === 'heli').length); this.chute = null;
+  constructor(world, life, pads = []) {
+    const all = [...RIDES, ...gliders(pads)], count = (k) => all.filter((r) => r.kind === k).length;
+    this.w = world; this.life = life; this.t = 0; this.home = new Map(); this.batch = garage(count('car'), count('heli'), count('glider')); this.chute = null;
     /** What the skater can get into. */
-    this.list = RIDES.map((r) => { const q = { ...r, p: this._ground(r.at), yaw: r.at[3] * Math.PI / 180, f: null, up: null, sky: 0, roll: 0, turn: 0, hum: 0, heave: 0, was: 0, brake: 0, q: [0, 0, 0, 1] }; this._rest(q); this.home.set(q.id, { p: [...q.p], yaw: q.yaw }); return q; });
-    life?.r?.scene?.add(this.batch.car.mesh, this.batch.heli.mesh, this.batch.chute.mesh); if (life) life.garage = this;
+    this.list = all.map((r) => { const q = { ...r, p: this._ground(r.at), yaw: r.at[3] * Math.PI / 180, f: null, up: null, sky: 0, roll: 0, turn: 0, hum: 0, heave: 0, was: 0, brake: 0, q: [0, 0, 0, 1] }; this._rest(q); this.home.set(q.id, { p: [...q.p], yaw: q.yaw }); return q; });
+    life?.r?.scene?.add(this.batch.car.mesh, this.batch.heli.mesh, this.batch.glider.mesh, this.batch.chute.mesh); if (life) life.garage = this;
     // nobody stands about where something is parked
     const free = (q) => this.list.every((h) => (q.x - h.p[0]) ** 2 + (q.z - h.p[2]) ** 2 > 20 || Math.abs(q.y - h.p[1]) > 3), C = life?.crowd; if (C?.stands) { C.stands = C.stands.filter(free); C.posts = C.posts.filter(free); }
   }
@@ -37,28 +41,28 @@ export class Rides {
   /** Beside it, facing it. */
   beside(h) { for (const r of [2.7, 3.4]) for (const a of [Math.PI / 2, -Math.PI / 2, 1.1, -1.1, 2.1, -2.1]) { const y = h.yaw + a, x = h.p[0] + Math.sin(y) * r, z = h.p[2] + Math.cos(y) * r; if (this.w.raycast(x, h.p[1] + 1.2, z, 0, -1, 0, 1.8, _h) && _h.ny > 0.9 && !this.w.sphere(x, _h.y + 1, z, 0.4, _s)) return { p: [x, _h.y, z], yaw: y + Math.PI }; } return { p: [...h.p], yaw: h.yaw }; }
   /** Left somewhere far away it is brought back: the valet is very good, and never seen. */
-  stray(v) { for (const h of this.list) { const o = this.home.get(h.id); if (h.id === v.mount || h.sky > 0 || (h.p[0] === o.p[0] && h.p[2] === o.p[2])) continue; const d = Math.hypot(h.p[0] - v.p[0], h.p[2] - v.p[2]), e = Math.hypot(o.p[0] - v.p[0], o.p[2] - v.p[2]); if (d > STRAY && e > STRAY) { h.p = [...o.p]; h.yaw = o.yaw; this._rest(h); } } }
+  stray(v) { for (const h of this.list) { const o = this.home.get(h.id), up = h.kind === 'glider'; if (h.id === v.mount || h.sky > 0 || (h.p[0] === o.p[0] && h.p[2] === o.p[2])) continue; const d = Math.hypot(h.p[0] - v.p[0], up ? h.p[1] - v.p[1] : 0, h.p[2] - v.p[2]), e = Math.hypot(o.p[0] - v.p[0], o.p[2] - v.p[2]); if (d > STRAY && (up ? e > 12 : e > STRAY)) { h.p = [...o.p]; h.yaw = o.yaw; this._rest(h); } } }
 
   /** dt 0 while paused. v: the view being drawn. where(h): place in an instant replay, or nothing for the present. */
   update(dt, v, where) {
     this.t += dt; if (dt > 0 && !where) this.stray(v); for (const h of this.list) {
-      const on = v.mode === 'foot' && v.mount === h.id, car = h.kind === 'car', k = (r) => damp(r, dt); h.on = on;
+      const on = v.mode === 'foot' && v.mount === h.id, car = h.kind === 'car', k = (r) => damp(r, dt); h.on = on; if (on) h.crush = 0;
       if (on) {
         h.x = v.p[0]; h.y = v.p[1]; h.z = v.p[2]; for (let a = 0; a < 4; a++) h.q[a] = v.q[a]; h.dir = Math.atan2(v.f[0], v.f[2]); h.alt = v.alt || 0;
         if (car) { h.roll = (h.roll + v.pace * dt / AXLES.r) % 6283; h.turn = -v.wheel * 0.55; h.heave = spring(v); h.brake += ((v.pace < h.was - 0.02 && dt > 0 && v.pace > 0.5 || v.pace < -0.3 ? 1 : 0) - h.brake) * k(9); h.was = v.pace; } else h.hum = v.pace;
       } else {
-        const q = where?.(h) || h; h.x = q.p[0]; h.y = q.p[1] + (q.sky ?? 0) * SINK; h.z = q.p[2]; h.dir = q.yaw ?? h.yaw; h.alt = (q.sky ?? 0) * SINK; if (q.f && q.f.length) quatFromFrame(h.q, q.up, q.f); else { const a = h.dir / 2; h.q[0] = h.q[2] = 0; h.q[1] = Math.sin(a); h.q[3] = Math.cos(a); }
-        h.turn += (0 - h.turn) * k(3); h.heave += (0 - h.heave) * k(8); h.brake = 0; h.was = 0; h.hum += ((q.sky > 0 ? 1 : 0) - h.hum) * k(1.3); const wy = this.w.waterAt(h.x, h.z); if (wy > h.y - 0.1 && h.y > wy - 1.2) h.y += Math.sin(this.t * 1.5 + h.c1 % 7) * 0.04;
+        const q = where?.(h) || h; h.x = q.p[0]; h.y = q.p[1] + (q.sky ?? 0) * (h.sink || SINK); h.z = q.p[2]; h.dir = q.yaw ?? h.yaw; h.alt = (q.sky ?? 0) * (h.sink || SINK); if (q.f && q.f.length) quatFromFrame(h.q, q.up, q.f); else { const a = h.dir / 2; h.q[0] = h.q[2] = 0; h.q[1] = Math.sin(a); h.q[3] = Math.cos(a); }
+        h.turn += (0 - h.turn) * k(3); h.heave += (0 - h.heave) * k(8); h.brake = 0; h.was = 0; h.hum += ((q.sky > 0 ? 1 : 0) - h.hum) * k(1.3); const wy = this.w.waterAt(h.x, h.z); if (wy > h.y - 0.1 && h.y > wy - 1.2) h.y += Math.sin(this.t * 1.5 + h.c1 % 7) * 0.04; if (h.crush > 0) { h.crush -= dt; h.y -= 0.4; quatFromFrame(h.q, [0.24, 0.97, 0], [Math.sin(h.dir), 0, Math.cos(h.dir)]); }
       }
       if (!car) { h.roll = (h.roll + h.hum * dt * 27) % 6283; h.turn = (h.turn2 = ((h.turn2 || 0) + h.hum * dt * 41) % 6283); }
     }
     this.chute = v.mode === 'air' && v.chute ? v : null; this.open = this.chute ? Math.min(1, (this.open || 0) + dt * 3.2) : 0;
   }
   draw(seen, eye, shadow) {
-    const n = { car: 0, heli: 0, chute: 0 }, dark = G.uNight.value > 0.05; for (const h of this.list) {
+    const n = { car: 0, heli: 0, glider: 0, chute: 0 }, dark = G.uNight.value > 0.05; for (const h of this.list) {
       if (h.x === undefined) continue; const far = FAR[h.kind], d = Math.hypot(h.x - eye.x, h.z - eye.z), fade = clamp01((far - d) / 14); if (fade <= 0 || !seen(h.x, h.z, 3.4)) continue; const D = this.batch[h.kind].data, j = n[h.kind]++, i = j * 4;
-      D.iPos[i] = h.x; D.iPos[i + 1] = h.y; D.iPos[i + 2] = h.z; D.iPos[i + 3] = fade; for (let a = 0; a < 4; a++) D.iTurn[i + a] = h.q[a]; D.iSpin[i] = h.roll; D.iSpin[i + 1] = h.kind === 'car' ? h.turn : 0; D.iSpin[i + 2] = h.kind === 'car' ? 0 : h.turn; D.iSpin[i + 3] = h.kind === 'car' ? h.heave : 0; D.iGlow[j * 2] = h.brake; D.iGlow[j * 2 + 1] = h.kind === 'heli' ? h.hum : 0; dye(D.iC1, i, h.c1); dye(D.iC2, i, h.c2);
-      if (d < 200 && this.w.raycast(h.x, h.y + 0.8, h.z, 0, -1, 0, 60, _h) && _h.ny > 0.86) { const up = Math.max(0, h.y - _h.y), s = fade * clamp01(1.15 - up / 60); if (h.kind === 'car') shadow(h.x, _h.y + 0.02, h.z, h.dir, 0.93 * s, 2.7 * s, 0.75 + up, SHADOW); else { shadow(h.x, _h.y + 0.02, h.z, h.dir, 0.85 * s, 1.7 * s, 1.2 + up, SHADOW); if (h.hum > 0.4) shadow(h.x, _h.y + 0.022, h.z, h.dir, 2.1 * s, 2.1 * s, 2.7 + up, SHADOW); } }
+      D.iPos[i] = h.x; D.iPos[i + 1] = h.y; D.iPos[i + 2] = h.z; D.iPos[i + 3] = fade; for (let a = 0; a < 4; a++) D.iTurn[i + a] = h.q[a]; D.iSpin[i] = h.roll; D.iSpin[i + 1] = h.kind === 'car' ? h.turn : 0; D.iSpin[i + 2] = h.kind === 'heli' ? h.turn : 0; D.iSpin[i + 3] = h.kind === 'car' ? h.heave : 0; D.iGlow[j * 2] = h.brake; D.iGlow[j * 2 + 1] = h.kind === 'heli' ? h.hum : 0; dye(D.iC1, i, h.c1); dye(D.iC2, i, h.c2);
+      if (d < 200 && this.w.raycast(h.x, h.y + 0.8, h.z, 0, -1, 0, 60, _h) && _h.ny > 0.86) { const up = Math.max(0, h.y - _h.y), s = fade * clamp01(1.15 - up / 60); if (h.kind === 'car') shadow(h.x, _h.y + 0.02, h.z, h.dir, 0.93 * s, 2.7 * s, 0.75 + up, SHADOW); else if (h.kind === 'glider') shadow(h.x, _h.y + 0.02, h.z, h.dir, 3.6 * s, 1.3 * s, 1.4 + up, SHADOW); else { shadow(h.x, _h.y + 0.02, h.z, h.dir, 0.85 * s, 1.7 * s, 1.2 + up, SHADOW); if (h.hum > 0.4) shadow(h.x, _h.y + 0.022, h.z, h.dir, 2.1 * s, 2.1 * s, 2.7 + up, SHADOW); } }
       if (dark && h.on && _h.ny > 0.9 && h.alt < 6) { const a = Math.sin(h.dir), b = Math.cos(h.dir), l = 8; shadow(h.x + a * (l + 2.3), h.y - h.alt + 0.05, h.z + b * (l + 2.3), h.dir, 3.2, l, 1, BEAM); }
     }
     if (this.chute) { const v = this.chute, D = this.batch.chute.data, k = this.open * this.open * (3 - 2 * this.open); quatFromFrame(_q, [v.v[0] * -0.02, 1, v.v[2] * -0.02], [Math.sin(this.t * 0.7) * 0.05, 0, 1]); D.iPos[0] = v.p[0]; D.iPos[1] = v.p[1] + 0.1; D.iPos[2] = v.p[2]; D.iPos[3] = Math.max(0.05, k); for (let a = 0; a < 4; a++) { D.iTurn[a] = _q[a]; D.iSpin[a] = 0; } D.iGlow[0] = D.iGlow[1] = 0; dye(D.iC1, 0, SHIRT[0]); dye(D.iC2, 0, SHIRT[1]); n.chute = 1; }

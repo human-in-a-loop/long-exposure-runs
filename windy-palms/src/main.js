@@ -13,6 +13,8 @@ import { Life } from './life/index.js';
 import { Locals } from './locals.js';
 import { Horses } from './horses.js';
 import { Rides } from './rides.js';
+import { Whales } from './whales.js';
+import { WhaleView } from './life/whale.js';
 import { SHORES } from './world/shores.js';
 import { hopOff } from './core/foot.js';
 import { Effects } from './effects.js';
@@ -24,7 +26,7 @@ import { feel } from './haptics.js';
 import { BOUNDS, AREAS } from './world/layout.js';
 import { v3 } from './core/math.js';
 
-const DEFAULTS = { time: 'golden', look: null, top: 'holiday', goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, tips: true, buzz: true };
+const DEFAULTS = { time: 'golden', look: null, top: 'holiday', goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, whales: true, tips: true, buzz: true };
 
 class Game {
   constructor() {
@@ -42,7 +44,7 @@ class Game {
     const d = this.data; this.world = d.world; this.spawns = d.spawns; this.r.setWorld(d); this.r.setTime(this.settings.time);
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
     this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy, swims: true });
-    this.body = new SkaterView(this.r, this.world, { look: this.settings.look, top: this.settings.top }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.enable(this.settings.traffic); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r); this.horses = new Horses(this.world, this.life); this.rides = new Rides(this.world, this.life); this.sk.steeds = [...this.horses.list, ...this.rides.list];
+    this.body = new SkaterView(this.r, this.world, { look: this.settings.look, top: this.settings.top }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.enable(this.settings.traffic); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r); this.horses = new Horses(this.world, this.life); this.rides = new Rides(this.world, this.life, d.pads); this.whales = new Whales(this.world, { chunks: d.chunks, bounds: BOUNDS }); this.whales.on = this.settings.whales; this.whaleView = new WhaleView(); this.r.scene.add(this.whaleView.batch.mesh, this.whaleView.ruins.mesh); this.whaleView.holes = this.whales.craters.list; this.life.sea = this.whaleView; this.life.pod = this.whales; this.sk.steeds = [...this.horses.list, ...this.rides.list];
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
@@ -67,6 +69,18 @@ class Game {
   }
   /** Next to the nearest horse, on foot, ready to climb on. */
   toHorse() { const h = this.horses.nearest(this.view.p, this.view.mount); if (h) this.place({ ...this.horses.beside(h), foot: true }); return h; }
+  rainWhales() { this.whales.summon(); }
+  /** Whales, when it is that sort of weather. */
+  _whales(dt) {
+    const W = this.whales, sk = this.sk; W.update(dt, sk, this.cam.heading); this.whaleView.list = W.list;
+    for (const e of W.drain()) {
+      e.p ||= [...sk.p]; this.fx.event(e, this.view); this.audio.life(e); if (e.type === 'whales' || e.type === 'rebuilt') this.ui.event(e); if (e.type !== 'whale') continue;
+      W.flatten(e, { traffic: this.life.traffic, crowd: this.life.crowd, locals: this.locals, rides: this.rides }); const near = 1 / (1 + (Math.hypot(e.p[0] - sk.p[0], e.p[1] - sk.p[1], e.p[2] - sk.p[2]) / 28) ** 2); this.cam.kick(near * e.size); if (this.settings.buzz && near > 0.25) feel(e);
+    }
+    if (W.craters.changed.size) { this.r.refresh(W.craters.changed); W.craters.changed.clear(); }
+  }
+  /** Straight up to a helipad, the tallest first and the next one along each time after. */
+  toRoof() { const all = [...this.data.pads].sort((a, b) => b.p[1] - a.p[1]); if (!all.length) return null; this.roof = ((this.roof ?? -1) + 1) % all.length; const q = all[this.roof], p = [q.p[0] + 2, q.p[1], q.p[2] + 1.5]; this.place({ p, yaw: Math.atan2(q.p[0] - (q.r - 5.2) - p[0], q.p[2] - 1.5 - p[2]), foot: true }); return q; }
   /** The same for the nearest 'car' or 'heli'. */
   toRide(kind) { const h = this.rides.nearest(this.view.p, this.view.mount, kind); if (h) this.place({ ...this.rides.beside(h), foot: true }); return h; }
   /** To the water's edge: the nearest good place to get in. */
@@ -79,7 +93,7 @@ class Game {
   setMarker() { const k = this.sk, s = k.n[1] > 0 && (k.mode === 'ground' || k.mode === 'foot' && !k.foot.climb && !k.foot.swim && k.foot.air <= 0) && this.world.waterAt(k.p[0], k.p[2]) < k.p[1] ? { p: k.p, f: k.f } : k.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event(MARKER); this.audio.event(MARKER, this.view); }
   /** Change one setting and remember it. */
   set(k, v) {
-    this.still = 0; this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') { this.body.setLook(v); this.locals.me(v); } else if (k === 'top') this.body.setLook(this.body.look, v); else if (k === 'quality') this.r.setQuality(v); else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); else if (k === 'locals') this.locals.enable(v); this.save();
+    this.still = 0; this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') { this.body.setLook(v); this.locals.me(v); } else if (k === 'top') this.body.setLook(this.body.look, v); else if (k === 'quality') this.r.setQuality(v); else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); else if (k === 'locals') this.locals.enable(v); else if (k === 'whales') this.whales.on = v; this.save();
   }
   save() { const q = this.r?.pacer; if (q?.held > 20) this.sharp = { i: q.i, thin: q.thin }; this.disk.put({ settings: this.settings, records: this.records, sharp: this.sharp }); }
   /** A save that claude.ai kept: the better of each record, and the settings if this browser had none and nobody has touched them yet. */
@@ -124,7 +138,7 @@ class Game {
     this._blend(this.acc / STEP);
     this._plunge(); const v = this.view; if (v.mode === 'bail' && this.body.settled(v) && (v.bailT > 2.6 || (v.bailT > 0.7 && this.ui.wantsUp()))) this.stand();
     this.combo.tick(dt * this.slow, v.mode === 'grind' || v.manual || v.tow || v.slide || v.wallride || v.mode === 'air' || v.groundT < 0.15); this.records.topSpeed = Math.max(this.records.topSpeed, v.mode === 'bail' || v.mode === 'foot' ? 0 : v.speed);
-    this._area(dt); if ((this.saveT += dt) > 15) { this.saveT = 0; this.save(); }
+    this._whales(dt * this.slow); this._area(dt); if ((this.saveT += dt) > 15) { this.saveT = 0; this.save(); }
   }
   stand() { this.sk.respawn('here'); this._events(); this._jumped(); }
   /** The skater is somewhere new: forget the motion so far and look at them afresh. */
@@ -156,7 +170,7 @@ class Game {
     if (!(this.still > 3)) this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));      // the picture under the menu stays as it is, and the phone cool
   }
   _drawReplay(dt) {
-    const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; this.body.update(live, v); this.horses.update(live, v, (h) => r.steed(h)); this.rides.update(live, v, (h) => r.steed(h)); this.life.rewind(r.i); this.life.update(live, v); this.locals.drawReplay(dt, this.r.camera); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;
+    const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; this.whaleView.list = []; this.body.update(live, v); this.horses.update(live, v, (h) => r.steed(h)); this.rides.update(live, v, (h) => r.steed(h)); this.life.rewind(r.i); this.life.update(live, v); this.locals.drawReplay(dt, this.r.camera); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;
     r.camera(this.r.camera, this.cam, dt, focus, this.portrait); this.audio.update(dt, v, this); this.ui.frame(dt, v); this.r.render(dt, _p(focus || v.p));
   }
   /** Slow orbit round the skater behind the title. */

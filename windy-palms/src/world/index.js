@@ -31,5 +31,5 @@ export async function buildWorld({ only, onProgress, strict = false, extra = [] 
   if (onProgress) await onProgress((list.length + 1) / (list.length + 2), 'Switching on the lights');
   const chunks = b.chunks(), h = {}; b.spawns.sort((p, q) => p.order - q.order);
   const groundAt = (x, z, from = 400) => (world.raycast(x, from + 0.2, z, 0, -1, 0, 80, h) ? h.y : Math.max(world.waterAt(x, z), WATER_Y));
-  return { b, world, chunks, signs: b.signs, glows: b.glows, waters: b.waters, spawns: b.spawns, lifts: b.lifts, gaps: b.gaps, zones: b.zones, box: [...BOUNDS], groundAt, report };
+  return { b, world, chunks, signs: b.signs, glows: b.glows, waters: b.waters, spawns: b.spawns, lifts: b.lifts, pads: b.pads, gaps: b.gaps, zones: b.zones, box: [...BOUNDS], groundAt, report };
 }

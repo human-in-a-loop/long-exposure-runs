@@ -75,7 +75,7 @@ export class Traffic {
     for (let i = 0; i < tries; i++) {
       const L = this.lanes[Math.floor(this.r() * this.lanes.length)], s = 6 + this.r() * (L.len - 26), x = L.x + DX[L.d] * s, z = L.z + DZ[L.d] * s; if (!ok(x, z, c)) continue;
       let free = true; for (const o of this.cars) { if (o === c || !o.lane) continue; if (o.lane === L ? Math.abs(o.s - s) < o.hz + c.hz + 9 : o.next === L && o.hold >= 0 ? o.lane.len + TURN_LEN[o.turn] - o.s + s < o.hz + c.hz + 14 : (x - o.x) ** 2 + (z - o.z) ** 2 < 100) { free = false; break; } } if (!free) continue;
-      c.lane = L; c.prev = null; c.s = s; c.v = c.want * 0.8; c.hold = -1; c.wait = 0; c.horn = 0; c.honks = 0; c.acc = 0; c.brake = 0; c.side = c.tail = c.aim = c.slide = c.aimT = 0; c.moved = this.t; this._choose(c); this._pose(c, 1); c.lean = 0; return true;
+      c.smash = 0; c.lane = L; c.prev = null; c.s = s; c.v = c.want * 0.8; c.hold = -1; c.wait = 0; c.horn = 0; c.honks = 0; c.acc = 0; c.brake = 0; c.side = c.tail = c.aim = c.slide = c.aimT = 0; c.moved = this.t; this._choose(c); this._pose(c, 1); c.lean = 0; return true;
     }
     return false;
   }
@@ -89,7 +89,7 @@ export class Traffic {
     // one look per frame for a car that is far away and unseen
     const c = this.cars[this.turnAt = (this.turnAt + 1) % this.cars.length], d2 = (c.x - px) ** 2 + (c.z - pz) ** 2;
     if (d2 > KEEP * KEEP && c.hold < 0 && !seen(c.x, c.z, 8)) { this._px = px; this._pz = pz; this._seen = seen; this._drop(c, this._ok || (this._ok = (x, z) => { const d = (x - this._px) ** 2 + (z - this._pz) ** 2; return d > NEAR * NEAR && d < 185 * 185 && !this._seen(x, z, 9); }), 5); }
-    this._track(sk); this._rush(sk); this._leaps(sk); for (const q of this.cars) if (q.lane) this._drive(q, dt, sk); for (const q of this.cars) if (q.lane) this._move(q, dt);
+    this._track(sk); this._rush(sk); this._leaps(sk); for (const q of this.cars) if (q.smash > 0) this._wreck(q, dt, sk, seen); for (const q of this.cars) if (q.lane && !(q.smash > 0)) this._drive(q, dt, sk); for (const q of this.cars) if (q.lane && !(q.smash > 0)) this._move(q, dt);
   }
 
   /** Where the skater is about to be: straight on, falling if in the air, or, halfway down a wall, shooting out along the ground from its foot. */
@@ -148,12 +148,18 @@ export class Traffic {
   /** Ramps the player leaves in the road are no reason to stop: cars roll up and over them. */
   bumps(dt, world, px, pz) {
     const any = world?.extra?.length > 0; for (const c of this.cars) {
+      if (c.smash > 0) { c.up = -0.55; c.fall = 0; c.tip = c.askew || 0.2; continue; }
       let y = 0, tip = 0; if (any && c.lane && (c.x - px) ** 2 + (c.z - pz) ** 2 < 90 * 90) { const s = Math.sin(c.yaw) * c.wb / 2, q = Math.cos(c.yaw) * c.wb / 2, f = this._bump(world, c.x + s, c.y, c.z + q), r = this._bump(world, c.x - s, c.y, c.z - q); y = (f + r) / 2; tip = Math.atan2(r - f, c.wb); }
       if (y > c.up) { c.fall = 0; c.up += (y - c.up) * Math.min(1, dt * 22); } else if (c.up > 0) { c.fall += 13 * dt; c.up = Math.max(y, c.up - c.fall * dt); } c.tip += (tip - c.tip) * Math.min(1, dt * 14);
     }
   }
   _bump(world, x, y, z) { return world.raycast(x, y + 2.4, z, 0, -1, 0, 2.4, _hit) ? clamp(_hit.y - y, 0, 1.4) : 0; }
 
+  /** A car a whale sat on stays where it is, then is quietly towed away. */
+  _wreck(c, dt, sk, seen) {
+    c.v = c.vx = c.vz = c.acc = c.horn = 0; c.brake = 1; if ((c.smash -= dt) > 0) return;
+    if (!c.lane || !this._drop(c, (x, z) => { const d = (x - sk.p[0]) ** 2 + (z - sk.p[2]) ** 2; return d > NEAR * NEAR && d < 185 * 185 && !seen(x, z, 9); }, 8)) c.smash = 1.5;
+  }
   _drive(c, dt, sk) {
     const L = c.lane, front = c.s + c.hz, toLine = L.len - 0.6 - front; let gap = 1e9, lv = 0;                    // distance to whatever is in front, and its speed
     for (const o of this.cars) {

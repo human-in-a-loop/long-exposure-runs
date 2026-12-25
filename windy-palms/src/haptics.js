@@ -14,6 +14,7 @@ export function feel(e) {
     case 'footLand': return e.speed > 6 && buzz('medium'); case 'hopOn': case 'climb': case 'mount': case 'dismount': case 'horseJump': case 'swimOut': return buzz('light'); case 'dive': case 'horseLand': case 'whoa': return buzz('medium'); case 'carHop': case 'takeoff': case 'touchdown': return buzz('light'); case 'carLand': return e.speed > 5 && buzz(e.speed > 12 ? 'heavy' : 'medium'); case 'crash': return buzz(e.speed > 10 ? 'heavy' : 'medium');
     case 'grindOn': case 'towOn': case 'dropin': case 'bonk': case 'wall': return buzz('medium');
     case 'bail': case 'splash': return buzz('bad');
+    case 'chute': return buzz('medium'); case 'whale': return buzz('heavy');
     case 'gap': case 'dare': return buzz('good');
   }
 }

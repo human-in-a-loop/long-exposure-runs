@@ -1,7 +1,7 @@
 // On a horse: it goes where the thumb points, turns the way horses do (slowly when fast), takes low steps in its stride and jumps.
 //
 // `p` is the ground under the saddle. A steed is a plain object the game owns: { id, name, p: [x, y, z], yaw, kind }. Without a kind it is a horse;
-// 'car' (drive.js) and 'heli' (fly.js) are got into and out of here too. sky: seconds until an empty helicopter has come down by itself.
+// 'car' (drive.js), 'heli' (fly.js) and 'glider' (glide.js) are got into and out of here too. sky: seconds until an empty helicopter has come down by itself.
 import { v3, set, copy, clamp, clamp01, lerp, damp, smoothstep, wrapPi } from './math.js';
 import { aim, solid, afoot } from './foot.js';
 
@@ -15,7 +15,7 @@ const strideOf = (sp) => lerp(1.7, 5.4, clamp01((sp - 1.2) / 11));
 
 /** How long and wide each is for whoever bumps into it, how high to clear it, how near to get in, and where to step out: metres to the left, metres ahead. */
 const SIDES = [[1, 0], [-1, 0], [1, -0.7], [-1, -0.7], [0, -1.7], [0, 1.9]], WIDE = [[1.75, 0], [-1.75, 0], [1.75, -1], [-1.75, -1], [0, -3.4], [0, 3.4]];
-const FORM = { horse: { a: -0.8, b: 1, r: 0.66, top: 1.5, reach: REACH, out: SIDES }, car: { a: -1.75, b: 1.75, r: 1.28, top: 1.15, reach: 3.4, out: WIDE }, heli: { a: -1, b: 0.8, r: 1.45, top: 2, reach: 3.4, out: WIDE } }, form = (h) => FORM[h.kind] || FORM.horse;
+const FORM = { horse: { a: -0.8, b: 1, r: 0.66, top: 1.5, reach: REACH, out: SIDES }, car: { a: -1.75, b: 1.75, r: 1.28, top: 1.15, reach: 3.4, out: WIDE }, heli: { a: -1, b: 0.8, r: 1.45, top: 2, reach: 3.4, out: WIDE }, glider: { a: -0.6, b: 0.8, r: 1.1, top: 2.4, reach: 3.2, out: WIDE } }, form = (h) => FORM[h.kind] || FORM.horse;
 
 /** What you could climb onto or into from here, or null. */
 export function steedNear(s) {
@@ -29,13 +29,13 @@ export function mount(s) {
 /** Out on whichever side has room. Out of a flying helicopter: board under the feet, good luck. */
 export function dismount(s) {
   const o = s.foot, h = o?.horse; if (!h) return false; const { p, w, v } = s, sn = Math.sin(o.yaw), cs = Math.cos(o.yaw), wy = w.waterAt(p[0], p[2]), wet = p[1] < wy - (h.kind ? -0.2 : 0.9); let to = null;
-  if (h.kind === 'heli' && o.air > 0 && o.alt > 2.2) { settle(s); const m = w.sphere(p[0] + cs * 1.7, p[1] + 1, p[2] - sn * 1.7, 0.5, _s) ? 0 : 1.7; s._snap(() => { p[0] += cs * m; p[2] -= sn * m; set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); s.mode = 'ground'; }); s.foot = null; s.dir = 1; s.groundT = 0; s.kappa = 0; set(s.n, 0, 1, 0); s.y0 = p[1]; s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw], drop: o.alt, sky: h.sky }); s._launch(false); s.chute = true; return true; }
+  if ((h.kind === 'heli' || h.kind === 'glider') && o.air > 0 && o.alt > 2.2) { settle(s); const m = w.sphere(p[0] + cs * 1.7, p[1] + 1, p[2] - sn * 1.7, 0.5, _s) ? 0 : 1.7; s._snap(() => { p[0] += cs * m; p[2] -= sn * m; set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); s.mode = 'ground'; }); s.foot = null; s.dir = 1; s.groundT = 0; s.kappa = 0; set(s.n, 0, 1, 0); s.y0 = p[1]; s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw], drop: o.alt, sky: h.sky }); s._launch(false); s.chute = true; return true; }
   for (const [x, z] of form(h).out) { const X = p[0] + cs * x + sn * z, Z = p[2] - sn * x + cs * z; if (w.sphere(X, p[1] + 1.1, Z, 0.3, _s) || w.raycast(p[0], p[1] + 1.4, p[2], (X - p[0]), 0, (Z - p[2]), 1, _h)) continue; if (wet) { to = [X, Math.min(p[1], wy - 0.9), Z]; break; } if (w.raycast(X, p[1] + 1, Z, 0, -1, 0, 2.2, _h) && _h.ny > 0.7) { to = [X, _h.y, Z]; break; } }
   settle(s); if (!to) to = [...p]; s._snap(() => { copy(p, to); set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); }); const k = o.sp > 1 ? 0.35 : 0; v[0] *= k; v[2] *= k; s.foot = afoot(); set(s.n, 0, 1, 0); if (o.air > 0) { s.foot.air = 1e-3; s.foot.jumped = true; } else v[1] = 0; if (wet) { s.foot.swim = 1; s.foot.wy = wy; s.foot.burst = 0; } s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw] }); return true;
 }
 /** Leave the horse standing where it is, on the ground below if it was in the air. */
-export function settle(s) { const o = s.foot, h = o?.horse; if (!h) return; copy(h.p, s.p); h.yaw = wrapPi(o.yaw); h.f = [...s.f]; h.up = [...s.up]; if (o.air > 0) { const y = s.p[1], wy = s.w.waterAt(s.p[0], s.p[2]); h.p[1] = Math.max(s.w.raycast(s.p[0], y + 0.5, s.p[2], 0, -1, 0, 420, _h) ? _h.y : wy, h.kind === 'heli' ? wy : h.kind ? wy - 0.42 : -1e3); if (h.kind) { h.f = [Math.sin(o.yaw), 0, Math.cos(o.yaw)]; h.up = [0, 1, 0]; h.sky = (y - h.p[1]) / SINK; } } }
-/** An empty helicopter comes down by itself, this fast. */
+export function settle(s) { const o = s.foot, h = o?.horse; if (!h) return; copy(h.p, s.p); h.yaw = wrapPi(o.yaw); h.f = [...s.f]; h.up = [...s.up]; if (o.air > 0) { const y = s.p[1], wy = s.w.waterAt(s.p[0], s.p[2]); h.p[1] = Math.max(s.w.raycast(s.p[0], y + 0.5, s.p[2], 0, -1, 0, 2400, _h) ? _h.y : wy, h.kind === 'heli' || h.kind === 'glider' ? wy : h.kind ? wy - 0.42 : -1e3); if (h.kind) { h.f = [Math.sin(o.yaw), 0, Math.cos(o.yaw)]; h.up = [0, 1, 0]; h.sink = Math.max(SINK, (y - h.p[1]) / 25); h.sky = (y - h.p[1]) / h.sink; } } }
+/** What is left in the air comes down by itself, at least this fast and never for much more than 25 seconds. */
 export const SINK = 7;
 /** How far the car's body stands above its usual place on the springs, for whoever draws the car and whoever sits in it. */
 export const spring = (v) => clamp(v.squash * 0.55, -0.12, 0.16) + 0.09 * Math.min(1, v.footAir * 7);

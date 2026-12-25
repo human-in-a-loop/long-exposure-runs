@@ -4,7 +4,7 @@ import { G, applyTime, TIMES, SENDS } from './globals.js';
 import { worldMaterials, layerOf } from './worldMaterial.js';
 import { noiseTexture, poolTexture } from './textures.js';
 import { paintSigns, signFonts } from './signs.js';
-import { makeSky, makeWater, makeGlows, Env } from './sky.js';
+import { makeSky, makeWater, makeSprawl, makeGlows, Env } from './sky.js';
 import { Shadows } from './shadows.js';
 import { Particles } from './particles.js';
 import { Pacer } from './pacer.js';
@@ -41,10 +41,13 @@ export class Renderer {
   setWorld(d) {
     this.addChunks(d.chunks);
     this.box = d.box || this.box; if (d.waters?.length) this.scene.add(this.water = makeWater([{ x0: -3400, x1: -430, z0: -3000, z1: 3000, y: d.waters[0].y }, { x0: -430, x1: 466, z0: 466, z1: 3000, y: d.waters[0].y - 0.4 }, ...d.waters]));
+    if (d.waters?.length) this.scene.add(makeSprawl([{ x0: 466, x1: 3400, z0: -3000, z1: 3000, y: d.waters[0].y - 0.8 }, { x0: -430, x1: 466, z0: -3000, z1: -556, y: d.waters[0].y - 0.8 }]));
     if (d.glows?.length) this.scene.add(makeGlows(d.glows));
     if (typeof document !== 'undefined') G.uSigns.value = paintSigns(d.signs || [], Math.min(8, this.gl.capabilities.getMaxAnisotropy()));
     const B = this.box; G.uPool.value = poolTexture(d.glows || [], B, d.groundAt || (() => 0)); G.uPoolBox.value.set(B[0], B[1], 1 / (B[2] - B[0]), 1 / (B[3] - B[1])); this.shadows.dirty();
   }
+  /** The city's vertices were moved in place (something heavy landed): send them to the card again. arrays: the Set of position arrays. */
+  refresh(arrays) { for (const m of this.chunks) { const a = m.geometry.attributes.position; if (arrays.has(a.array)) a.needsUpdate = true; } this.shadows.dirty(); }
   /** Add static geometry from Builder.chunks(), now or later. Returns a function that takes it away again. */
   addChunks(chunks) {
     const mine = [];

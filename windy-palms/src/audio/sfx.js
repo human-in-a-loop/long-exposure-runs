@@ -89,6 +89,8 @@ export class Sfx {
       case 'carHop': this.hit('hydro', { g: 0.5, rate: j }); this.hit('boing', { g: 0.16, rate: j * 0.7, at: 0.04 }); if (e.wet) this.hit('splash', { g: 0.3, rate: j }); break;
       case 'carLand': { const w = clamp(e.speed / 16); this.hit(e.wet ? 'splash' : 'thud', { g: 0.25 + 0.6 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.1 + 0.34 * w, rate: j * 0.8 }); if (e.speed > 9 && !e.wet) this.hit('scrape', { g: 0.4, rate: j * 0.8, at: 0.02 }); break; }
       case 'crash': { const w = clamp(e.speed / 20); this.hit('crunch', { g: 0.3 + 0.5 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.24 + 0.4 * w, rate: j * 0.9, at: 0.03 }); this.hit('thud', { g: 0.3 + 0.4 * w, rate: 0.8 }); break; }
+      case 'skydive': this.hit('whoosh', { g: 0.5, rate: 0.7 }); this.hit('whoosh', { g: 0.35, rate: 0.55, at: 0.6 }); break;
+      case 'chute': this.hit('wings', { g: 0.7, rate: 0.5 }); this.hit('thud', { g: 0.3, rate: 1.5, at: 0.08 }); break;
       case 'takeoff': this.hit(e.wet ? 'stroke' : 'whoosh', { g: 0.24, rate: j * 0.8 }); break; case 'touchdown': this.hit(e.wet ? 'splash' : 'land', { g: 0.4, rate: j * 0.8 }); break;
       case 'mount': if (e.kind === 'car') { this.hit('thud', { g: 0.35, rate: j * 1.4 }); this.hit('honk', { g: 0.3, rate: 0.86, at: 0.35 }); this.hit('honk', { g: 0.3, rate: 0.86, at: 0.52 }); break; } if (e.kind === 'heli') { this.hit('clack', { g: 0.4, rate: j * 0.8 }); this.hit('wings', { g: 0.4, rate: j * 0.8, at: 0.2 }); break; } this.hit('push', { g: 0.24, rate: j * 0.8 }); this.hit('snort', { g: 0.32, rate: j, at: 0.25 }); this.hit('neigh', { g: 0.34, rate: j, at: 0.6 }); break;
       case 'dismount': if (e.kind === 'car' || e.kind === 'heli') { this.hit(e.drop ? 'whoosh' : 'thud', { g: 0.4, rate: j * (e.drop ? 0.9 : 1.4) }); if (e.drop) this.hit('wings', { g: 0.5, rate: 0.6, at: 0.35 }); break; } this.hit('step', { g: 0.36, rate: j * 0.85, at: 0.1 }); this.hit(e.fell ? 'neigh' : 'snort', { g: 0.3, rate: j, at: 0.3 }); break;
@@ -140,6 +142,10 @@ export class Sfx {
       case 'local': { rest.local = this.t + 0.05; if (d > 40) break; const g = near(7);      // the other skaters
         if (m.what === 'pop') this.hit('pop', { g: 0.5 * g, rate: rnd(0.92, 1.08), pan }); else if (m.what === 'land') this.hit('catch', { g: 0.55 * g, rate: rnd(0.72, 0.85), pan }); else if (m.what === 'grindOn') this.hit(m.surf === SURF.METAL ? 'grindOnMetal' : 'grindOnStone', { g: 0.4 * g, rate: rnd(0.95, 1.05), pan });
         else { this.hit('thud', { g: 0.5 * g, pan }); this.hit('clatter', { g: 0.4 * g, at: 0.08, rate: rnd(0.92, 1.08), pan }); } break; }
+      case 'whales': this.hit('whalecall', { g: 0.5, rate: 0.8 }); this.hit('whalecall', { g: 0.3, rate: 1.1, at: 0.7, pan: 0.5 }); break;
+      case 'whale': { const g = near(14 * m.size); this.hit(m.wet ? 'splash' : 'whomp', { g: 0.95 * g, rate: rnd(0.95, 1.06) * (1.25 - 0.3 * m.size), pan }); if (!m.wet) this.hit('splash', { g: 0.3 * g, rate: 0.8, pan }); this.hit('whalecall', { g: 0.45 * g, rate: 1.4 - 0.45 * m.size, at: 0.35, pan }); break; }
+      case 'whaleSplash': this.hit('splash', { g: 0.3 * near(8), rate: rnd(0.95, 1.06) * (m.up ? 1.1 : 0.85), pan }); break;
+      case 'spout': this.hit('spout', { g: 0.4 * near(10), rate: rnd(0.95, 1.06) * (1.3 - 0.35 * m.size), pan }); break;
       case 'trainStop': this.hit('brakes', { g: 0.3 * near(30), rate: rnd(0.95, 1.04), pan }); break;
       case 'trainGo': [4, 2, 5].forEach((n, i) => this.note('ding', n, { g: 0.16 * near(24), at: i * 0.17, pan })); break;
       default:

@@ -13,6 +13,7 @@ if (ready) mod.registerHooks({ resolve: (spec, ctx, next) => (ctx.parentURL === 
 export class Renderer {
   constructor(canvas, { quality } = {}) { Object.assign(this, { canvas, quality, scene: new Scene(), actors: new Group(), camera: new PerspectiveCamera(60, 2, 0.12, 3200), particles: new Particles(), chunks: [], pacer: {}, gl: {}, frames: 0, paced: 0 }); this.scene.add(this.actors, this.particles.mesh); this.resize(); this.setTime('golden'); }
   setWorld(d) { this.addChunks(d.chunks); }
+  refresh() { this.redrawn = (this.redrawn || 0) + 1; }
   addChunks(c) { const mine = [...c]; this.chunks.push(...mine); return () => { for (const m of mine) this.chunks.splice(this.chunks.indexOf(m), 1); }; }
   setQuality(q) { this.quality = q; }
   setTime(id) { this.time = TIMES[id] ? id : 'golden'; applyTime(this.time); }
