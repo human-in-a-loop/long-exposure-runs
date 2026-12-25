@@ -28,3 +28,9 @@ test('every camera stays out of walls and keeps the skater ahead of it', () => {
   for (const { id } of REPLAY_CAMS) { if (id === 'chase') continue; r.start(sink()); r.set({ cam: id }); while (r.state.playing) { const v = r.update(1 / 60); r.camera(cam, null, 1 / 60, null, false); const [x, y, z] = cam.position.p; assert.ok([x, y, z, cam.fov].every(Number.isFinite), id); assert.ok(y > 0.2, `${id} below ground`); assert.ok(!(x > 3 && x < 4 && z > 30 && z < 60 && y < 6), `${id} inside the wall`); assert.ok(Math.hypot(x - v.p[0], z - v.p[2]) < 30, `${id} lost the skater`); } }
   void w;
 });
+test('walking replays with an even stride in slow motion, and climbs once', () => {
+  const { w } = makeWorld((b) => { ground(b); b.box(-4, 0, 6, 4, 0.9, 12, { mat: MAT.CONCRETE }); }), sk = new Skater(w), r = new Replay(sk, w), out = sink(); sk.reset([0, 0, 0], 0, 0);
+  for (let i = 0; i < 5 / STEP; i++) { const inp = emptyInput(); inp.hop = i === 5; inp.my = 1; sk.step(STEP, inp); for (const e of sk.drain()) r.event(e); r.record(); }
+  r.start(out); r.set({ speed: 0.2 }); let last = null, most = 0, climbed = 0; while (r.state.playing) { const v = r.update(1 / 60); if (last && v.mode === 'foot' && last.mode === 'foot') { let d = v.walk - last.walk; if (d < -0.5) d += 1; most = Math.max(most, Math.abs(d)); climbed = Math.max(climbed, v.climb); } last = { mode: v.mode, walk: v.walk }; }
+  assert.ok(most > 0.003 && most < 0.012, `one frame moves the stride by ${most}`); assert.ok(climbed > 0.9); assert.equal(out.events.filter((e) => e === 'climb').length, 1); assert.equal(out.events.filter((e) => e === 'hopOff').length, 1);
+});

@@ -7,7 +7,8 @@ export const REPLAY_CAMS = [{ id: 'chase', name: 'Chase' }, { id: 'fisheye', nam
 /** Interpolate two snapshots into `o` (everything that is not a vector comes from b). */
 export function blend(o, a, b, k) {
   const { q, p, v, up, f, n } = o; Object.assign(o, b);
-  o.q = quatSlerp(q, a.q, b.q, k); o.p = mix3(p, a.p, b.p, k); o.v = mix3(v, a.v, b.v, k); o.up = mix3(up, a.up, b.up, k); o.f = copy(f, b.f); o.n = copy(n, b.n); return o;
+  o.q = quatSlerp(q, a.q, b.q, k); o.p = mix3(p, a.p, b.p, k); o.v = mix3(v, a.v, b.v, k); o.up = mix3(up, a.up, b.up, k); o.f = copy(f, b.f); o.n = copy(n, b.n);
+  if (a.mode === 'foot' && b.mode === 'foot') { const d = b.walk - a.walk; o.walk = (a.walk + (d < -0.5 ? d + 1 : d) * k) % 1; if (a.climb > 0 && b.climb > a.climb) o.climb = lerp(a.climb, b.climb, k); } return o;
 }
 
 export class Replay {
