@@ -33,9 +33,9 @@ export class FollowCamera {
 
     const fall = clamp01(-v.v[1] / 22), rise = clamp01(v.v[1] / 12), big = clamp01((v.height || 0) / 7), fast = clamp01((sp - 6) / 22);
     const slope = clamp(-Math.atan2(v.v[1], Math.max(vh, 3)), -0.6, 1.0) * (foot ? 0.3 : air ? 0.35 : 0.62) * (v.vert ? 0 : 1);
-    const wantD = (portrait ? 5 : 4.25) * (heli ? 2.15 : car ? 1.62 : rides ? 1.42 : swims ? 0.84 : foot ? 0.88 : 1) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + (swims ? 0.16 : heli ? 0.1 : 0) + this.lift, -0.25, 1.35);
+    const wantD = v.chute ? (portrait ? 9 : 7.4) : (portrait ? 5 : 4.25) * (heli ? 2.15 : car ? 1.62 : rides ? 1.42 : swims ? 0.84 : foot ? 0.88 : 1) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = v.chute ? 0.1 + this.lift : clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + (swims ? 0.16 : heli ? 0.1 : 0) + this.lift, -0.25, 1.35);
     this.dist += (wantD - this.dist) * damp(3, dt); this.pitch += (wantP - this.pitch) * damp(air ? 2.2 : 3.4, dt);
-    const U = v.mode === 'ground' ? v.up : UP, ty = P[1] + (bail ? 0.4 : heli ? 1.7 : car ? 1.2 : rides ? 1.75 : swims ? 1.5 : 0.95 * U[1]) + (air ? rise * 0.2 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = damp(air ? 12 : 16, dt), lead = 0.075 * clamp01(0.3 + 0.7 * U[1]);      // upside down in a loop, the skater's middle hangs below the wheels
+    const U = v.mode === 'ground' ? v.up : UP, ty = P[1] + (bail ? 0.4 : heli ? 1.7 : car ? 1.2 : rides ? 1.75 : swims ? 1.5 : 0.95 * U[1]) + (air ? rise * 0.2 : 0) + (v.chute ? 1.1 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = damp(air ? 12 : 16, dt), lead = 0.075 * clamp01(0.3 + 0.7 * U[1]);      // upside down in a loop, the skater's middle hangs below the wheels
     const tx = P[0] + (bail ? 0 : vx * lead + 0.95 * U[0]), tz = P[2] + (bail ? 0 : vz * lead + 0.95 * U[2]);
     if (!k) { this.t[0] = tx; this.t[1] = ty; this.t[2] = tz; this.dist = wantD; this.pitch = wantP; } else { this.t[0] += (tx - this.t[0]) * sx; this.t[1] += (ty - this.t[1]) * sy; this.t[2] += (tz - this.t[2]) * sx; }
     const cam = this.cam, T = this.t, yaw = this.yaw + this.orbit;
