@@ -11,7 +11,7 @@ export const G = {
   uNoise: { value: null }, uSigns: { value: null }, uEnv: { value: null },
   uShFar: { value: null }, uShNear: { value: null }, uShDyn: { value: null },
   uShFarM: { value: new Matrix4() }, uShNearM: { value: new Matrix4() }, uShDynM: { value: new Matrix4() }, uShNearC: { value: new Vector4(0, 0, 0, 1) }, uShOn: { value: v(0, 0, 0) },
-  uPool: { value: null }, uPoolBox: { value: new Vector4(0, 0, 1, 1) }, uBlob: { value: new Vector4(0, -999, 0, 0) }, uRes: { value: new Vector2(1, 1) },
+  uPool: { value: null }, uPoolBox: { value: new Vector4(0, 0, 1, 1) }, uBlob: { value: new Vector4(0, -999, 0, 0) }, uLamp: { value: new Vector4(0, -999, 0, 0) }, uRes: { value: new Vector2(1, 1) },
 };
 
 const lin = (hex, k = 1) => { const c = new Color(hex); return v(c.r * k, c.g * k, c.b * k); };   // three converts hex to linear for us

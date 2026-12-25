@@ -10,7 +10,8 @@ export function makeSky() {
     fragmentShader: HEAD + CLOUDS + /* glsl */`
 in vec3 vD; out vec4 outCol;
 void main() {
-  vec3 d = normalize(vD); float s = dot(d, uSunDir), o = max(1. - s, 0.); vec3 c = cloudy(d, skyCol(d));
+  vec3 d = normalize(vD); if (uEye.y < -6.15) { outCol = vec4(tone(deepCol(uEye.y) * (1. + 1.1 * max(d.y, 0.) * max(d.y, 0.))) + (hash21(gl_FragCoord.xy) - .5) / 200., 1.); return; }
+  float s = dot(d, uSunDir), o = max(1. - s, 0.); vec3 c = cloudy(d, skyCol(d));
   if (uNight > .3 && d.y > 0.) {
     vec2 g = d.xz / (1. + d.y) * 80., id = floor(g), q = fract(g) - .5 - (vec2(hash21(id + 3.), hash21(id + 9.)) - .5) * .7; float h = hash21(id);
     c += mix(vec3(.7, .8, 1.), vec3(1., .85, .7), hash21(id + 17.)) * step(.9, h) * (1. - smoothstep(0., .05 + .07 * hash21(id + 5.), length(q))) * (uNight - .3) * 1.7 * smoothstep(.02, .35, d.y) * (.75 + .25 * sin(uTime * 2. + h * 90.));
@@ -73,7 +74,7 @@ void main() {
   vec4 a = texture(uNoise, vP.xz * vec2(.05, .034) + vec2(t, t * .4)), b = texture(uNoise, vP.xz * vec2(.13, .09) - vec2(t * 1.3, -t)), c0 = texture(uNoise, vP.xz * .009 + vec2(t * .15, 0.));
   if (V.y < 0.) {
     float rip = smoothstep(.42, .78, a.g * .55 + b.r * .45), thin = smoothstep(4., 45., l); vec3 u = mix(uWater * .9, vec3(.22, .6, .66) * (uSunCol * .12 + uAmbSky * .7), rip);
-    outCol = vec4(tone(mix(u, uWater * .3, thin)), mix(.55, .96, thin) + rip * .2); return;
+    float gone = 1. - exp(-l * .014); outCol = vec4(tone(mix(mix(u, uWater * .3, thin), deepCol(uEye.y), gone)), mix(mix(.55, .96, thin) + rip * .2, 1., gone)); return;
   }
   vec2 slope = vec2(a.g + b.r - 1., a.r + b.g - 1.); vec3 n = normalize(vec3(slope.x * .36 * k + (c0.g - .5) * .06, 1., slope.y * .36 * k + (c0.r - .5) * .06));
   float ndv = max(dot(V, n), 0.), f = .025 + .975 * pow(1. - ndv, 5.); vec3 r = reflect(-V, n); r.y = abs(r.y) + .07 + .45 * smoothstep(100., 900., l); float sh = sunShade(vP, vec3(0., 1., 0.));

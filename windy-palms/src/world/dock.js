@@ -20,6 +20,6 @@ export function build(b) {
   for (const [x, s] of [[x0 + 1.2, -1], [x0 + 1.2, 1], [-428, -1]]) b.at(x, y, z + s * (h - 0.4), 0, () => lantern(b, { h: 3.2, c: PAL.tangerine, pool: 9 }));
   b.box(-381, y, z - h - 0.1, -380.7, y + 2.3, z - h + 0.15, { ...POST, solid: true }); b.box(-383, y + 1.5, z - h - 0.14, -378.7, y + 2.6, z - h - 0.02, { mat: MAT.PLAIN, c: 0x1f7a8c, solid: false });
   // the bed of the bay carries on down past the end of the beach
-  b.quad([-500, WATER_Y - 24, -224], [-500, WATER_Y - 24, 300], [-430, -10.06, 300], [-430, -10.06, -224], { mat: MAT.SAND, surf: SURF.SAND, c: PAL.sand, solid: false });
+  b.quad([-505, -31, -224], [-505, -31, 300], [-430, -10.06, 300], [-430, -10.06, -224], { mat: MAT.SAND, surf: SURF.SAND, c: PAL.sand, solid: false });
   b.zone({ name: 'Boat Dock', sub: 'Tap the boat button to cast off', box: [x0, -8, z - h - REACH, x1, -1, z + h + REACH] });
 }

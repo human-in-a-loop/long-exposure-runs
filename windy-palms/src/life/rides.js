@@ -5,7 +5,7 @@ import { Shape, shapeMaterial, Batch, LAMP, GLASS, CHROME, RUBBER, DARK } from '
 const TAU = Math.PI * 2, PAINT = { slot: 1, gloss: 0.74 }, TRIM = { slot: 2, gloss: 0.6 }, CREAM = { c: 0xf6ecd6, gloss: 0.5 }, GOLD = { c: 0xf0b63c, gloss: 0.78 }, PALM = { c: 0x3f9a4c, gloss: 0.4 };
 const HEAD = { c: 0xfff1d2, lamp: LAMP.HEAD, gloss: 0.5 }, TAIL = { c: 0xe02a22, lamp: LAMP.TAIL, gloss: 0.5 };
 /** Which bits move: wheels roll and steer, rotors turn, wings flap, the steering wheel turns. Everything but the wheels rides on the springs. */
-export const PART = { BODY: 0, FRONT: 1, REAR: 2, ROTOR: 3, TAIL: 4, WING: 5, HELM: 6, FIXED: 7 };
+export const PART = { BODY: 0, FRONT: 1, REAR: 2, ROTOR: 3, TAIL: 4, WING: 5, HELM: 6, FIXED: 7, ARM: 8, FIN: 9 };
 export const AXLES = { r: 0.34, zf: 1.52, zr: -1.42, x: 0.8 }, HELM = [0.38, 0.93, 0.24], MAST = [0, 2.82, -0.42], SPINNER = [0.2, 1.42, -2.72];
 const both = (s, fn) => { fn(s); s.at(0, 0, 0, { sx: -1 }, () => fn(s)); }, disc = (r, z, n) => Array.from({ length: n }, (_, i) => [Math.cos(TAU * i / n) * r, Math.sin(TAU * i / n) * r, z]);
 
@@ -78,6 +78,8 @@ function canopy() {
 // iPos x y z and size · iTurn which way it is turned · iSpin wheels or rotor, steering, tail rotor, height on the springs · iGlow brake light, wing beat
 const VHEAD = /* glsl */`in vec4 iPos, iTurn, iSpin, iC1, iC2; in vec2 iGlow; vec2 spin(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); } vec3 turned(vec3 v) { vec3 t = 2. * cross(iTurn.xyz, v); return v + iTurn.w * t + cross(iTurn.xyz, t); }`;
 const f = (v) => v.toFixed(4), VBODY = /* glsl */`{ vec3 q = transformed, n = objectNormal; float p = part.x, L = part.z; if (part.y > .5) vDye.rgb = pow((part.y < 1.5 ? iC1 : iC2).rgb, vec3(2.2));
+  if (p > 7.5 && p < 8.5) { float d = max(0., q.z - 1.6), w = uTime * 2.1 + atan(q.y, q.x) * 1.7; q.x += sin(w + q.z * .55) * d * .085; q.y += cos(w * .8 + q.z * .5) * d * .07; }
+  if (p > 8.5) q.y += sin(uTime * 1.9 - abs(q.x) * .9) * q.x * q.x * .06;
   if (p > .5 && p < 2.5) { vec2 o = vec2(${f(AXLES.r)}, p < 1.5 ? ${f(AXLES.zf)} : ${f(AXLES.zr)}); q.yz = o + spin(q.yz - o, iSpin.x); n.yz = spin(n.yz, iSpin.x); if (p < 1.5) { vec2 h = vec2(sign(q.x) * ${f(AXLES.x)}, o.y); q.xz = h + spin(q.xz - h, -iSpin.y) + vec2(sign(q.x) * abs(iSpin.y) * .12, 0.); n.xz = spin(n.xz, -iSpin.y); } q.y += max(0., iSpin.w * -.2); }
   else {
     if (p > 2.5 && p < 3.5) { vec2 o = vec2(${f(MAST[0])}, ${f(MAST[2])}), r = q.xz - o; q.y += dot(r, r) * mix(-.045, .022, iGlow.y); q.xz = o + spin(r, iSpin.x); n.xz = spin(n.xz, iSpin.x); }
@@ -121,4 +123,25 @@ function boat() {
   both(s, () => { s.with({ c: 0x2b2830, gloss: 0 }, () => { for (const z of [-1.4, 0.4]) s.at(1.2, 0.34, z, { pitch: Math.PI / 2 }, () => s.cyl(-0.3, 0.3, 0.1, 0.1, 8)); }); s.with(HEAD, () => s.at(0.4, 0.86, 2.34, () => s.ball(0.07, 0.07, 0.07, 7, 5))); });
   return s;
 }
-export const garage = (cars, helis, gliders = 0, boats = 0) => ({ boat: make(boat(), 'boat', Math.max(1, boats), 40), glider: make(hangGlider(), 'glider', Math.max(1, gliders), 40), car: make(lowrider(), 'lowrider', cars, 38), heli: make(bumble(), 'bumble', helis, 50), chute: make(canopy(), 'canopy', 1, 60) });
+/** Colossal, and friendly about it. The mantle trails behind, arms lead the way, and the rider sits on top of its head between two eyes like dinner tables. */
+function squid() {
+  const s = new Shape(), SKIN = { slot: 1, gloss: 0.62 }, PALE = { slot: 2, gloss: 0.55 }, SPOT = { c: 0x7ff8ff, lamp: LAMP.ALWAYS, gloss: 0.3 };
+  const hoop = (z, rx, ry, cy, n = 10) => Array.from({ length: n }, (_, i) => { const a = TAU * i / n; return [rx * Math.cos(a), cy + ry * Math.sin(a), z]; });
+  s.with(SKIN, () => s.loft([[-13, 0.12, 0.12, 0.3], [-11.2, 0.95, 0.85, 0.25], [-8.6, 1.95, 1.6, 0.15], [-5.6, 2.35, 1.85, 0.05], [-3, 1.9, 1.45, 0], [-1.9, 1.35, 1.1, 0]].map(([z, rx, ry, cy]) => hoop(z, rx, ry, cy, 12)), { caps: true }));
+  s.with({ ...PALE, part: PART.FIN }, () => { for (const e of [1, -1]) { s.leaf([[0, 0.55, -13.4], [e * 2.6, 0.2, -12.2], [e * 4.6, -0.35, -10.2], [e * 2.6, 0.4, -9]]); s.leaf([[0, 0.55, -13.4], [e * 2.6, 0.4, -9], [e * 1.2, 0.8, -8], [0, 0.9, -7.8]]); } });
+  s.with(SKIN, () => s.at(0, 0, -0.4, () => s.ball(1.75, 1.45, 2.1, 14, 9)));
+  for (const e of [1, -1]) { s.with({ c: 0xfff6e8, gloss: 0.9 }, () => s.at(e * 1.5, 0.15, 0.25, () => s.ball(0.55, 0.95, 0.95, 10, 8))); s.with({ c: 0x151018, gloss: 0.96 }, () => s.at(e * 1.93, 0.2, 0.4, () => s.ball(0.22, 0.56, 0.56, 9, 7))); s.with({ c: 0xffffff, lamp: LAMP.ALWAYS }, () => s.at(e * 2.13, 0.42, 0.58, () => s.ball(0.06, 0.14, 0.14, 6, 4))); s.with(SKIN, () => s.at(e * 1.32, 0.95, 0.2, { roll: -e * 0.5 }, () => s.ball(0.7, 0.26, 1.05, 9, 5))); }
+  const arm = (pts, radii, style, n = 6) => s.with(style, () => s.loft(pts.map(([x, y, z], i) => hoop(z, radii[i], radii[i], y, n).map((q) => [q[0] + x, q[1], q[2]]))));
+  for (let k = 0; k < 8; k++) {
+    const a = TAU * (k + 0.5) / 8, c = Math.cos(a), d = Math.sin(a), P = [], R = [];
+    for (let i = 0; i <= 6; i++) { P.push([c * (0.85 + i * 0.24 + i * i * 0.012), d * (0.6 + i * 0.13) - i * i * 0.02, 1.1 + i * 1.32]); R.push(0.46 * (1 - i / 6.6)); }
+    arm(P, R, { ...SKIN, part: PART.ARM }); s.with({ ...PALE, part: PART.ARM }, () => { for (let i = 1; i < 6; i++) { const [x, y, z] = P[i]; s.at(x - c * R[i] * 0.85, y - d * R[i] * 0.85, z, () => s.ball(R[i] * 0.42, R[i] * 0.42, R[i] * 0.42, 5, 3)); } });
+  }
+  for (const e of [1, -1]) {
+    const P = [[e * 0.5, -0.5, 1.4], [e * 1.2, -1.1, 4], [e * 1.9, -1.4, 7], [e * 2.1, -1.2, 10], [e * 1.8, -1, 12.6]]; arm(P, [0.24, 0.17, 0.14, 0.13, 0.2], { ...SKIN, part: PART.ARM }, 5);
+    s.with({ ...PALE, part: PART.ARM }, () => s.at(e * 1.6, -0.95, 13.8, () => s.ball(0.55, 0.24, 1.35, 9, 6)));
+  }
+  for (let i = 0; i < 9; i++) for (const e of [1, -1]) { const z = -10 + i * 0.92, rx = i < 2 ? 1.2 + i * 0.4 : i < 7 ? 2.15 : 1.7; s.with(SPOT, () => s.at(e * rx * 0.9, 0.62 + (i % 2) * 0.22, z, () => s.ball(0.11, 0.11, 0.11, 5, 3))); }
+  return s;
+}
+export const garage = (cars, helis, gliders = 0, boats = 0) => ({ squid: make(squid(), 'squid', 1, 50), boat: make(boat(), 'boat', Math.max(1, boats), 40), glider: make(hangGlider(), 'glider', Math.max(1, gliders), 40), car: make(lowrider(), 'lowrider', cars, 38), heli: make(bumble(), 'bumble', helis, 50), chute: make(canopy(), 'canopy', 1, 60) });

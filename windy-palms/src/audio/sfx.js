@@ -88,6 +88,7 @@ export class Sfx {
       case 'cast': this.hit('whoosh', { g: 0.22, rate: j * 1.6 }); break; case 'plop': this.hit('stroke', { g: 0.3, rate: j * 1.7 }); break; case 'reelIn': this.hit('flick', { g: 0.3, rate: j * 0.7 }); break;
       case 'bite': this.hit('splash', { g: 0.3, rate: j * 1.6 }); for (let i = 0; i < 3; i++) this.note('ding', 4, { g: 0.26, at: i * 0.11, oct: 1 }); break;
       case 'caught': this.hit('splash', { g: 0.5, rate: j }); [0, 2, 4, 6].forEach((n, i) => this.note('ding', n, { g: 0.24, at: 0.15 + i * 0.09, oct: 1 })); break;
+      case 'ink': this.hit('whoosh', { g: 0.5, rate: j * 0.5 }); this.hit('splash', { g: 0.25, rate: j * 0.55, at: 0.05 }); break; case 'squidCave': [0, 3, 5, 7, 10].forEach((n, i) => this.note('ding', n, { g: 0.2, at: i * 0.22 })); break;
       case 'gotRod': [0, 3, 5].forEach((n, i) => this.note('ding', n, { g: 0.24, at: i * 0.1, oct: 1 })); break;
       case 'swimOut': this.hit('stroke', { g: 0.35, rate: j * 0.75 }); this.hit('slap', { g: 0.3, rate: j * 0.8, at: 0.12 }); this.hit('stroke', { g: 0.2, rate: j * 1.3, at: 0.4 }); break;
       case 'carHop': this.hit('hydro', { g: 0.5, rate: j }); this.hit('boing', { g: 0.16, rate: j * 0.7, at: 0.04 }); if (e.wet) this.hit('splash', { g: 0.3, rate: j }); break;

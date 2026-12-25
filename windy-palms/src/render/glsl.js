@@ -6,7 +6,7 @@ export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DShadow; precision highp samplerCube;
 uniform vec3 uSunDir, uSunCol, uSunGlow, uSkyTop, uSkyMid, uSkyLow, uSkyAnti, uAmbSky, uAmbGnd, uAmbSide, uEye, uWater, uShadeTint;
 uniform float uFogD, uExposure, uNight, uTime;
-uniform sampler2D uNoise, uPool; uniform vec4 uPoolBox, uBlob; uniform samplerCube uEnv;
+uniform sampler2D uNoise, uPool; uniform vec4 uPoolBox, uBlob, uLamp; uniform samplerCube uEnv;
 uniform sampler2DShadow uShFar, uShNear, uShDyn; uniform mat4 uShFarM, uShNearM, uShDynM; uniform vec4 uShNearC; uniform vec3 uShOn;
 
 float hash21(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -63,10 +63,13 @@ vec3 tone(vec3 c) {
   c = mix(c, vec3(q) * vec3(1., .985, .95), .72 * smoothstep(.9, 4., pk)); c = pow(c, vec3(.4545));
   float l = dot(c, vec3(.3, .55, .15)); c = mix(c, c * c * (3. - 2. * c), .32); return c + uShadeTint * sq(1. - l);
 }
+/** The colour of the water round about at this height. */
+vec3 deepCol(float y) { return mix(uWater * .62 + vec3(0., .02, .034), vec3(.001, .006, .016), smoothstep(0., 62., -6. - y)); }
 /** Aerial haze, tone curve and output encoding. */
 vec4 finish(vec3 c, vec3 p, float a) {
-  float under = -6.15 - p.y; if (under > 0.) c = mix(c, uWater * .5 + vec3(0., .012, .022) * (1. - smoothstep(0., 40., under)), 1. - exp(-under * .07));      // below the sea all goes blue, then black
+  float under = -6.15 - p.y; if (under > 0.) c = mix(c, deepCol(p.y), (1. - exp(-under * .07)) * (1. - .84 * (1. - smoothstep(9., 30., distance(p, uLamp.xyz))) * uLamp.w));      // below the sea all goes blue, then black, except near a light
   vec3 d = p - uEye; float l = length(d); d /= max(l, 1e-4);
+  if (uEye.y < -6.15) return vec4(tone(mix(c, deepCol(uEye.y), 1. - exp(-l * .0105))), a);      // looking about under water
   float k = 1. - exp(-l * uFogD * mix(1., .45, clamp((p.y + uEye.y) * .004, 0., 1.)) * (1. - .55 * clamp((uEye.y - 120.) * .0011, 0., 1.))), s = dot(d, uSunDir);
   return vec4(tone(mix(c, horizon(s) + sunBloom(s) * .8, k * (.62 + .33 * k))), a);
 }

@@ -74,3 +74,27 @@ test('the fish keep to the water', async () => {
   assert.ok(S.schools.length > 60); assert.equal(new Set(S.schools.map((s) => s.kind)).size, 10);
   for (const [x, z] of [[-430, DOCK.z], [30, 700], [760, 0]]) { for (let i = 0; i < 400; i++) S.update(1 / 60, { x, y: 2, z }, [x, -7, z], { burst() {} }); for (const k in S.batch) { const D = S.batch[k].data.iPos; for (let j = 0; j < S.n[k]; j++) assert.ok(Number.isFinite(D[j * 4]) && D[j * 4 + 1] < WATER_Y + 5, `${k} at ${D[j * 4 + 1]}`); } }
 });
+
+const { CAVE, ISLE, radius, seabed, caveE } = await import('../src/world/isle.js');
+const { mount } = await import('../src/core/ride.js');
+/** On the squid, out over the drop on the cave's side, where the button puts you. */
+const onSquid = () => {
+  const a = Math.atan2(CAVE.z - ISLE.z, CAVE.x - ISLE.x) + 0.06, r = radius(a) + 66, x = ISLE.x + Math.cos(a) * r, z = ISLE.z + Math.sin(a) * r, yaw = Math.atan2(CAVE.x - CAVE.r - 60 - x, CAVE.z - z);
+  const h = { ...RIDES.find((q) => q.kind === 'squid'), p: [x, -6.5, z], yaw }, s = new Skater(w, { swims: true, bounds: OCEAN, steeds: [h] }); s.reset([x, -6.5, z], yaw, 0); run(s, 0.1, (n, q, i) => { i.hop = n === 0; }); h.p = [...s.p]; assert.ok(mount(s), 'not mounted'); s.drain(); return { s, h };
+};
+
+test('left alone, the squid takes you down into the cave, and brings you back up to get off', () => {
+  const { s } = onSquid(); let low = 0, ashore = 0, buried = 0;
+  const watch = () => { low = Math.min(low, s.p[1]); if (beyond(s.p[0], s.p[2]) < 20) ashore++; if (s.p[1] < seabed(s.p[0], s.p[2]) - 0.5) buried++; };
+  let ev = run(s, 45, watch);
+  assert.ok(ev.some((e) => e.type === 'squidCave'), `never arrived: ${s.p.map((v) => v.toFixed(0))}`); assert.ok(caveE(...s.p) < 1, 'did not stay in'); assert.ok(low < -70, `only to ${low.toFixed(0)}`); assert.equal(ashore, 0); assert.equal(buried, 0);
+  ev = run(s, 45, (n, q, i) => { i.hop = n === 0; watch(); });
+  assert.ok(ev.some((e) => e.type === 'squidRise')); assert.ok(ev.some((e) => e.type === 'squidUp'), `still down: ${s.p.map((v) => v.toFixed(0))}`); assert.ok(s.p[1] > -8 && s.foot && !s.foot.horse, `${s.p}`);
+});
+
+test('steered, the squid dives, rises, and cannot be driven through the cave wall or into the island', () => {
+  const { s } = onSquid(); run(s, 6, (n, q, i) => { i.lift = -1; i.my = 1; }); assert.ok(s.p[1] < -40, `${s.p[1]}`); const y = s.p[1];
+  run(s, 2, (n, q, i) => { i.lift = 1; i.my = 0; }); assert.ok(s.p[1] > y + 8);
+  // hard at the back of the cave from outside, and then at the island
+  for (const [to, secs] of [[[CAVE.x, CAVE.z + 200], 12], [[ISLE.x, ISLE.z], 30]]) run(s, secs, (n, q, i) => { const d = Math.atan2(to[0] - q.p[0], to[1] - q.p[2]) - q.foot.yaw, t = Math.atan2(Math.sin(d), Math.cos(d)); i.mx = Math.max(-1, Math.min(1, -t * 2)); i.my = 1; i.lift = q.p[1] > -60 ? -0.6 : 0; assert.ok(beyond(q.p[0], q.p[2]) > 8, `ashore at ${q.p.map((v) => v.toFixed(0))}`); });
+});

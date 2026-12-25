@@ -63,6 +63,7 @@ export class UI {
   toHorse() { const h = this.g.toHorse(); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, 'Tap the horse button to climb on.', 2600); this.hud.skipArea = ''; }
   toRide(kind) { const h = this.g.toRide(kind); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, kind === 'car' ? 'Tap the car button to get in.' : kind === 'boat' ? 'Tap the boat button to cast off.' : kind === 'glider' ? 'Tap the glider button to pick it up.' : 'Tap the helicopter button to climb in.', 2600); this.hud.skipArea = ''; }
   toRoof() { const q = this.g.toRoof(); if (!q) return; this.resume(); this.sound('travel'); this.hud.banner('area', q.name, 'The hang glider is up here. Or just walk off.', 3200); this.hud.skipArea = ''; }
+  summonSquid() { this.resume(); if (!this.g.summonSquid()) return; this.sound('travel'); this.hud.banner('area', 'Tiny, the colossal squid', 'Steer any time, or let it take you down to the cave.', 3600); this.hud.skipArea = ''; }
   rainWhales() { this.resume(); this.g.rainWhales(); }
   causeChaos() { this.resume(); this.g.causeChaos(); }
   toWater() { this.g.toWater(); this.resume(); this.sound('travel'); this.hud.banner('area', 'Water', 'Walk in and swim.', 2200); }

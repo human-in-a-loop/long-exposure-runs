@@ -15,12 +15,12 @@ const strideOf = (sp) => lerp(1.7, 5.4, clamp01((sp - 1.2) / 11));
 
 /** How long and wide each is for whoever bumps into it, how high to clear it, how near to get in, and where to step out: metres to the left, metres ahead. */
 const SIDES = [[1, 0], [-1, 0], [1, -0.7], [-1, -0.7], [0, -1.7], [0, 1.9]], WIDE = [[1.75, 0], [-1.75, 0], [1.75, -1], [-1.75, -1], [0, -3.4], [0, 3.4]];
-const FORM = { horse: { a: -0.8, b: 1, r: 0.66, top: 1.5, reach: REACH, out: SIDES }, car: { a: -1.75, b: 1.75, r: 1.28, top: 1.15, reach: 3.4, out: WIDE }, heli: { a: -1, b: 0.8, r: 1.45, top: 2, reach: 3.4, out: WIDE }, glider: { a: -0.6, b: 0.8, r: 1.1, top: 2.4, reach: 3.2, out: WIDE }, boat: { a: -1.7, b: 1.7, r: 1.3, top: 1.1, reach: 4.3, out: [[2.4, 0], [-2.4, 0], [3.3, 0], [-3.3, 0], [2.4, -1.6], [-2.4, -1.6], [0, -4], [0, 4]] } }, form = (h) => FORM[h.kind] || FORM.horse;
+const FORM = { horse: { a: -0.8, b: 1, r: 0.66, top: 1.5, reach: REACH, out: SIDES }, car: { a: -1.75, b: 1.75, r: 1.28, top: 1.15, reach: 3.4, out: WIDE }, heli: { a: -1, b: 0.8, r: 1.45, top: 2, reach: 3.4, out: WIDE }, glider: { a: -0.6, b: 0.8, r: 1.1, top: 2.4, reach: 3.2, out: WIDE }, boat: { a: -1.7, b: 1.7, r: 1.3, top: 1.1, reach: 4.3, out: [[2.4, 0], [-2.4, 0], [3.3, 0], [-3.3, 0], [2.4, -1.6], [-2.4, -1.6], [0, -4], [0, 4]] }, squid: { a: -6, b: 2, r: 2.5, top: 2.2, reach: 7, out: [[4.2, 0], [-4.2, 0], [4.2, -3], [-4.2, -3], [0, 5]] } }, form = (h) => FORM[h.kind] || FORM.horse;
 
 /** What you could climb onto or into from here, or null. */
 export function steedNear(s) {
   if (!s.steeds.length || s.mode !== 'ground' && s.mode !== 'foot' || s.speed > 6 || s.foot && (s.foot.horse || s.foot.climb)) return null; let best = null, d = 1e9;
-  for (const h of s.steeds) { const F = form(h), x = s.p[0] - h.p[0], z = s.p[2] - h.p[2], sn = Math.sin(h.yaw), cs = Math.cos(h.yaw), a = h.kind ? clamp(x * sn + z * cs, F.a, F.b) : 0, q = (x - sn * a) ** 2 + (z - cs * a) ** 2; if (q < d && q < form(h).reach ** 2 && Math.abs(h.p[1] - s.p[1]) < 1.6 && !(h.sky > 0)) { d = q; best = h; } } return best;
+  for (const h of s.steeds) { const F = form(h), x = s.p[0] - h.p[0], z = s.p[2] - h.p[2], sn = Math.sin(h.yaw), cs = Math.cos(h.yaw), a = h.kind ? clamp(x * sn + z * cs, F.a, F.b) : 0, q = (x - sn * a) ** 2 + (z - cs * a) ** 2; if (q < d && q < form(h).reach ** 2 && Math.abs(h.p[1] - s.p[1]) < 1.6 && !(h.sky > 0) && !h.gone) { d = q; best = h; } } return best;
 }
 export function mount(s) {
   const h = steedNear(s); if (!h) return false; const board = !s.foot; if (board) s._quit(); s.emit('mount', { id: h.id, name: h.name, kind: h.kind || 'horse', board, from: [...h.p, h.yaw] });
@@ -28,10 +28,13 @@ export function mount(s) {
 }
 /** Out on whichever side has room. Out of a flying helicopter: board under the feet, good luck. */
 export function dismount(s) {
-  const o = s.foot, h = o?.horse; if (!h) return false; const { p, w, v } = s, sn = Math.sin(o.yaw), cs = Math.cos(o.yaw), wy = w.waterAt(p[0], p[2]), wet = p[1] < wy - (h.kind ? -0.2 : 0.9); let to = null;
+  const o = s.foot, h = o?.horse; if (!h) return false; const { p, w, v } = s, sn = Math.sin(o.yaw), cs = Math.cos(o.yaw), wy = w.waterAt(p[0], p[2]);
+  // nobody gets off at the bottom of the sea: it takes you up first
+  if (h.kind === 'squid' && p[1] < wy - 2.5) { if (!o.rise) { o.rise = true; s.emit('squidRise', {}); } return false; }
+  const wet = p[1] < wy - (h.kind ? -0.2 : 0.9); let to = null;
   if ((h.kind === 'heli' || h.kind === 'glider') && o.air > 0 && o.alt > 2.2) { settle(s); const m = w.sphere(p[0] + cs * 1.7, p[1] + 1, p[2] - sn * 1.7, 0.5, _s) ? 0 : 1.7; s._snap(() => { p[0] += cs * m; p[2] -= sn * m; set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); s.mode = 'ground'; }); s.foot = null; s.dir = 1; s.groundT = 0; s.kappa = 0; set(s.n, 0, 1, 0); s.y0 = p[1]; s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw], drop: o.alt, sky: h.sky }); s._launch(false); if (o.alt > 7) { s.high = true; s.shouted = false; s.emit('skydive', { alt: o.alt }); } return true; }
   // out of a boat and up on to a dock, if there is one alongside
-  if (h.kind === 'boat') for (const [x, z] of form(h).out) { const X = p[0] + cs * x + sn * z, Z = p[2] - sn * x + cs * z; if (w.raycast(X, p[1] + 2.4, Z, 0, -1, 0, 2.2, _h) && _h.ny > 0.7 && _h.y > wy + 0.3 && !w.sphere(X, _h.y + 1, Z, 0.3, _s)) { to = [X, _h.y, Z]; break; } }
+  if (h.kind === 'boat' || h.kind === 'squid') for (const [x, z] of form(h).out) { const X = p[0] + cs * x + sn * z, Z = p[2] - sn * x + cs * z; if (w.raycast(X, p[1] + 2.4, Z, 0, -1, 0, 2.2, _h) && _h.ny > 0.7 && _h.y > wy + 0.3 && !w.sphere(X, _h.y + 1, Z, 0.3, _s)) { to = [X, _h.y, Z]; break; } }
   const dry = !!to;
   if (!dry) for (const [x, z] of form(h).out) { const X = p[0] + cs * x + sn * z, Z = p[2] - sn * x + cs * z; if (w.sphere(X, p[1] + 1.1, Z, 0.3, _s) || w.raycast(p[0], p[1] + 1.4, p[2], (X - p[0]), 0, (Z - p[2]), 1, _h)) continue; if (wet) { to = [X, Math.min(p[1], wy - 0.9), Z]; break; } if (w.raycast(X, p[1] + 1, Z, 0, -1, 0, 2.2, _h) && _h.ny > 0.7) { to = [X, _h.y, Z]; break; } }
   settle(s); if (!to) to = [...p]; s._snap(() => { copy(p, to); set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); }); const k = o.sp > 1 ? 0.35 : 0; v[0] *= k; v[2] *= k; s.foot = afoot(); set(s.n, 0, 1, 0); if (o.air > 0 && !dry) { s.foot.air = 1e-3; s.foot.jumped = true; } else v[1] = 0; if (wet && !dry) { s.foot.swim = 1; s.foot.wy = wy; s.foot.burst = 0; } s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw] }); return true;

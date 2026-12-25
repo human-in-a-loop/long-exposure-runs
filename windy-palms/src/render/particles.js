@@ -6,7 +6,7 @@ import { HEAD } from './glsl.js';
 const KIND = { // life s, size m, grow, gravity, drag, colour, glow, alpha, streak (seconds of travel drawn as a tail)
   dust: [0.8, 0.13, 0.55, -0.4, 2.5, 0xcbb9a0, 0, 0.4, 0], spark: [0.42, 0.014, 0, 9, 0.6, 0xffa03c, 3.4, 1, 0.045], splash: [0.9, 0.055, 0.03, 11, 0.5, 0xdff2fa, 0, 0.85, 0.05], sand: [0.8, 0.09, 0.3, 5, 1.5, 0xe6cb98, 0, 0.6, 0],
   confetti: [2.6, 0.075, 0, 2.2, 1.6, 0, 0, 1, 0], star: [0.75, 0.17, -0.1, 1, 2, 0xffc21f, 0.4, 1, 0], chip: [0.8, 0.04, 0, 12, 0.3, 0xa9825c, 0, 1, 0], leaf: [2.2, 0.08, 0, 1.2, 1.4, 0x9a8a4c, 0, 1, 0], smoke: [1.4, 0.2, 0.9, -1, 1.6, 0xd8d2cc, 0, 0.2, 0],
-  fire: [0.45, 0.24, 0.5, -2, 1.5, 0xff5200, 0.25, 0.9, 0],
+  fire: [0.45, 0.24, 0.5, -2, 1.5, 0xff5200, 0.25, 0.9, 0], bubble: [2.2, 0.06, 0.04, -1.5, 1.6, 0xbfeaf5, 0.3, 0.55, 0], ink: [2.6, 0.45, 1.7, -0.25, 2.4, 0x140f22, 0, 0.88, 0],
 };
 const PARTY = [0xff4f8b, 0x25c0b7, 0xf2ac2e, 0x2b55c9, 0xf6f1e6, 0xff7f3b], SHAPE = { confetti: 1, chip: 1, leaf: 1, star: 2 };   // 0 soft puff, 1 flat scrap, 2 five-pointed star
 

@@ -60,6 +60,8 @@ export class Hud {
       case 'pullup': this.queue = []; this.shown = Math.min(this.shown, 0.01); this.banner('pull', 'PULL!', { keys: 'Press H or Space', pad: 'Press A or RB' }[this.ui.root.dataset.input] || 'Tap the parachute button', 30000, 6); break;
       case 'chaos': this.banner('gap', e.title, e.sub, 2400, 4); break; case 'abducted': this.toast('You are being borrowed by visitors', 'board'); break; case 'dropped': this.toast('The visitors have let go. Pull your parachute', 'chute'); break; case 'swept': this.toast('Up you go. Mind the landing', 'chute'); break;
       case 'whales': this.banner('gap', 'Whale warning', 'Look up', 2600, 4); break; case 'rebuilt': this.toast('The city has put itself back together', 'ramp'); break;
+      case 'squidRise': this.toast('Taking you up first. Hold tight', 'squid'); break; case 'squidUp': this.toast('Back at the surface', 'squid'); break; case 'squidAuto': this.toast('The squid takes over', 'squid'); break; case 'squidYours': this.toast('You have the reins', 'squid'); break;
+      case 'squidCave': this.queue = []; this.shown = Math.min(this.shown, 0.01); this.banner('gap', 'The Glowing Grotto', 'Anglerfish, giant isopods, and something very long', 4200, 5); break;
       case 'gotRod': this.toast('A fishing pole! Take it to the water and tap the rod button', 'rod', 'long'); break;
       case 'bite': this.queue = []; this.shown = Math.min(this.shown, 0.01); this.banner('gap', 'A bite!', 'Tap the rod button now', 1500, 5); break;
       case 'gotAway': this.queue = []; this.shown = Math.min(this.shown, 0.01); this.toast('It got away', 'rod'); break;
