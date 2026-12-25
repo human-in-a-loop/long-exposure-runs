@@ -13,7 +13,7 @@ export class Hud {
       this.tools = h('div', { class: 'tools' }, tool('pause', 'Pause and menu', () => g.pause()), this.flag = tool('flag', 'Set a marker here', () => (g.marker ? ui.retry() : g.setMarker()), () => g.setMarker()), this.rampB = tool('ramp', 'Pocket ramps', () => this.drawer()), this.repB = tool('replay', 'Instant replay', () => ui.replayNow())),
       this.top = h('div', { class: 'top' }, this.stage = h('div', { class: 'stage', role: 'status' }), this.toastBox = h('div', { class: 'toasts', role: 'status' })),
       this.combo = h('div', { class: 'combo' }, this.live = h('div', { class: 'live' }, this.liveName = h('b', { class: 'ol' }), this.liveNum = h('i', { class: 'ol' }), this.liveUnit = h('u', { class: 'ol' }, 'm')), this.chain = h('div', { class: 'chain' }, this.names = h('div', { class: 'names ol' }), this.sum = h('div', { class: 'sum' }, this.pts = h('b', { class: 'ol' }), this.mul = h('i')), h('div', { class: 'bar' }, this.bar = h('i')))),
-      this.slam = h('div', { class: 'slam' }), this.bill = h('div', { class: 'billbox' }), this.tray = h('div', { class: 'tray', hidden: true }));
+      this.slam = h('div', { class: 'slam' }), this.bill = h('div', { class: 'billbox' }), this.tray = h('div', { class: 'tray', hidden: true }), this.hopB = h('button', { class: 'tool hop', type: 'button', hidden: true })); onTap(this.hopB, () => { ui.hop = true; }); this.calmT = 0; this.afoot = null;
     this.queue = []; this.shown = 0; this.lastSpeed = -1; this.speedT = 0; this.scoreV = 0; this.dist = 0; this.tier = 0; this.tierT = 0; this.nameT = 0; this.items = [];
   }
   ready() { const g = this.ui.g; this.rampB.hidden = !g.drop || !g.drops?.length; this.repB.hidden = !g.startReplay; this.scoreV = g.combo.total; text(this.score, num(this.scoreV)); this.score.hidden = !this.scoreV; }
@@ -36,7 +36,7 @@ export class Hud {
   // ------------------------------------------------------------------ pocket ramps (the world nearly stops while the tray is open)
   drawer(open = this.tray.hidden) {
     const g = this.ui.g; this.tray.hidden = !open || this.rampB.hidden; this.rampB.classList.toggle('sel', !this.tray.hidden); g.slow = this.tray.hidden ? 1 : 0.12; if (this.tray.hidden) return; this.tray.textContent = '';
-    this.tray.append(h('p', {}, 'Drop one in front of you'), h('div', { class: 'ramps' }, g.drops.map((d) => { const b = h('button', { type: 'button', class: 'ramp' }, h('span', { svg: rampShape(d.id) }), d.name); onTap(b, () => { this.drawer(false); if (g.drop(d.id) === false) { this.ui.sound('error'); this.toast(g.view.mode === 'ground' ? 'No room for that here' : 'Land first, then build', 'ramp'); } else this.toast(`${d.name} ahead`, 'ramp'); }); return b; })));
+    this.tray.append(h('p', {}, 'Drop one in front of you'), h('div', { class: 'ramps' }, g.drops.map((d) => { const b = h('button', { type: 'button', class: 'ramp' }, h('span', { svg: rampShape(d.id) }), d.name); onTap(b, () => { this.drawer(false); if (g.drop(d.id) === false) { this.ui.sound('error'); this.toast(g.view.mode === 'ground' || g.view.mode === 'foot' ? 'No room for that here' : 'Land first, then build', 'ramp'); } else this.toast(`${d.name} ahead`, 'ramp'); }); return b; })));
     if (g.dropCount > 0 && g.clearDrops) { const b = h('button', { type: 'button', class: 'ramp clear' }, `Pack up all ${g.dropCount}`); onTap(b, () => { g.clearDrops(); this.drawer(false); }); this.tray.append(b); }
     play(this.tray, [{ transform: 'translateY(-10px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], 160);
   }
@@ -57,6 +57,7 @@ export class Hud {
       case 'talk': if (this.ui.tutor?.step || !this.tray.hidden || this.toastBox.children.length) break; setTimeout(() => { if (g.state === 'play') this.toast(h('span', {}, h('b', {}, e.who), ` ${e.text}`), 'talk', 'talk'); }, (e.after || 0) * 1000); break;
       case 'area': if (this.skipArea !== e.name) this.banner('area', e.name, e.sub, 2400, 0); this.skipArea = ''; break;
       case 'lift': this.toast(e.label || 'Going up', 'ramp'); this.nameT = 0; break; case 'lost': this.toast('That is the edge of the map. Nice try.', 'map'); break;
+      case 'hopOff': if (!this.walked) { this.walked = true; this.toast({ keys: 'W A S D to walk, Space to jump, F to get back on', pad: 'A jumps, LB puts you back on the board' }[this.ui.root.dataset.input] || `Drag on the ${g.settings.swap ? 'left' : 'right'} to look, tap there to jump`, 'walk', 'long'); } break;
       case 'marker': this.toast('Marker set. Tap the flag to come back, hold it to move it.'); break;
       case 'bail': case 'splash': if (e.after) this._soak(); else this._bill(e); break;
       case 'placed': this.queue = []; this.shown = Math.min(this.shown, 0.01); // falls through
@@ -95,6 +96,10 @@ export class Hud {
       if (this.scoreV !== g.combo.total) { const d = g.combo.total - this.scoreV; this.scoreV = Math.abs(d) < 12 ? g.combo.total : this.scoreV + d * 0.4; text(this.score, num(this.scoreV)); this.score.hidden = !this.scoreV; }
       const t = v.mode === 'bail' ? 0 : SPEEDS.findLastIndex ? SPEEDS.findLastIndex((x) => s >= x) + 1 : SPEEDS.filter((x) => s >= x).length; if (t > this.tier) { this.banner('fast', String(SPEEDS[t - 1]), `${SPEED_WORDS[t - 1]}. ${Math.round(SPEEDS[t - 1] * 3.6)} km/h on a plank.`, 1500, 2, 'm/s'); this.tier = t; this.tierT = 12; } else if (s < 12) { this.tierT -= 0.1; if (this.tierT <= 0) this.tier = 0; }
       this._number(v); }
+
+    // getting off and on again: offered beside the right thumb once you have come to rest
+    const foot = v.mode === 'foot', rest = v.mode === 'ground' && v.speed < 2.2 && v.up[1] > 0.85 && !v.tow && !this.ui.tutor.step; this.calmT = rest ? this.calmT + dt : 0; const offer = foot || this.calmT > 0.6; if (this.hopB.hidden === offer) this.hopB.hidden = !offer;
+    if (foot !== this.afoot) { this.afoot = foot; this.ui.root.classList.toggle('foot', foot); this.hopB.innerHTML = ICON[foot ? 'board' : 'walk']; this.hopB.setAttribute('aria-label', foot ? 'Back on the board' : 'Get off and walk'); }
 
     // name of the moment, then distance or height beside it
     if (!this.towTold && g.sk?.near && v.speed > 3) { this.towTold = true; this.toast('Behind a car, rest your right thumb to grab on.', 'trick'); }

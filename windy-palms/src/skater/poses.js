@@ -5,6 +5,7 @@
 import { clamp, clamp01, lerp, smooth, smoothstep as ss, damp, wrapPi } from '../core/math.js';
 import { TRICKS, GRINDS } from '../core/tricks.js';
 import { DECK, deckY } from './board.js';
+import { stride } from '../core/foot.js';
 
 const names = [
   'hx', 'hh', 'hz', 'hyaw', 'hpitch', 'hroll', 'cyaw', 'cpitch', 'croll', 'lyaw', 'lpitch', 'lroll', 'leanx', 'leanz',      // hips (hh: height in leg lengths), chest over hips, gaze, whole-body lean
@@ -40,6 +41,11 @@ const BRAKE = layer({ hx: -0.05, hh: 0.86, hz: 0.04, hyaw: -0.7, hpitch: 0.1, cy
 const PUSH = layer({ hx: -0.055, hh: 0.88, hz: 0.09, hyaw: -0.42, hpitch: 0.22, cyaw: -0.05, cpitch: 0.26, lx: 0.004, lz: 0.215, lyw: -0.3, lo: 0.36, lu: -0.62, ro: 0.36, ru: -0.62, le: 0.5, re: 0.5, flare: 0.1 });
 // holding on to a bumper: front arm out, everything else hanging off it
 const TOW = layer({ hx: 0.04, hh: 0.72, hz: -0.1, hyaw: -0.82, hpitch: 0.24, cpitch: 0.26, cyaw: 0.42, croll: 0.05, lpitch: 0.02, lz: 0.22, rz: -0.25, lo: 0.02, lu: -0.36, lf: 0.93, le: 0.12, lcurl: 1.1, ro: 0.72, ru: -0.42, rf: -0.3, re: 0.45, rcurl: 0.3, leanz: -0.17, flare: 0.3 });
+// off the board: standing at ease, the board under the right arm. The soles are one deck lower than usual.
+const FLOOR = -DECK.top, EASE = layer({ hx: 0, hh: 0.9, hz: 0, hyaw: 0, hpitch: 0.03, hroll: 0, cyaw: 0, cpitch: 0.05, croll: 0, lyaw: 0, lpitch: 0.02, lroll: 0, leanx: 0, leanz: 0, lx: 0.1, ly: FLOOR, lz: 0.03, lyw: 0.22, lpt: 0, lrl: 0, rx: -0.1, ry: FLOOR, rz: -0.05, ryw: -0.26, rpt: 0, rrl: 0, lo: 0.17, lu: -0.95, lf: 0.05, le: 0.15, ro: 0.25, ru: -0.87, rf: 0.05, re: 0.2, lcurl: 0.5, rcurl: 1.05, flare: 0, bx: 0, by: 0, bz: 0, bpitch: 0, broll: 0, byaw: 0, py: 0, pz: 0 });
+const LEAP = layer({ hh: 0.87, hpitch: 0.16, cpitch: 0.12, lpitch: 0.08, lx: 0.09, ly: FLOOR + 0.2, lz: 0.2, lyw: 0.05, lpt: 0.1, rx: -0.09, ry: FLOOR + 0.05, rz: -0.2, ryw: -0.08, rpt: 0.75, lo: 0.62, lu: 0.12, lf: 0.32, le: 0.4, ro: 0.34, ru: -0.78, rf: 0.2, lcurl: 0.2 });
+const DROP = layer({ hh: 0.89, hpitch: 0.06, cpitch: 0.14, lpitch: 0.4, lx: 0.1, ly: FLOOR + 0.05, lz: 0.09, lpt: 0.3, rx: -0.1, ry: FLOOR + 0.07, rz: -0.06, rpt: 0.35, lo: 0.8, lu: 0.35, lf: 0.05, le: 0.3, ro: 0.42, ru: -0.72, rf: -0.05, lcurl: 0.15 });
+const SKID = layer({ hh: 0.6, hyaw: -0.75, hpitch: 0.12, cyaw: 0.45, cpitch: 0.12, leanz: -0.12, lx: 0.05, lz: 0.22, lyw: -0.5, rx: -0.1, rz: -0.17, ryw: -0.9, lo: 0.85, lu: -0.05, lf: 0.35, le: 0.3, ro: 0.5, ru: -0.62, rf: -0.2, lcurl: 0.15 });
 // back foot through one push: p, across, height, along, toes, heel lift
 const STRIDE = [[0, -0.1, 0.12, -0.13, -0.8, 0.2], [0.13, -0.175, 0.03, 0.13, -0.32, -0.15], [0.25, -0.195, -0.112, 0.235, -0.22, -0.16], [0.32, -0.2, -0.113, 0.16, -0.18, 0], [0.55, -0.2, -0.113, -0.13, -0.15, 0.1], [0.72, -0.195, -0.112, -0.37, -0.12, 0.62], [0.85, -0.16, 0.04, -0.4, -0.3, 0.75], [1, -0.1, 0.12, -0.13, -0.8, 0.2]];
 
@@ -65,10 +71,10 @@ const clearance = (f) => DECK.half * Math.abs(Math.sin(f)) + 0.1 * (1 - Math.cos
 export class Poser {
   constructor() {
     this.T = new Float64Array(N); this.X = new Float64Array(N); this.V = new Float64Array(N); this.G = new Float64Array(N);
-    this.w = { push: 0, slide: 0, brake: 0, manual: 0, nose: 0, grind: 0, tow: 0, air: 0, still: 0, grab: 0, load: 0, fly: 0 }; this.acc = [0, 0, 0]; this.vp = [0, 0, 0]; this.qp = [0, 0, 0, 1];
+    this.carry = 0; this.w = { foot: 0, push: 0, slide: 0, brake: 0, manual: 0, nose: 0, grind: 0, tow: 0, air: 0, still: 0, grab: 0, load: 0, fly: 0 }; this.acc = [0, 0, 0]; this.vp = [0, 0, 0]; this.qp = [0, 0, 0, 1];
     this.hand = 0; this.handAt = [0, 0]; this.gk = 0; this.wild = 0; this.flip = 0; this.shove = 0; this.fresh = true; this.dir = 1; this.reset();
   }
-  reset() { this.fresh = true; this.gk = this.wild = this.sd = this.pp = this.restF = this.restS = 0; this.mn = 1; this.gp = null; this.gid = 'C'; for (const k in this.w) this.w[k] = 0; }
+  reset() { this.fresh = true; this.carry = 0; this.gk = this.wild = this.sd = this.pp = this.restF = this.restS = 0; this.mn = 1; this.gp = null; this.gid = 'C'; for (const k in this.w) this.w[k] = 0; }
   /** The feet stop the board: remember how far it still had to go. */
   caught(id) { const d = TRICKS[id]; if (!d) return; const odd = d.shove % 2 ? -1 : 1; this.restF = d.flip ? (this.flip + d.flip * Math.PI * 2) * odd : 0; this.restS = d.shove ? this.shove + d.shove * Math.PI : 0; if (Math.abs(this.restF) > 3) this.restF = 0; if (Math.abs(this.restS) > 3) this.restS = 0; }
   /** Same picture, described from the other end of the board. */
@@ -114,6 +120,8 @@ export class Poser {
     const gd = go('grind', gr ? 1 : 0, 22, 14); if (gr) { this.gid = v.grind; this.gside = v.grindSide * m; } if (gd > 0.002) this._grind(gd, v, gr, t);
     const ar = go('air', air ? 1 : 0, 26, 12); if (ar > 0.002) this._air(ar, v, spin, big, dt); else this.gk = this.wild = 0;
 
+    const on = v.mode === 'foot', ft = go('foot', on ? 1 : 0, 15, 11); this.carry = this.fresh ? +on : clamp01(this.carry + (on ? dt / 0.34 : -dt / 0.2)); if (ft > 0.002) this._foot(ft, v);
+
     // landings press the whole body down, sketchy ones shake it
     const sq = v.squash; T[C.hh] += clamp(sq, -0.33, 0.12) * (ground ? 1.05 : 0.5); if (sq < 0) { T[C.cpitch] -= sq * 0.9; T[C.hx] -= sq * 0.16; T[C.lu] += sq * 0.9; T[C.ru] += sq * 0.9; T[C.lpitch] -= sq * 0.5; }
     if (v.sketch > 0 && !air) { const k = v.sketch * v.sketch, s = Math.sin(t * 19), c = Math.sin(t * 14 + 1); T[C.croll] += k * 0.42 * s; T[C.hroll] += k * 0.18 * c; T[C.hz] += k * 0.07 * c; T[C.lu] += k * (0.75 + 0.5 * s); T[C.ru] += k * (0.75 - 0.5 * s); T[C.lo] += k * 0.3; T[C.ro] += k * 0.3; T[C.broll] += k * 0.05 * s; T[C.hh] -= k * 0.05; }
@@ -121,7 +129,7 @@ export class Poser {
 
     // chase the target
     const snap = this.fresh ? 0 : air && v.airT < 0.34 ? 1.75 : air ? 1.25 : ground && v.groundT < 0.22 && v.time > 0.3 ? 1.35 : 1, V = this.V;
-    if (!snap) { X.set(T); V.fill(0); this.fresh = false; } else for (let left = Math.min(dt, 0.1); left > 1e-5;) { const h = Math.min(left, 1 / 120); left -= h; for (let i = 0; i < N; i++) { const o = OMEGA[i] * (i === C.byaw || i === C.lyaw ? 1 : i >= C.lo && i <= C.re ? Math.min(snap, 1.25) : snap); V[i] += ((T[i] - X[i]) * o * o - 2 * ZETA[i] * o * V[i]) * h; X[i] += V[i] * h; } }
+    if (!snap) { X.set(T); V.fill(0); this.fresh = false; } else for (let left = Math.min(dt, 0.1); left > 1e-5;) { const h = Math.min(left, 1 / 120); left -= h; for (let i = 0; i < N; i++) { const o = OMEGA[i] * (w.foot > 0.6 && i >= C.lx && i <= C.rrl ? 2.1 : i === C.byaw || i === C.lyaw ? 1 : i >= C.lo && i <= C.re ? Math.min(snap, 1.25) : snap); V[i] += ((T[i] - X[i]) * o * o - 2 * ZETA[i] * o * V[i]) * h; X[i] += V[i] * h; } }
 
     // the free spin of the board, always the way the trick's name says; what was left at an early catch dies away fast
     const def = v.trick && TRICKS[v.trick], fade = Math.exp(-28 * dt); this.restF *= fade; this.restS *= fade; this.flip = def ? -Math.sign(def.flip) * Math.abs(v.flip) : this.restF; this.shove = def ? -Math.sign(def.shove) * Math.abs(v.shove) : this.restS;
@@ -154,6 +162,31 @@ export class Poser {
     G[C.rx] = lerp(a[1], b[1], e); G[C.ry] = lerp(a[2], b[2], e); G[C.rz] = lerp(a[3], b[3], e); G[C.ryw] = lerp(a[4], b[4], e); G[C.rpt] = lerp(a[5], b[5], e); G[C.rrl] = 0;
     const sw = Math.cos((p - 0.24) * Math.PI * 2), drive = ss(0.26, 0.5, p) * (1 - ss(0.62, 0.86, p)); G[C.lf] = 0.16 + 0.5 * sw; G[C.rf] = 0.12 - 0.5 * sw; G[C.lu] += 0.14 * Math.max(0, sw); G[C.ru] += 0.14 * Math.max(0, -sw); G[C.cyaw] = -0.05 - 0.26 * sw; G[C.hyaw] = -0.42 + 0.14 * sw; G[C.croll] = 0.05 * sw;
     G[C.hh] = 0.87 - 0.045 * sw + 0.03 * drive; G[C.cpitch] = 0.24 + 0.12 * drive + 0.1 * clamp01(sp / 9); G[C.hz] = 0.07 + 0.05 * drive; G[C.lyaw] = 0; G[C.lpitch] = 0.02; this.mix(G, k);
+  }
+
+  /** Walking and running from one phase; jumping, sliding down ramps and climbing on top of it. */
+  _foot(k, v) {
+    const { T, G } = this, live = v.mode === 'foot', t = v.time, m = v.goofy ? -1 : 1, n = v.n, f = v.f; if (live) { this.fs = Math.hypot(v.v[0], v.v[2]); this.fp = v.walk; } const sp = this.fs || 0, ph = this.fp || 0, run = ss(2, 4.8, sp), mv = ss(0.2, 1, sp), c = Math.cos(ph * Math.PI * 2);
+    G.set(EASE); const breathe = Math.sin(t * 1.9), look = Math.sin(t * 0.43) * Math.sin(t * 0.17 + 1), still = 1 - mv; G[C.hx] += Math.sin(t * 0.6) * 0.03 * still; G[C.hroll] = Math.sin(t * 0.6) * 0.035 * still; G[C.croll] = -Math.sin(t * 0.6) * 0.04 * still; G[C.cpitch] += breathe * 0.012; G[C.lu] += breathe * 0.012; G[C.lyaw] = look * 0.75 * still; G[C.cyaw] = look * 0.16 * still;
+    if (mv > 0) {
+      const duty = lerp(0.62, 0.37, run), A = stride(sp) * duty / 2, high = lerp(0.075, 0.2, run);
+      for (const [s, u0] of [[1, 0], [-1, 0.5]]) {
+        const u = (ph + u0) % 1, i = s > 0 ? C.lx : C.rx; let z, y = 0, heel;
+        if (u < duty) { const q = u / duty; z = A * (1 - 2 * q); heel = 0.75 * ss(0.62, 1, q) - lerp(0.3, 0.12, run) * (1 - ss(0, 0.2, q)); } else { const q = (u - duty) / (1 - duty); z = lerp(-A, A, smooth(q)); y = high * Math.sin(Math.PI * q ** lerp(0.85, 0.62, run)); heel = lerp(0.75, 1.15, run) * (1 - ss(0.05, 0.7, q)) - lerp(0.3, 0.12, run) * ss(0.7, 1, q); }
+        G[i] = lerp(G[i], s * lerp(0.085, 0.055, run), mv); G[i + 1] += y * mv; G[i + 2] = lerp(G[i + 2], z - 0.02 * run, mv); G[i + 3] = lerp(G[i + 3], s * 0.08, mv); G[i + 4] = heel * mv;
+      }
+      G[C.hh] = lerp(G[C.hh], lerp(0.888, 0.838 + 0.03 * Math.cos((ph - 0.43) * Math.PI * 4), run), mv); G[C.hyaw] -= c * lerp(0.13, 0.2, run) * mv; G[C.cyaw] += c * lerp(0.2, 0.36, run) * mv; G[C.hroll] += Math.sin(ph * Math.PI * 2) * 0.05 * mv; G[C.hx] += Math.sin(ph * Math.PI * 2) * 0.018 * (1 - run) * mv; G[C.hpitch] += 0.17 * run; G[C.cpitch] += 0.1 * run; G[C.lpitch] -= 0.04 * run;
+      G[C.lf] = lerp(G[C.lf], lerp(0.05 - 0.34 * c, 0.26 - 0.5 * c, run), mv); G[C.lu] = lerp(G[C.lu], lerp(-0.92, -0.6 + 0.12 * Math.max(0, -c), run), mv); G[C.lo] = lerp(G[C.lo], lerp(0.17, 0.3, run), mv); G[C.lcurl] = lerp(G[C.lcurl], lerp(0.5, 1, run), mv); G[C.rf] += c * lerp(0.07, 0.12, run) * mv; G[C.ro] += 0.03 * run;
+    }
+    this.T = G; const air = live && v.footAir > 0; this.leap = this.fresh ? +air : (this.leap || 0) + (air - (this.leap || 0)) * 0.25; if (this.leap > 0.01) { this.mix(LEAP, this.leap * ss(-2, 1.5, v.v[1])); this.mix(DROP, this.leap * (1 - ss(-4, 0.5, v.v[1]))); const w = this.leap * clamp01((-v.v[1] - 7) / 4); G[C.lu] += w * 0.6 * Math.sin(t * 13); G[C.lf] += w * 0.6 * Math.cos(t * 13); }
+    this.slip = this.fresh ? v.skid : (this.slip || 0) + ((live ? v.skid : 0) - (this.slip || 0)) * 0.2; if (this.slip > 0.01) { this.mix(SKID, this.slip); G[C.lu] += Math.sin(t * 11) * 0.12 * this.slip; }
+    if (live && v.climb > 0) {                              // hands on the edge, one knee up, press, stand
+      const u = v.climb, e = Math.min(1, u * 6) * (1 - ss(0.8, 1, u)), y = v.climbH * (1 - smooth(u / 0.72)), up = clamp((y - 1.2) / 0.47, -0.95, 1.1), kn = ss(0.2, 0.55, u); G[C.hh] = lerp(G[C.hh], 0.74, e); G[C.hpitch] = lerp(G[C.hpitch], 0.15 + 0.5 * kn, e); G[C.cpitch] = lerp(G[C.cpitch], 0.35, e); G[C.lpitch] = lerp(G[C.lpitch], -0.2, e);
+      for (const a of ['l', 'r']) { G[C[a + 'u']] = lerp(G[C[a + 'u']], a === 'l' ? up : Math.max(-0.85, up - 0.25), e); G[C[a + 'f']] = lerp(G[C[a + 'f']], 0.62 * (1 - 0.6 * kn), e); G[C[a + 'o']] = lerp(G[C[a + 'o']], 0.2, e); } G[C.lcurl] = lerp(G[C.lcurl], 0.7, e); G[C.ly] = lerp(G[C.ly], FLOOR + 0.42 * kn, e); G[C.lz] = lerp(G[C.lz], 0.08 + 0.2 * kn, e); G[C.ry] = lerp(G[C.ry], FLOOR + 0.05, e); G[C.rz] = lerp(G[C.rz], -0.1, e); G[C.rpt] = lerp(G[C.rpt], 0.6, e); G[C.lpt] = lerp(G[C.lpt], 0, e);
+    } else if (live && !air) {                              // soles follow the slope
+      const sz = -(n[0] * f[0] + n[2] * f[2]) / Math.max(0.35, n[1]), sx = -(n[0] * f[2] - n[2] * f[0]) / Math.max(0.35, n[1]) * m; for (const i of [C.lx, C.rx]) { G[i + 1] += clamp(sz * G[i + 2] + sx * G[i], -0.24, 0.24); G[i + 4] -= clamp(Math.atan(sz), -0.6, 0.6) * (1 - this.slip) * 0.8; } G[C.hpitch] += clamp(sz, -0.5, 0.7) * 0.22; G[C.hh] -= Math.abs(clamp(sz, -0.6, 0.6)) * 0.05;
+    }
+    this.T = T; for (let i = 0; i < N; i++) T[i] += (G[i] - T[i]) * k;
   }
 
   _grind(k, v, live, t) {

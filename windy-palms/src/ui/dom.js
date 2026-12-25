@@ -31,6 +31,8 @@ export const ICON = {
   play: svg('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),
   flag: svg('<path d="M6 21V4M6 4.5c4-2.4 7 2 12.5 0v8.500c-5.500 2-8.500-2.400-12.500 0" />'),
   back: svg('<path d="M9 6L4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 0 10h-3"/>'),
+  walk: svg('<circle cx="13" cy="4.300" r="2.200" fill="currentColor"/><path d="M12.500 8.800l-1.600 5.400 3.100 2.600.6 4.400M10.900 14.200l-1.300 3.300-3.200 3.300M12.500 8.800l3 3.200 3.200.4M12.300 9l-3.900 2-.9 3.400"/>'),
+  board: svg('<path d="M1.800 6.200c1 2.900 2.600 4 5 4h10.400c2.400 0 4-1.100 5-4" stroke-width="3.200"/><path d="M7 11v2.500M17 11v2.500"/><circle cx="7" cy="16.200" r="2.300"/><circle cx="17" cy="16.200" r="2.300"/>'),
   talk: svg('<path d="M4 5h16v11h-9l-4.500 4v-4H4z"/>'),
   ramp: svg('<path d="M3 19h18V7C18 14 12 18 3 19z" fill="currentColor" stroke-width="2"/>'),
   replay: svg('<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M3.500 3.500v5h5"/><path d="M10.500 9.200v5.600l4.600-2.800z" fill="currentColor" stroke-width="1.500"/>'),

@@ -83,6 +83,12 @@ export class Sfx {
       }
       case 'settle': this.hit(LANDS[e.surf ?? s] || 'land', { g: 0.1 + 0.07 * e.speed, rate: j * 1.15 }); break;
       case 'push': this.hit('push', { g: 0.32, rate: j * (0.9 + 0.03 * (e.speed || 0)), pan: v?.goofy ? 0.15 : -0.15 }); break;
+      case 'step': { const w = clamp(e.speed / 5.6), soft = e.surf === SURF.SAND || e.surf === SURF.GRASS; this.hit(soft ? 'landSoft' : 'step', { g: (soft ? 0.13 : 0.16) + 0.16 * w, rate: j * (soft ? 1.7 : 0.92 + 0.12 * w), pan: 0.1 * e.side }); if (e.surf === SURF.WOOD || e.surf === SURF.METAL) this.hit(e.surf === SURF.WOOD ? 'landWood' : 'landMetal', { g: 0.05 + 0.05 * w, rate: j * 1.5 }); break; }
+      case 'hopOff': this.hit('clack', { g: 0.3, rate: j * 0.9 }); this.hit('catch', { g: 0.4, rate: j, at: 0.16 }); break;
+      case 'hopOn': this.hit(LANDS[s] || 'land', { g: 0.3, rate: j * 1.15 }); this.hit('push', { g: 0.2, rate: j, at: 0.05 }); break;
+      case 'footJump': this.hit('push', { g: 0.2, rate: j * 1.25 }); break;
+      case 'footLand': this.hit('step', { g: 0.3 + 0.04 * e.speed, rate: j * 0.85 }); if (e.speed > 6) this.hit('thud', { g: 0.05 * e.speed, rate: 1.1 }); break;
+      case 'climb': this.hit('slap', { g: 0.3, rate: j }); this.hit('push', { g: 0.22, rate: j * 0.8, at: 0.12 }); break;
       case 'curb': this.hit('kerb', { g: clamp(0.18 + e.h * 1.6 + e.speed * 0.025, 0, 0.8), rate: j * 1.05 }); break;
       case 'bump': this.hit('clack', { g: clamp(0.1 + e.speed * 0.12, 0, 0.6), rate: j * 0.85 }); break;
       case 'wall': this.hit('landWood', { g: clamp(0.15 + e.speed * 0.08, 0, 0.7), rate: j * 1.2 }); this.hit('slap', { g: 0.25, at: 0.02 }); break;
@@ -171,7 +177,7 @@ export class Sfx {
     if (live && v.mode === 'grind') {
       const wide = /^(L|R|UR|DR)$/.test(v.grind || ''), steel = v.surf === SURF.METAL, name = v.grindKind === 'coping' && !wide ? 'grindCoping' : wide ? 'slideWood' : steel ? 'grindMetal' : 'grindStone';
       this.edge.set(name, (0.2 + 0.4 * ramp(1, 10, s)) * (name === 'grindMetal' ? 0.56 : 0.66), clamp(0.74 + 0.036 * s, 0.7, 1.5), 1800 + 700 * s, 0.03);
-    } else if (roll && v.slide) this.edge.set('slideWheels', 0.1 + 0.34 * ramp(1.5, 11, s), clamp(0.8 + 0.03 * s, 0.8, 1.4), 1600 + 500 * s, 0.03); else this.edge.set(null, 0);
+    } else if (live && v.skid) this.edge.set('slideWheels', 0.08 + 0.12 * ramp(0.5, 6, s), 0.6 + 0.03 * s, 900 + 200 * s, 0.05); else if (roll && v.slide) this.edge.set('slideWheels', 0.1 + 0.34 * ramp(1.5, 11, s), clamp(0.8 + 0.03 * s, 0.8, 1.4), 1600 + 500 * s, 0.03); else this.edge.set(null, 0);
   }
   _weather(h, v, game, live) {
     const [x, y, z] = v.p, night = NIGHT[game.settings?.time] ?? 0, sp = live ? v.speed : 0, gust = 0.75 + 0.25 * Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1), fall = live && v.mode === 'air' ? ramp(7, 24, -v.v[1]) : 0;

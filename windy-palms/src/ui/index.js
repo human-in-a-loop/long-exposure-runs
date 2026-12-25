@@ -32,6 +32,8 @@ export class UI {
     inp.steer = strongest(s.steer, k.steer, q.steer); inp.drive = s.drive || k.drive || q.drive;
     this._carry(p, air, dt); if (this.carry) this._pad(inp, false); else if (p.on) this._pad(inp, true, p.x, p.y, p.held); else if (k.on) this._pad(inp, true, k.x, k.y, k.held); else this._pad(inp, q.on, q.x, q.y, q.held);
     const a = T.pad.take(), f = a || K.take() || P.take(); if (f) { inp.flick = f; T.lit(f); }
+    if (this.hop || K.hop || P.hop) inp.hop = true; if (T.jump || K.jump || P.jump) inp.jump = true; this.hop = K.hop = P.hop = T.jump = K.jump = P.jump = false;
+    if (view.mode === 'foot') { this._pad(inp, false); const n = Math.hypot(s.nx, s.ny) > 0.12, z = Math.hypot(q.mx || 0, q.my || 0) > 0.12; inp.mx = n ? s.nx : z ? q.mx : k.steer; inp.my = n ? s.ny : z ? q.my : k.drive; }
   }
   /** Rolling off a lip with the thumb still pulled down is not asking for a tailgrab, unless it settles somewhere new or stays there. A flick on its way through is not a grab either. */
   _carry(p, air, dt) { if (air && !this.wasAir && p.on && p.y < -0.3) this.carry = { x: p.x, y: p.y, t: 0.5 }; this.wasAir = air; const c = this.carry; if (!c) return; if (!air || !p.on || (c.t -= dt) < 0) this.carry = null; else if (Math.hypot(p.x - c.x, p.y - c.y) > 0.4) { c.x = p.x; c.y = p.y; c.t = Math.min(c.t, 0.1); } }

@@ -16,7 +16,7 @@ export class Keys {
     if (g.state !== 'play') { if ((!field || c === 'Escape') && !e.repeat) ui.menuKey(c, e); return; }
     if (c === 'Space' || c.startsWith('Arrow') || c === 'Tab') e.preventDefault(); if (e.repeat) return; ui.using('keys'); this.held.add(c); if (ui.mode === 'bail') this.upTap = true;
     if (c === 'Escape' || c === 'KeyP') g.pause(); else if (c === 'Tab' || c === 'KeyM') { g.pause(); ui.menu.open('map'); } else if (c === 'KeyR') ui.retry(); else if (c === 'KeyG') g.setMarker(); else if (c === 'KeyB') ui.hud.drawer(); else if (c === 'KeyV') ui.replayNow();
-    else if (c === 'Space') this.spaced = true; else if (MOVE[c]) { this.press.set(c, 0); if (!this.air) this._chord(MOVE[c]); }
+    else if (c === 'KeyF') this.hop = true; else if (c === 'Space' && ui.mode === 'foot') this.jump = true; else if (c === 'Space') this.spaced = true; else if (MOVE[c]) { this.press.set(c, 0); if (!this.air) this._chord(MOVE[c]); }
   }
   _up(e) {
     const c = e.code; this.held.delete(c);
@@ -39,5 +39,5 @@ export class Keys {
 }
 
 /** Shown on the controls page. */
-export const KEY_HELP = [['W A S D', 'push, steer, brake (arrows work too)'], ['Space', 'hold to crouch, let go to ollie'], ['J / L', 'kickflip, heelflip'], ['K / I', 'shove-it, frontside shove-it'], ['J+K / I+L', 'varial kickflip, varial heelflip'], ['I+J / K+L', 'hardflip, inward heelflip'], ['Shift + J K L I', 'the 360 versions'], ['Q + trick', 'pop off the nose'], ['E', 'manual, grab, 50-50'], ['Hold J K L I in the air', 'other grabs and grinds'], ['R / G', 'back to marker, set marker'], ['B / V', 'pocket ramps, replay'], ['M / Esc', 'map, pause'], ['Mouse drag', 'look around']];
-export const PAD_HELP = [['Left stick', 'steer, up to push, down to brake'], ['Triggers', 'right pushes, left brakes'], ['Right stick', 'pull down, flick up: same tricks as the thumb'], ['A', 'hold to crouch, let go to ollie'], ['B', 'manual, grab, 50-50'], ['X / Y', 'back to marker, set marker'], ['Start / Back', 'pause, replay']];
+export const KEY_HELP = [['W A S D', 'push, steer, brake (arrows work too)'], ['Space', 'hold to crouch, let go to ollie'], ['J / L', 'kickflip, heelflip'], ['K / I', 'shove-it, frontside shove-it'], ['J+K / I+L', 'varial kickflip, varial heelflip'], ['I+J / K+L', 'hardflip, inward heelflip'], ['Shift + J K L I', 'the 360 versions'], ['Q + trick', 'pop off the nose'], ['E', 'manual, grab, 50-50'], ['Hold J K L I in the air', 'other grabs and grinds'], ['R / G', 'back to marker, set marker'], ['F', 'get off and walk, or back on (Space jumps)'], ['B / V', 'pocket ramps, replay'], ['M / Esc', 'map, pause'], ['Mouse drag', 'look around']];
+export const PAD_HELP = [['Left stick', 'steer, up to push, down to brake'], ['Triggers', 'right pushes, left brakes'], ['Right stick', 'pull down, flick up: same tricks as the thumb'], ['A', 'hold to crouch, let go to ollie'], ['B', 'manual, grab, 50-50'], ['LB or RB', 'get off and walk, or back on (A jumps)'], ['X / Y', 'back to marker, set marker'], ['Start / Back', 'pause, replay']];

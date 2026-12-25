@@ -9,26 +9,30 @@ export class FollowCamera {
   snap(v) { this.yaw = Math.atan2(v.f[0], v.f[2]) + (v.dir < 0 ? Math.PI : 0); this.ready = false; this.orbit = 0; this.lift = 0; this.hang = 0; }
   /** Player is dragging to look around: radians. */
   look(dx, dy) { this.orbit = clamp(this.orbit + dx, -Math.PI, Math.PI); this.lift = clamp(this.lift + dy, -0.5, 0.9); this.orbitT = 1.6; }
+  /** The way the picture faces: what "forward" means to someone on foot. */
+  get heading() { return this.yaw + this.orbit; }
   kick(a) { this.shake = Math.min(1, this.shake + a); }
   /** How far back the camera could stand at this angle. */
   _room(yaw, pitch) { const T = this.t, c = Math.cos(pitch); return this.w.raycast(T[0], T[1], T[2], -Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c, this.dist + 0.35, hit) ? Math.max(0.9, hit.t - 0.3) : this.dist; }
 
   /** v: Skater.snapshot() output (interpolated), dt: seconds. focus overrides the point looked at (used for bails). */
   update(dt, v, { focus, portrait = false } = {}) {
-    this.time += dt; dt = Math.min(dt, 0.05); const P = focus || v.p, sp = v.speed, air = v.mode === 'air', bail = v.mode === 'bail';
+    this.time += dt; dt = Math.min(dt, 0.05); const P = focus || v.p, sp = v.speed, air = v.mode === 'air', bail = v.mode === 'bail', foot = v.mode === 'foot';
     // which way are we going? Ignore the wall's direction while hanging over a coping.
     const vx = v.v[0], vz = v.v[2], vh = Math.hypot(vx, vz), steep = 1 - clamp01(v.up[1]);
-    if (vh > 1.1 && !bail) {
+    if (foot) {                                              // walking: dragging turns the picture for good, otherwise it drifts round behind you
+      this.yaw = wrapPi(this.yaw + this.orbit); this.orbit = 0; const d = wrapPi(Math.atan2(vx, vz) - this.yaw); if (vh > 0.8 && this.orbitT <= 0 && Math.abs(d) < 2.5) this.yaw = wrapPi(this.yaw + clamp(d * 0.95, -1.05, 1.05) * clamp01(vh / 5) * dt);
+    } else if (vh > 1.1 && !bail) {
       const want = Math.atan2(vx, vz), d = wrapPi(want - this.yaw), flip = Math.abs(d) > 2.2;
       let rate = lerp(1.6, 4.6, clamp01(vh / 9)) * (air ? 0.35 : 1) * (v.vert ? 0.12 : 1) * lerp(1, 0.4, steep);
       if (flip) { this.hang += dt; rate *= this.hang > (steep > 0.15 ? 0.75 : 0.3) ? 0.75 : 0.04; } else this.hang = Math.max(0, this.hang - dt * 2);
       this.yaw = wrapPi(this.yaw + d * damp(rate, dt));
     } else if (v.mode === 'ground' && !bail && vh < 1.1) { const w = Math.atan2(v.f[0], v.f[2]) + (v.dir < 0 ? Math.PI : 0), d = wrapPi(w - this.yaw); if (Math.abs(d) < 2.4) this.yaw = wrapPi(this.yaw + d * damp(1.2, dt)); }
-    if (this.orbitT > 0) this.orbitT -= dt; else { this.orbit *= Math.exp(-2.6 * dt); this.lift *= Math.exp(-2.6 * dt); }
+    if (this.orbitT > 0) this.orbitT -= dt; else { this.orbit *= Math.exp(-2.6 * dt); this.lift *= Math.exp((foot ? -0.35 : -2.6) * dt); }
 
     const fall = clamp01(-v.v[1] / 22), rise = clamp01(v.v[1] / 12), big = clamp01((v.height || 0) / 7), fast = clamp01((sp - 6) / 22);
-    const slope = clamp(-Math.atan2(v.v[1], Math.max(vh, 3)), -0.6, 1.0) * (air ? 0.35 : 0.62) * (v.vert ? 0 : 1);
-    const wantD = (portrait ? 5 : 4.25) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + this.lift, -0.25, 1.35);
+    const slope = clamp(-Math.atan2(v.v[1], Math.max(vh, 3)), -0.6, 1.0) * (foot ? 0.3 : air ? 0.35 : 0.62) * (v.vert ? 0 : 1);
+    const wantD = (portrait ? 5 : 4.25) * (foot ? 0.88 : 1) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + this.lift, -0.25, 1.35);
     this.dist += (wantD - this.dist) * damp(3, dt); this.pitch += (wantP - this.pitch) * damp(air ? 2.2 : 3.4, dt);
     const ty = P[1] + (bail ? 0.4 : 0.95) + (air ? rise * 0.2 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = damp(air ? 12 : 16, dt), lead = 0.075;
     const tx = P[0] + (bail ? 0 : vx * lead), tz = P[2] + (bail ? 0 : vz * lead);

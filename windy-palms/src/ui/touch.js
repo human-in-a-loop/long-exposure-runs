@@ -8,7 +8,7 @@ const now = (e) => { const p = performance.now(), t = e.timeStamp; return t > 0 
 
 export class Touch {
   constructor(ui) {
-    this.ui = ui; this.stick = new Stick(); this.pad = new FlickPad({ tilt: 6 }); this.role = new Map(); this.upTap = false; this.seen = false; this.fade = 0;
+    this.ui = ui; this.stick = new Stick(); this.pad = new FlickPad({ tilt: 6 }); this.role = new Map(); this.upTap = this.jump = false; this.seen = false; this.fade = 0;
     this.layer = h('div', { class: 'touch', 'aria-hidden': 'true' },
       this.ring = h('div', { class: 'ring left' }, this.dot = h('i')), this.well = h('div', { class: 'ring right' }, this.pdot = h('i')),
       this.fan = h('div', { class: 'fan', svg: `<svg viewBox="-100 -100 200 200">${FAN.map(([d, a]) => `<path data-d="${d}" transform="rotate(${a})" d="M0 -84l13 19h-8v13h-10v-13h-8z"/>`).join('')}</svg>` }));
@@ -24,7 +24,7 @@ export class Touch {
     this.w = w; this.h = hgt; this.safe = safe; this.wide = w > hgt; const y = hgt - safe.b - (this.wide ? 104 : 100), x = this.wide ? 118 : Math.min(96, w * 0.235);
     this.home = { left: [safe.l + x, y], right: [w - safe.r - x, y] }; this.release(); this._place(this.ring, ...this._at('left')); this._place(this.well, ...this._at('right')); this._place(this.fan, ...this._at('right'));
   }
-  swap() { this.pad.setTilt(this.ui.g.settings.swap ? -6 : 6); this.release(); if (this.w) this.resize(this.w, this.h, this.safe); }
+  swap() { this.ui.root.classList.toggle('swap', !!this.ui.g.settings.swap); this.pad.setTilt(this.ui.g.settings.swap ? -6 : 6); this.release(); if (this.w) this.resize(this.w, this.h, this.safe); }
   _at(side) { return this.home[this.ui.g.settings.swap ? (side === 'left' ? 'right' : 'left') : side]; }
   _place(n, x, y) { n.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; }
   has(role) { for (const r of this.role.values()) if (r.name === role) return r; return null; }
@@ -32,12 +32,13 @@ export class Touch {
   /** Which job a new finger gets. Left ~45% steers, the rest is the flick pad, the top centre and spare fingers look around. */
   _job(x, y) {
     const top = this.wide ? y < this.h * 0.26 && x > this.w * 0.3 && x < this.w * 0.7 : y < this.h * 0.36, lx = this.ui.g.settings.swap ? this.w - x : x, side = lx < this.w * 0.45 ? 'stick' : 'pad';
+    if (this.ui.mode === 'foot') return side === 'stick' && !this.has('stick') ? 'stick' : this.has('look') ? null : 'look';      // walking: one thumb walks, the other looks, a tap jumps
     return !top && !this.has(side) ? side : this.has('look') ? null : 'look';
   }
   _start(e) {
     e.preventDefault(); this._lost(e); this.seen = true; this.ui.using('touch'); if (this.ui.mode === 'bail') this.upTap = true;
     for (const t of e.changedTouches) {
-      const x = t.clientX, y = t.clientY, name = this._job(x, y); if (!name) continue; this.role.set(t.identifier, { name, x, y });
+      const x = t.clientX, y = t.clientY, name = this._job(x, y); if (!name) continue; this.role.set(t.identifier, { name, x, y, x0: x, y0: y, t0: now(e) });
       if (name === 'stick') { this.stick.start(x, y, { left: x, right: this.w - x, down: this.h - y }); this.ring.classList.add('on'); this._place(this.ring, x, y); this.fade = 0; }
       else if (name === 'pad') { this.pad.start(x, y, now(e), this.h - y); this.well.classList.add('on'); this._place(this.well, x, y); this.fan.classList.add('on'); this.fade = 0; }
     }
@@ -52,6 +53,7 @@ export class Touch {
   _lost(e) { if (!this.role.size) return; const live = new Set(); for (const t of e.touches) live.add(t.identifier); if (e.type === 'touchstart') for (const t of e.changedTouches) live.delete(t.identifier); for (const id of [...this.role.keys()]) if (!live.has(id)) this._drop(id); }
   _drop(id, t, at) {
     const r = this.role.get(id); if (!r) return; this.role.delete(id);
+    if (r.name === 'look' && t && this.ui.mode === 'foot' && at - r.t0 < 260 && Math.hypot(t.clientX - r.x0, t.clientY - r.y0) < 14) this.jump = true;
     if (r.name === 'stick') { this.stick.end(); this.ring.classList.remove('on'); } else if (r.name === 'pad') { if (t) this.pad.end(t.clientX, t.clientY, at); else this.pad.cancel(); this.well.classList.remove('on'); this.fan.classList.remove('on'); }
   }
   release() { for (const id of [...this.role.keys()]) this._drop(id); this.mouse = null; }

@@ -7,7 +7,7 @@ const around = (p, r, h = 12) => [p[0] - r, p[1] - h, p[2] - r, p[0] + r, p[1] +
 const ends = (id) => { const l = RIBBONS[id].pts; return [l[Math.min(l.length - 1, 8)], l[l.length - 1]]; };
 
 // Each maker returns { event?(m, e, v), tick?(m, v) }; m is the dare's own scratch memory. Returning true completes it.
-const broke = (e) => e.type === 'bail' || e.type === 'splash' || e.type === 'placed' || e.type === 'respawn' || e.type === 'lift' || e.type === 'lost';
+const broke = (e) => e.type === 'bail' || e.type === 'splash' || e.type === 'placed' || e.type === 'respawn' || e.type === 'lift' || e.type === 'lost' || e.type === 'hopOff';
 /** A clean run from one box to another. */
 const run = (from, to) => ({ event(m, e) { if (broke(e)) m.on = false; return false; }, tick(m, v) { if (inside(v.p, from)) m.on = true; return !!m.on && v.mode !== 'bail' && inside(v.p, to); } });
 const land = (ok, where) => ({ event: (m, e, v) => e.type === 'land' && (!where || inside(v.p, where)) && ok(e, v) });

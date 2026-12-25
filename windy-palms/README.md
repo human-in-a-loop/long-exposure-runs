@@ -24,6 +24,7 @@ Needs WebGL 2: Safari on iOS 15 or newer, or any current desktop browser. On an 
 | Right thumb, hold in the air | grab |
 | Right thumb, hold near an edge | choose the grind |
 | Right thumb, rest behind a moving car | hold on to it; lean out and let go to be flung past |
+| Round button, when you stand still | get off the board: one thumb walks, the other looks around, a tap jumps, walking into a ledge climbs it |
 
 The game shows all of this in a short tutorial and in the trick book in the pause menu. Keyboard and gamepads work too; the menu lists the keys.
 
@@ -34,6 +35,8 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 - **The Serpent, Gravity Ave and Skyline Drive**: three ways down from the hilltop observatory.
 - **The Elevator Shaft**: a vertical drop down the side of a building.
 - **Deep Dish** and **The Glazed**: a pizza and a donut, both far too big.
+- **The other skaters**: whoever you are not playing is out riding too. Follow one and they show you a line; they have opinions about yours.
+- **On foot**: carry the board up stairs, over walls and onto roofs, then drop in from there. Hop on in mid-air if you like.
 - **Pocket ramps**: put your own kicker, rail or quarter pipe down anywhere flat.
 - **Replay**: the last 12 seconds from five cameras, with slow motion.
 - **Dares**: optional goals. Nothing is locked behind them.
@@ -52,7 +55,7 @@ Plain JavaScript modules and three.js. No build step, no other libraries, no ima
 | `src/world/` | the city: `layout.js` is the map, `kit.js` the ramp-building tools, `parks/` one file per park |
 | `src/render/` | shaders, sky, water, shadows, particles |
 | `src/skater/` `src/ui/` `src/audio/` `src/life/` | the rider, everything on screen, everything you hear, traffic and people |
-| `src/main.js` | boots it all and runs the loop; also `replay.js`, `dares.js`, `camera.js`, `effects.js`, `haptics.js` |
+| `src/main.js` | boots it all and runs the loop; also `replay.js`, `dares.js`, `locals.js` (the other skaters), `camera.js`, `effects.js`, `haptics.js` |
 | `tools/` | headless checks: scripted riders, hole and seam finder, screenshots |
 
 `CONTRACT.md` describes coordinates, building rules, budgets and the interfaces between the parts. Read it before adding a park.
@@ -61,6 +64,7 @@ Plain JavaScript modules and three.js. No build step, no other libraries, no ima
 npm test                                    # physics, kit, replay, dares and the rest
 node tools/city.mjs --holes                 # whole-city check with random riders
 node tools/check.mjs parks/deepdish --plot deepDish
+node tools/lines.mjs                        # finds new lines for the other skaters; run it after changing the city
 node tools/shots.mjs --parts terrain,parks/deepdish --cam "200,30,120>200,0,160" --out /tmp/dish
 node tools/thumbs.mjs --at deepdish --plan "push 0-6; flick UL 3.4" --shots 3.6 --out /tmp/thumbs
 ```

@@ -1,7 +1,7 @@
 // Finds good runs for the other skaters in town: tries hundreds of random riders from every start point, keeps the best, breeds from them,
 // throws out whatever does not survive a slightly different start, and writes the winners to src/world/lines.js.
 // node tools/lines.mjs [--only dome,spillway] [--tries 260] [--per 2] [--jobs 2] [--dry]
-// Run it again after changing the city or the physics. tests/lines.test.mjs says when that is needed.
+// Run it again after changing the city or the physics. tests/locals.test.mjs says when that is needed.
 import { fork } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

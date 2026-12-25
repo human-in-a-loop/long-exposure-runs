@@ -11,14 +11,14 @@ export class Solver {
   constructor(rig) {
     this.rig = rig; this.P = new Float64Array(BONES * 3); this.Q = quat(BONES); this.d = new Float64Array(BONES * 3);
     /** Board the feet stand on, and the board as drawn (with its flip). */
-    this.bp = [0, 0, 0]; this.bq = quat(); this.fp = [0, 0, 0]; this.fq = quat(); this.q = quat(12); this.t = new Float64Array(24); this.dThighR = [-rig.dir.thigh[0], rig.dir.thigh[1], 0]; this.push = [0, 0, 0]; this.gaze = [0, 0]; this.last = new Float64Array(9); this.jig = { x: 0, z: 0, vx: 0, vz: 0, hx: 0, hz: 0, hvx: 0, hvz: 0 };
+    this.flat = 0; this.bp = [0, 0, 0]; this.bq = quat(); this.fp = [0, 0, 0]; this.fq = quat(); this.q = quat(12); this.t = new Float64Array(24); this.dThighR = [-rig.dir.thigh[0], rig.dir.thigh[1], 0]; this.push = [0, 0, 0]; this.gaze = [0, 0]; this.last = new Float64Array(9); this.jig = { x: 0, z: 0, vx: 0, vz: 0, hx: 0, hz: 0, hvx: 0, hvz: 0 };
     const parent = { spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck', lids: 'head', eyes: 'head', hair: 'head', hood: 'chest', clavL: 'chest', clavR: 'chest', armL: 'clavL', armR: 'clavR', thighL: 'hips', thighR: 'hips', fingL: 'handL', fingR: 'handR', tipL: 'fingL', tipR: 'fingR', toeL: 'footL', toeR: 'footR' }; this.par = new Int8Array(BONES).fill(-1);
     for (const k in parent) { const b = B[k], p = B[parent[k]]; this.par[b] = p; for (let a = 0; a < 3; a++) this.d[b * 3 + a] = rig.bind[b * 3 + a] - rig.bind[p * 3 + a]; }
   }
   /** Hang bone b from its parent at the bind offset. */
   _hang(b) { const p = this.par[b] * 3, d = this.d, P = this.P; qRot(P, b * 3, this.Q, this.par[b] * 4, d[b * 3], d[b * 3 + 1], d[b * 3 + 2]); P[b * 3] += P[p]; P[b * 3 + 1] += P[p + 1]; P[b * 3 + 2] += P[p + 2]; }
   /** Point on the standing board, height above the grip. */
-  onDeck(o, i, x, y, z) { qRot(o, i, this.bq, 0, x, y + deckY(clamp(x, -DECK.half, DECK.half), z), z); o[i] += this.bp[0]; o[i + 1] += this.bp[1]; o[i + 2] += this.bp[2]; }
+  onDeck(o, i, x, y, z) { const d = deckY(clamp(x, -DECK.half, DECK.half), z); qRot(o, i, this.bq, 0, x, y + d + (DECK.top - d) * this.flat, z); o[i] += this.bp[0]; o[i + 1] += this.bp[1]; o[i + 2] += this.bp[2]; }
 
   solve(ps, dt) {
     const { X } = ps, { P, Q, q, t, rig, bp, bq } = this, h = rig.h;
@@ -26,6 +26,7 @@ export class Solver {
     qAxis(q, 0, 0, 1, 0, X[C.byaw]); qAxis(q, 4, 1, 0, 0, -X[C.bpitch]); qMul(q, 0, q, 0, q, 4); qAxis(q, 4, 0, 0, 1, X[C.broll]); qMul(bq, 0, q, 0, q, 4); qRot(t, 0, bq, 0, 0, X[C.py], X[C.pz]); bp[0] = X[C.bx] - t[0]; bp[1] = X[C.by] + X[C.py] - t[1]; bp[2] = X[C.bz] + X[C.pz] - t[2];
     qAxis(q, 0, 0, 1, 0, ps.shove); qAxis(q, 4, 0, 0, 1, ps.flip); qMul(q, 0, q, 0, q, 4); qMul(this.fq, 0, bq, 0, q, 0); qRot(t, 0, bq, 0, 0, DECK.mid, 0); qRot(t, 3, this.fq, 0, 0, DECK.mid, 0); for (let i = 0; i < 3; i++) this.fp[i] = bp[i] + t[i] - t[3 + i];
 
+    this.flat = ps.w.foot;
     // trunk
     const lx = X[C.leanx], lz = X[C.leanz], la = Math.hypot(lx, lz); if (la > 1e-5) qAxis(q, 8, lz / la, 0, -lx / la, la); else { q[8] = q[9] = q[10] = 0; q[11] = 1; }
     qYPR(q, 0, X[C.hyaw], X[C.hpitch], X[C.hroll]); qMul(Q, 0, q, 8, q, 0); qYPR(q, 0, X[C.cyaw], X[C.cpitch], X[C.croll]); qMul(Q, B.chest * 4, Q, 0, q, 0); qSlerp(Q, B.spine * 4, Q, 0, Q, B.chest * 4, 0.5);
@@ -45,7 +46,13 @@ export class Solver {
     }
     this._trunk();
     for (const s of SIDES) { this._leg(s); this._arm(s, X, gw > 0.002 && s.sign === -side ? gw : 0); }
+    if (ps.carry > 0) this._carry(X, ps.carry * ps.carry * (3 - 2 * ps.carry));
     this._loose(ps, dt, X);
+  }
+  /** Off the board it goes under the right arm: wheels out, nose a little up, its lower edge in the hand. */
+  _carry(X, k) {
+    const { P, q, t, fp, fq, rig } = this, h = rig.h, w = B.handR * 3; qYPR(q, 0, X[C.hyaw] + X[C.cyaw] * 0.5, -0.1 - X[C.rf] * 0.5 + X[C.hpitch] * 0.4, 0); qAxis(q, 4, 0, 0, 1, -Math.PI / 2 + 0.1); qMul(q, 0, q, 0, q, 4); qYPR(q, 4, X[C.hyaw] + X[C.cyaw] * 0.5, 0, 0); qRot(t, 0, q, 4, -0.062 * h, 0.03, 0.035);
+    for (let i = 0; i < 3; i++) fp[i] += (P[w + i] + t[i] - fp[i]) * k; fp[1] += Math.sin(k * Math.PI) * 0.12; qSlerp(fq, 0, fq, 0, q, 0, k);
   }
   /** Fold the back so that a point at (ax,ay,az) from the spine moves towards (bx,by,bz). */
   _bend(ax, ay, az, bx, by, bz, a) {
