@@ -1,27 +1,28 @@
 // One-off blocks: the tower plazas, theatre, river market, diner, beach shops and bungalows. Same frame as blocks.js.
 import { MAT, SURF, PAL } from '../materials.js';
-import { roundRect, traceField, smin } from '../kit.js';
+import { roundRect, traceField, smin, transition } from '../kit.js';
 import { TAU, lerp, rng } from '../../core/math.js';
-import { building, walls, band, awning, door, shutter, sign, shopSign, roof, deco, shade, marble, WARM } from './common.js';
-import { plaza, ledgeLine, manualPad, dock } from './spots.js';
+import { building, walls, band, awning, door, shutter, sign, shopSign, roof, deco, shade, CORAL, WARM } from './common.js';
+import { plaza, loaf, ledgeLine, manualPad, dock, lip, swing, topOf } from './spots.js';
 import { AW, gapOver } from './blocks.js';
 import * as T from './towers.js';
 import { palm, bush, tree } from '../props.js';
 
 export function stackBlock(b) {
-  T.stack(b); b.at(-20, 0, 25.6, 90, () => ledgeLine(b, { n: 3, len: 8, gap: 4, c: 0x2c2a33, name: 'Short Stack', pts: 600 }));
-  b.at(-26, 0, -10, () => marble(b, { len: 9, c: 0x2c2a33 })); b.at(26, 0, -6, () => manualPad(b, { w: 3, len: 10, c: 0x6a5a58 })); b.at(-10, 0, -25.5, 90, () => ledgeLine(b, { n: 2, len: 8, gap: 4, c: 0x2c2a33 }));
+  T.stack(b); b.at(-19.1, 0, 28, 90, () => ledgeLine(b, { n: 3, len: 7, c: 0x2c2a33, name: 'Short Stack', pts: 600, ramp: CORAL })); swing(b, -20.9, 12.1, 28);
+  b.at(-26, 0, -9, () => loaf(b, { len: 7, c: 0x2c2a33, ramp: CORAL })); b.at(26, 0, -6, () => manualPad(b, { w: 3, len: 10, c: 0x6a5a58 })); b.at(-8.7, 0, -25.5, 90, () => ledgeLine(b, { n: 2, len: 6.6, c: 0x2c2a33, ramp: CORAL }));
 }
 export function crosswindBlock(b) {
   const h = 1.53, S = { c: PAL.stuccoCream, mat: MAT.CONCRETE }; plaza(b, { x0: -29, x1: 22, z0: -29, z1: 19, h, ramp: 7, style: S, sets: [{ x: 5, w: 8, n: 9, hubba: true, rails: [0], hc: 0x2f7f86 }, { x: -18, w: 6, n: 9 }] });
-  b.at(-2, 0, -12, () => T.crosswind(b, { y0: h })); b.at(-27, h, 9, 90, () => manualPad(b, { w: 2.6, len: 7, c: PAL.turquoise })); b.at(-25.5, h, -20, () => marble(b, { len: 10, c: 0x2f7f86 }));
+  b.at(-2, 0, -12, () => T.crosswind(b, { y0: h })); b.at(-27, h, 9, 90, () => manualPad(b, { w: 2.6, len: 7, c: PAL.turquoise })); b.at(-25.5, h, -19, () => loaf(b, { len: 8, c: 0x2f7f86 }));
+  b.guide([[31, 0, -2], [22, h, -1], [16.5, h, 2.5], [11, h, 8], [7, h, 13], [5.3, h, 17], [5, h, 19], [5, 0, 22.5], [6.6, 0, 25.6], [10, 0, 28.4]], { r: 3.4, k: 0.85 });      // up from Gravity Ave, round the tower and down the steps. Ends short of the pavement's own line, or people coming the other way would be led to the foot of the steps
   gapOver(b, 'Nine Lives', 700, [0, h - 0.3, 15, 10, h + 1.2, 19.6], [-1, -0.3, 21.6, 11, 0.8, 34]); gapOver(b, 'Nine Lives', 700, [-21, h - 0.3, 15, -15, h + 1.2, 19.6], [-22, -0.3, 21.6, -14, 0.8, 34]);
 }
 export function cobBlock(b) {
-  const put = (x, z, o) => b.at(x, 0, z, () => { T.cob(b, o); b.gap({ name: 'Kernel Panic', pts: 900, a: [-13.6, 2.2, -13.6, 13.6, 9.5, 13.6], b: [-26, -0.3, 13.9, 26, 1, 34] }); b.gap({ name: 'Kernel Panic', pts: 900, a: [-13.6, 2.2, -13.6, 13.6, 9.5, 13.6], b: [-26, -0.3, -34, 26, 1, -13.9] }); });
+  const put = (x, z, o) => b.at(x, 0, z, () => { T.cob(b, o); b.gap({ name: 'Kernel Panic', pts: 900, a: [-14, 2, -14, 14, 9.5, 14], b: [-36, -0.3, -36, 36, 1.2, 36] }); });      // off the ramp anywhere, on to the ground anywhere
   put(-13, -11, { floors: 14, seed: 1 }); put(14, 12, { floors: 11, hue: 1, seed: 2, a0: Math.PI });
   b.zone({ name: 'The Twin Cobs', sub: 'Parking, but round', box: [-29, -1, -29, 29, 14, 29] });
-  for (const [x, z, s] of [[-22, 14, 1], [-13, 20, 2], [18, -20, 3], [8, -25, 4]]) b.at(x, 0, z, () => { b.box(-2.4, 0, -1.1, 2.4, 0.5, 1.1, { c: PAL.stuccoButter, mat: MAT.CONCRETE }, { grind: 'xXzZ', top: { c: PAL.dirt, mat: MAT.GRASS, surf: SURF.GRASS } }); for (const k of [-1.2, 1.2]) b.at(k, 0.4, 0, () => bush(b, { r: 0.75, seed: s * 3 + k, c: 0x8db04a })); });
+  for (const [x, z, s] of [[-9, 15.5, 1], [-13, 24, 2], [10, -14.5, 3], [13, -23, 4]]) b.at(x, 0, z, () => { b.box(-2.4, 0, -1.1, 2.4, 0.5, 1.1, { c: PAL.stuccoButter, mat: MAT.CONCRETE }, { grind: 'xXzZ', top: { c: PAL.dirt, mat: MAT.GRASS, surf: SURF.GRASS } }); for (const k of [-1.2, 1.2]) b.at(k, 0.4, 0, () => bush(b, { r: 0.75, seed: s * 3 + k, c: 0x8db04a })); });
 }
 /** Glass cluster on a plaza twelve steps up. The block is turned so +Z here is north, towards the river. */
 export function glassBlock(b) {
@@ -29,18 +30,18 @@ export function glassBlock(b) {
     plaza(b, { x0: -29, x1: 29, z0: -23, z1: 18, h, ramp: 0, faces: 'xXYZ', style: S, sets: [{ x: 5.2, w: 6.5, n: 12, hubba: true, rails: [-1.4, 1.4], hc: 0x3a3a46 }] });
     b.at(0, 0, -29, () => b.bank({ w: 58, len: 6, h, back: false, style: S })); b.at(0, 0, -12, () => T.glassCluster(b, h));
     b.box(-29, 0, 18, -24, h, 24, S, { faces: 'xzZY' }); b.at(-10, 0, 21, 270, () => b.bank({ w: 6, len: 14, h, back: false, style: S }));    // way up from the river road
-    gapOver(b, 'Cheaper by the Flight', 900, [1, h - 0.3, 14, 9.5, h + 1.2, 18.6], [-1, -0.3, 21.6, 11, 0.8, 35]); b.at(-14, h, 15.5, 90, () => marble(b, { len: 9, c: 0x3a3a46 }));
+    gapOver(b, 'Cheaper by the Flight', 900, [1, h - 0.3, 14, 9.5, h + 1.2, 18.6], [-1, -0.3, 21.6, 11, 0.8, 35]); b.at(-13, h, 15.5, 90, () => loaf(b, { len: 7, c: 0x3a3a46, ramp: PAL.turquoise }));
   });
 }
 
 /** The Breezeway: a picture palace with a giant electric fan over the door. Front faces west. */
 export function theatre(b) {
   const h = 0.85, C = PAL.stuccoCoral, S = { c: PAL.stuccoCream, mat: MAT.CONCRETE }, R = [-16, -18, 27, 16];
-  b.box(R[0], 0, R[1], R[2], 19, R[3], { c: C, mat: MAT.BRICK, surf: SURF.NORIDE }, { faces: 'XzZ' }); b.box(R[0], 0, R[1], R[2], 24, R[3], { c: C, mat: MAT.PLAIN, surf: SURF.NORIDE }, { faces: 'x' }); roof(b, [...R.slice(0, 2), 27, 16], 18.5, { h: 0.5, wall: shade(C, 0.8) }); band(b, R, 18.2, 0.6, 0.4, { c: PAL.white, mat: MAT.CONCRETE });
+  b.box(R[0], 0, R[1], R[2], 19, R[3], { c: C, mat: MAT.BRICK, surf: SURF.NORIDE }, { faces: 'XzZ' }); b.box(R[0], 0, R[1], R[2], 24, R[3], { c: C, mat: MAT.PLAIN, surf: SURF.NORIDE }, { faces: 'x' }); roof(b, R, 18.2, { h: 0.8, wall: shade(C, 0.8), out: 0.4, cap: PAL.white }); band(b, R, 18.4, 0.6, 0.4, { c: PAL.white, mat: MAT.CONCRETE }, 'XyzZ');
   walls(b, R, 'nse', (L) => { for (let i = 0; i < Math.floor(L / 5); i++) b.box(2 + i * 5, 0, 0, 3 + i * 5, 17, 0.35, deco(shade(C, 1.1), MAT.BRICK), { faces: 'xXZY' }); door(b, L * 0.24, { c: PAL.plum }); shutter(b, L * 0.7, { w: 3.6, h: 3.4, c: PAL.turquoise }); });
   // front steps with a ramp at both ends
-  b.box(-23, 0, -20, -16, h, 20, S, { faces: 'xzZY' }); for (const s of [-1, 1]) b.at(-19.5, 0, 26 * s, s > 0 ? 180 : 0, () => b.bank({ w: 7, len: 6, h, back: false, style: S })); b.at(-23, 0, 0, 270, () => b.stairs({ w: 14, n: 5, rise: 0.17, run: 0.34, hubba: true, rails: [-3.5, 3.5], style: { c: 0xd98a6c, mat: MAT.CONCRETE }, hubbaStyle: { c: PAL.plum, mat: MAT.FROST, surf: SURF.CONCRETE } })); gapOver(b, 'Curtain Call', 400, [-23.8, 0.6, -7.5, -17, 2, 7.5], [-40, -0.3, -9, -25, 0.5, 9]);
-  for (const [a, e] of [[-20, -7.6], [7.6, 20]]) { b.edge([[-23, h, a], [-23, h, e]], { kind: 'ledge' }); b.box(-23.03, h - 0.1, a, -22.97, h + 0.004, e, deco(PAL.steelCoping, MAT.METAL), { faces: 'xYzZ' }); }
+  b.box(-23, 0, -20, -16, h, 20, S, { faces: 'xzZY' }); for (const s of [-1, 1]) b.at(-19.5, 0, 26 * s, s > 0 ? 180 : 0, () => b.bank({ w: 7, len: 6, h, back: false, style: S })); b.at(-23, h, 0, 270, () => topOf(b, 14, PAL.mustard)); b.at(-23, 0, 0, 270, () => b.stairs({ w: 14, n: 5, rise: 0.17, run: 0.34, hubba: true, rails: [-3.5, 3.5], style: { c: 0xd98a6c, mat: MAT.CONCRETE }, hubbaStyle: { c: PAL.plum, mat: MAT.FROST, surf: SURF.CONCRETE } })); gapOver(b, 'Curtain Call', 400, [-23.8, 0.6, -7.5, -17, 2, 7.5], [-40, -0.3, -9, -25, 0.5, 9]);
+  for (const [a, e] of [[-20, -7.6], [7.6, 20]]) { b.edge([[-23, h, a], [-23, h, e]], { kind: 'ledge' }); lip(b, [[-23, h, a], [-23, h, e]], [-1, 0]); }
   // stepped, fluted front
   walls(b, R, 'w', (L) => {
     for (let i = 0; i < 9; i++) { const k = Math.abs(i - 4), x = L / 2 + (i - 4) * 3.6, t = 33 - k * 3.2; b.cyl(x, h + 4.8, 0.2, 1.7, t, 1.7, 10, deco(i % 2 ? PAL.stuccoCream : C, MAT.PLAIN)); b.cyl(x, t, 0.2, 1.75, t + 0.5, 1.75, 10, deco(PAL.turquoise, MAT.GLOW)); }
@@ -88,22 +89,29 @@ export function diner(b) {
   b.prism(O, 0, 3.2, { c: 0xbfe6e0, mat: MAT.SHOP }, { top: false }); b.prism(big(0.1), 0, 0.7, deco(PAL.concreteCool, MAT.CHROME), { top: false }); b.prism(big(0.35), 3.2, 4.5, deco(PAL.turquoise, MAT.CHROME), { top: { c: PAL.concreteDark, mat: MAT.CONCRETE }, bottom: true }); for (const y of [3.35, 4.2]) b.prism(big(0.4), y, y + 0.12, deco(y < 4 ? PAL.hotPink : 0xffd08a, MAT.GLOW), { top: false }); b.prism(big(0.3), 3.2, 4.5, { vis: false, surf: SURF.NORIDE });
   b.at(-9, 4.5, -14, 0, () => { b.cyl(0, 0, 0, 2.6, 0.7, 2.6, 16, deco(PAL.flagRed, MAT.FROST)); b.at(0, 0.7, 0, () => frank(b)); }); b.glow({ p: [-9, 8, -10], c: 0xffd9a0, r: 6, pool: 0 });
   b.at(2.8, 4.6, -9, 180, () => { b.sign({ text: "FRANK'S", w: 9, h: 2.6, style: { bg: '#cf3b25', fg: '#ffe2a0', border: '#ffe2a0', neon: true } }); }); walls(b, [-19, -20, 7, -8], 's', (L) => { door(b, L / 2 - 0.8, { w: 1.4, c: PAL.flagRed }); door(b, L / 2 + 0.8, { w: 1.4, c: PAL.flagRed }); }); for (const x of [-15, 2]) b.glow({ p: [x, 3.9, -7.4], c: PAL.hotPink, r: 2, pool: 13 });
+  // riders fly across the street from Chrome Plaza straight at the back wall, so it is a quarter pipe that sends them home again
+  b.at(-3, 0, -23.12, () => b.quarter({ w: 19, R: 2.2, h: 2.2, deck: 0.9, style: { c: PAL.mustard, mat: MAT.PAINT }, sideStyle: { c: PAL.sauce, mat: MAT.PAINT }, deckStyle: { c: PAL.concreteCool, mat: MAT.CONCRETE } }));
   // drive-in canopy and lot
   b.box(-26, 3.9, 9, 4, 4.3, 14, { c: PAL.white, mat: MAT.CONCRETE, solid: false }, { faces: 'xXyYzZ' }); band(b, [-26, 9, 4, 14], 4, 0.14, 0.06, { c: PAL.hotPink, mat: MAT.GLOW }); for (const x of [-24, -11, 2]) b.cyl(x, 0, 11.5, 0.16, 3.9, 0.16, 8, { c: PAL.turquoise, mat: MAT.METAL, surf: SURF.NORIDE }, { cap: false });
   for (let i = 0; i < 9; i++) b.quad([-26 + i * 3.6, 0.015, 8.4], [-25.88 + i * 3.6, 0.015, 8.4], [-25.88 + i * 3.6, 0.015, 3.4], [-26 + i * 3.6, 0.015, 3.4], deco(PAL.white, MAT.LANE)); b.glow({ p: [-11, 3.7, 11.5], c: 0xffd9a0, r: 1.6, pool: 13 });
-  b.at(-26, 0, 22, 90, () => { b.funbox({ w: 5, h: 1, up: 3.4, top: 5, down: 3.4, style: { c: PAL.basil, mat: MAT.PAINT }, ledge: true }); gapOver(b, 'Extra Relish', 400, [-3, 0.2, 2, 3, 1.8, 5], [-3, -0.2, 7.2, 3, 1.3, 16]); }); b.at(-9, 0, 23, 90, () => ledgeLine(b, { n: 2, len: 6, gap: 3.4, c: PAL.sauce, name: 'Foot Long' }));
+  b.at(-25, 0, 28, 90, () => { b.funbox({ w: 5, h: 1, up: 3.4, top: 1.4, down: 3.4, style: { c: PAL.basil, mat: MAT.PAINT } });      // short enough to clear just by pushing
+    for (const [z, y, q, e] of [[2.95, 0.868, 3.38, 0.994], [4.82, 0.994, 5.25, 0.868]]) b.quad([-2.5, y + 0.015, z], [-2.5, e + 0.015, q], [2.5, e + 0.015, q], [2.5, y + 0.015, z], deco(PAL.mustard, MAT.LANE));      // a line of mustard where you take off
+    b.rail([[2.1, 0.92, 1.7], [2.1, 1.42, 3.4], [2.1, 1.42, 4.8], [2.1, 0.92, 6.5]], { r: 0.045, c: PAL.mustard, posts: 1.7, ground: (px, pz) => Math.min(1, pz / 3.4, (8.2 - pz) / 3.4) });
+    gapOver(b, 'Extra Relish', 400, [-3, 0.2, 2, 3, 2.3, 4.2], [-3, -0.2, 4.5, 3, 1.6, 17]); gapOver(b, 'Extra Relish', 400, [-3, 0.2, 4, 3, 2.3, 6.2], [-3, -0.2, -8, 3, 1.6, 3.7]); });
+  b.at(-8.7, 0, 28, 90, () => ledgeLine(b, { n: 2, len: 7, c: PAL.sauce, ramp: PAL.mustard, name: 'Foot Long' })); swing(b, -25, 11.3, 28, { from: -38 });
   building(b, [13, -29, 29, -6], { n: 2, mat: MAT.LOFT, c: PAL.brickRed, shops: 'ne', seed: 123, awn: AW[2], tanks: 1 }); building(b, [15, 2, 29, 28], { n: 3, mat: MAT.DECO, c: PAL.stuccoButter, shops: 'se', seed: 124, awn: AW[1] });
 }
 
-/** One storey of beach shops with a boardwalk roof: ride up behind, drop off the front onto the awnings. */
+/** One storey of beach shops with a boardwalk roof: ride up behind, drop off the front. Every other shop has a long awning to bounce on, the others leave the way to the beach open. */
 export function beachshops(b) {
   const H = 4, C = [PAL.stuccoSky, PAL.stuccoCoral, PAL.stuccoButter, PAL.stuccoMint], x0 = -20, x1 = -9, D = { c: PAL.woodDeck, mat: MAT.WOOD };
-  C.forEach((c, i) => { const z0 = -28 + i * 14, z1 = z0 + 14; b.box(x0, 0, z0, x1, 3.2, z1, { c: PAL.white, mat: MAT.SHOP, aux: i * 40 }, { faces: 'x' }); b.box(x0, 3.2, z0, x1, H, z1, { c, mat: MAT.CONCRETE, surf: SURF.NORIDE }, { faces: 'x' }); b.quad([x0, H, z1], [x1, H, z1], [x1, H, z0], [x0, H, z0], D); b.box(x0 - 0.25, 3.3, z0 + 0.1, x0, 3.95, z1 - 0.1, deco(c), { faces: 'xyzZY' }); walls(b, [x0, z0, x1, z1], 'w', (L) => { awning(b, 1, L - 1, { y: 2.4, rise: 0.85, out: 3.4, c: AW[(i + 1) % 6][0], c2: PAL.white, n: 13 }); door(b, L / 2, { c }); shopSign(b, 3.6, 3.28, { w: 5.2, h: 0.65 }); }); });
-  walls(b, [x0, -28, x1, 28], 'nse', (L, k) => { b.quad([0, 0, 0], [L, 0, 0], [L, H, 0], [0, H, 0], { c: PAL.stuccoCream, mat: k === 'e' ? MAT.BRICK : MAT.CONCRETE, surf: SURF.NORIDE }); }); b.at(-6, 0, 28, 180, () => b.bank({ w: 6, len: 27, h: H, deck: 4, back: true, style: D, sideStyle: { c: PAL.woodPly, mat: MAT.WOOD } }));
-  b.rail([[-9, H + 0.6, -27.5], [-9, H + 0.6, -4]], { ground: H, posts: 3, c: PAL.turquoise }); b.at(-16.4, H, -10, () => b.ledge({ w: 1.2, h: 0.45, len: 7, style: { c: PAL.white, mat: MAT.WOOD } })); for (const [x, z] of [[-14, -22], [-14, 8]]) { b.cyl(x, H, z, 0.05, H + 2.6, 0.05, 5, deco(PAL.white)); for (let i = 0; i < 8; i++) { const p = (k) => [x + 2 * Math.sin(k * TAU / 8), H + 2.2, z + 2 * Math.cos(k * TAU / 8)]; b.leaf([p(i), p(i + 1), [x, H + 2.95, z]], deco(i % 2 ? PAL.white : PAL.hotPink)); } }
-  gapOver(b, 'Shade Thrower', 500, [x0 - 0.7, H - 0.3, -28, x1, H + 1, 28], [x0 - 3.6, 2, -28, x0 - 0.05, 3.5, 28]); gapOver(b, 'Straight to the Beach', 800, [x0 - 0.7, H - 0.3, -28, x1, H + 1, 28], [-50, -0.4, -30, x0 - 5, 0.4, 30]);
+  C.forEach((c, i) => { const z0 = -28 + i * 14, z1 = z0 + 14; b.box(x0, 0, z0, x1, 3.2, z1, { c: PAL.white, mat: MAT.SHOP, aux: i * 40 }, { faces: 'x' }); b.box(x0, 3.2, z0, x1, H, z1, { c, mat: MAT.CONCRETE, surf: SURF.NORIDE }, { faces: 'x' }); b.quad([x0, H, z1], [x1, H, z1], [x1, H, z0], [x0, H, z0], D); b.box(x0 - 0.25, 3.3, z0 + 0.1, x0, 3.95, z1 - 0.1, deco(c), { faces: 'xyzZY' }); walls(b, [x0, z0, x1, z1], 'w', (L) => { awning(b, 0.3, L - 0.3, { y: 2.4, rise: i % 2 ? 0.7 : 0.9, out: i % 2 ? 1.8 : 4.6, c: AW[(i + 1) % 6][0], c2: PAL.white, n: 13 }); door(b, L / 2, { c }); shopSign(b, 3.6, 3.28, { w: 5.2, h: 0.65 }); }); });
+  walls(b, [x0, -28, x1, 28], 'nse', (L, k) => { b.quad([0, 0, 0], [L, 0, 0], [L, H, 0], [0, H, 0], { c: PAL.stuccoCream, mat: k === 'e' ? MAT.BRICK : MAT.CONCRETE, surf: SURF.NORIDE }); }); b.at(-6, 0, 28, 180, () => b.bank({ w: 6, len: 27, h: H, deck: 11, back: true, style: D, sideStyle: { c: PAL.woodPly, mat: MAT.WOOD } }));
+  b.rail([[-9, H + 0.6, -27.5], [-9, H + 0.6, -11]], { ground: H, posts: 3, c: PAL.turquoise }); b.at(-10.6, H, 2.6, 270, () => loaf(b, { h: 0.42, len: 5.4, c: PAL.stuccoCream, ramp: PAL.turquoise }));
+  b.guide([[-6, 0.1, 31], [-6, H, 1], [-6.1, H, -1], [-7.2, H, -4.4], [-9.6, H, -6.8], [-13, H, -7.7], [-21, H, -7.8]], { r: 2.8, k: 0.9 }); b.at(x0, H, -7.5, 270, () => topOf(b, 11));      // up the back, round to the left, off the front between the long awnings for (const [x, z] of [[-14, -22], [-14, 8]]) { b.cyl(x, H, z, 0.05, H + 2.6, 0.05, 5, deco(PAL.white)); for (let i = 0; i < 8; i++) { const p = (k) => [x + 2 * Math.sin(k * TAU / 8), H + 2.2, z + 2 * Math.cos(k * TAU / 8)]; b.leaf([p(i), p(i + 1), [x, H + 2.95, z]], deco(i % 2 ? PAL.white : PAL.hotPink)); } }
+  gapOver(b, 'Shade Thrower', 500, [x0 - 0.7, H - 0.3, -28, x1, H + 1, 28], [x0 - 4.9, 2, -28, x0 - 0.05, 3.6, 28]); gapOver(b, 'Straight to the Beach', 800, [x0 - 0.7, H - 0.3, -28, x1, H + 1, 28], [-50, -0.4, -30, x0 - 5, 0.4, 30]);
   for (let i = 0; i < 9; i++) { const c = [PAL.hotPink, PAL.turquoise, PAL.mustard, PAL.cobalt, PAL.tangerine][i % 5]; b.at(1.2, 0, -26.5 + i * 1.1, () => { b.poly(Array.from({ length: 10 }, (_, k) => { const a = k * TAU / 10; return [0.05, 1.35 + 1.3 * Math.sin(a), 0.4 * Math.cos(a)]; }).reverse(), deco(c, MAT.FROST)); b.poly(Array.from({ length: 10 }, (_, k) => { const a = k * TAU / 10; return [-0.05, 1.35 + 1.3 * Math.sin(a), 0.4 * Math.cos(a)]; }), deco(shade(c, 0.8), MAT.FROST)); }); } b.box(1.3, 0, -27.2, 1.5, 1.2, -17, { c: PAL.woodDeck, mat: MAT.WOOD, surf: SURF.NORIDE });
-  building(b, [9, -29, 29, -12], { n: 2, mat: MAT.DECO, c: PAL.stuccoPink, shops: 'ne', seed: 133, awn: AW[1] }); building(b, [12, -9, 29, 7], { n: 3, mat: MAT.DECO, c: PAL.stuccoSky, shops: 'e', seed: 134, awn: AW[0] }); building(b, [9, 11, 29, 29], { n: 2, mat: MAT.LOFT, c: PAL.brickTan, shops: 'se', seed: 135, awn: AW[4] }); b.at(3, 0, 22, 180, () => ledgeLine(b, { n: 2, len: 8, gap: 3.6, c: PAL.turquoise }));
+  building(b, [9, -29, 29, -12], { n: 2, mat: MAT.DECO, c: PAL.stuccoPink, shops: 'ne', seed: 133, awn: AW[1] }); building(b, [12, -9, 29, 7], { n: 3, mat: MAT.DECO, c: PAL.stuccoSky, shops: 'e', seed: 134, awn: AW[0] }); building(b, [9, 11, 29, 29], { n: 2, mat: MAT.LOFT, c: PAL.brickTan, shops: 'se', seed: 135, awn: AW[4] }); b.at(3, 0, 21, 180, () => ledgeLine(b, { n: 2, len: 7, c: PAL.turquoise }));
 }
 
 /** Small stucco house facing +Z: porch, garage, hip or flat roof, lawn and hedge. Lot 19 m wide, 28 m deep from z = 0 (street) back to -28. */
@@ -122,7 +130,13 @@ export function bungalows(b, pool) {
   const C = [PAL.stuccoPink, PAL.stuccoMint, PAL.stuccoButter, PAL.stuccoSky, PAL.stuccoCream, PAL.stuccoCoral], Rf = [0xb0573f, 0x6f5a4c, 0x4f6f74]; for (let k = 0; k < 6; k++) { const s = k < 3 ? 1 : -1, x = (k % 3 - 1) * 19.4; if (pool && k === 1) continue; b.at(x, 0, 29 * s, s > 0 ? 0 : 180, () => house(b, k + (pool ? 0 : 7), { c: C[(k + (pool ? 0 : 2)) % 6], roofC: Rf[k % 3], yard: !(pool && k === 4) })); }
   if (!pool) return; const h = 2.2, S = { c: PAL.concreteWarm, mat: MAT.CONCRETE }, x0 = -9.2, x1 = 9.2, z0 = -10, z1 = 18, O = traceField((x, z) => smin(Math.hypot(x + 1.2, z - 0) - 4.7, Math.hypot(x - 2.2, z - 8) - 3.9, 3.5), [-9, -8, 9, 16], 0.55);
   b.prism([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0, h, S, { holes: [], top: false }); b.deck([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], [O], h, { c: PAL.stuccoCream, mat: MAT.CONCRETE }); b.bowl({ outline: O, R: 1.95, depth: 2.05, lipY: h, style: { c: 0x8fd6e0, mat: MAT.PLAIN, surf: SURF.PAINT }, tile: { c: PAL.cobalt, mat: MAT.TILE }, copingStyle: { c: PAL.white, r: 0.07 } });
-  b.at(0, 0, 29, 180, () => b.bank({ w: 18.4, len: 11, h, back: false, style: S })); for (const s of [-1, 1]) b.box(s * 9.2 - 0.1, h, z0, s * 9.2 + 0.1, h + 1.1, z1, { c: PAL.white, mat: MAT.WOOD, surf: SURF.NORIDE }); b.box(x0, h, z0 - 0.1, x1, h + 1.6, z0 + 0.1, { c: PAL.hotPink, mat: MAT.PAINT, surf: SURF.CONCRETE }, { grind: 'Z' });
-  b.box(-5.6, h, 12.8, -4.6, h + 0.45, 14.8, { c: PAL.turquoise, mat: MAT.WOOD }, { grind: 'xX' }); b.box(-0.35, h + 0.42, -7.6, 0.35, h + 0.5, -4.2, deco(PAL.white), { faces: 'xXyYzZ' }); b.box(-0.4, h, -7.6, 0.4, h + 0.42, -6.8, { c: PAL.steel, mat: MAT.METAL });
-  for (const [x, z, s] of [[-7.6, -8.4, 1], [7.8, 15.8, 2]]) b.at(x, h, z, () => palm(b, { h: 7, seed: s + 60 })); b.spawn({ id: 'pool', name: 'The Kidney Bean', p: [6, h, 14.5], yaw: 200, desc: 'Backyard pool. The owners are out, probably.', icon: 'pool', order: 40 }); b.zone({ name: 'The Kidney Bean', sub: 'No lifeguard', box: [x0, 0, z0, x1, 9, 29] }); b.glow({ p: [0, h - 0.6, 4], c: 0x7fe8f0, r: 5, pool: 10 });
+  b.at(0, 0, 29, 180, () => b.bank({ w: 18.4, len: 11, h, back: false, style: S })); for (const s of [-1, 1]) b.box(s * 9.2 - 0.1, h, z0, s * 9.2 + 0.1, h + 1.1, z1, { c: PAL.white, mat: MAT.WOOD, surf: SURF.NORIDE }); for (const [a, e, t] of [[x0, -2.05, 1.4], [-2.05, -0.35, 1.1], [-0.35, x1, 1.4]]) b.box(a, h, z0 - 0.1, e, h + t, z0 + 0.1, { c: PAL.hotPink, mat: MAT.PAINT, surf: SURF.CONCRETE }, { grind: t > 1.2 ? 'Z' : '', faces: t > 1.2 ? 'xXYzZ' : 'Yz' });      // low behind the diving board, or it would fill the first picture
+  b.box(-7.6, h, 13.4, -6.6, h + 0.45, 15.4, { c: PAL.turquoise, mat: MAT.WOOD }, { grind: 'xX' });
+  // the deck's walls curve, so a rider who flies out of the pool is sent back into it
+  const curl = (x, z, yaw, len, R, c) => b.at(x, h, z, yaw, () => b.profile(-len / 2, len / 2, transition(R, R * 0.9).map((p) => [p.d, p.y]), { style: { c, mat: MAT.PAINT, surf: SURF.PAINT }, sideStyle: { c: shade(c, 0.85), mat: MAT.PAINT }, ends: false, smooth: true, nu: 1 }));
+  for (const [a, e] of [[-9.1, -2.6], [0.2, 9.1]]) curl((a + e) / 2, -9.88 + 1.5 * 0.995, 180, e - a, 1.5, PAL.hotPink); for (const s of [-1, 1]) curl(s * (9.08 - 1.2 * 0.995), 1.5, s * 90, 23, 1.2, PAL.stuccoSky);
+  b.guide([[-1.2, h - 2.05, -1], [2.2, h - 2.05, 9]], { r: 4.3, k: 0, h: 1 });      // a line without any pull: onlookers keep off lines people ride, so nobody stands about on the floor of the pool
+  // the start: a diving board that tips forward, so you go in even if you only stand there
+  const B = [[-9.8, h + 1.12], [-8.4, h + 1.1], [-2.6, h + 0.62]], wood = { c: PAL.white, mat: MAT.PAINT, surf: SURF.WOOD }; b.at(-1.2, 0, 0, () => { b.profile(-0.85, 0.85, B.slice(0, 2), { base: h, style: { c: PAL.turquoise, mat: MAT.PAINT, surf: SURF.WOOD }, sideStyle: { c: PAL.turquoise, mat: MAT.PAINT } }); b.profile(-0.7, 0.7, B.slice(1), { base: (z) => h + 1.0 + (z + 8.4) / 5.8 * -0.48, style: wood, sideStyle: deco(PAL.mustard, MAT.PAINT) }); b.quad([-0.7, h + 0.52, -2.6], [-0.7, h + 1, -8.4], [0.7, h + 1, -8.4], [0.7, h + 0.52, -2.6], deco(PAL.stuccoCream)); b.guide([[0, h + 1, -9], [0, h + 0.6, -2.6]], { r: 1.6, k: 1, h: 1 }); });
+  for (const [x, z, s] of [[-7.9, 16.6, 1], [7.9, 16.6, 2]]) b.at(x, h, z, () => palm(b, { h: 7, seed: s + 60 })); b.spawn({ id: 'pool', name: 'The Kidney Bean', p: [-1.2, h + 1.02, -7.4], yaw: 0, desc: 'Backyard pool. The owners are out, probably.', icon: 'pool', order: 40 }); b.zone({ name: 'The Kidney Bean', sub: 'No lifeguard', box: [x0, 0, z0, x1, 9, 29] }); b.glow({ p: [0, h - 0.6, 4], c: 0x7fe8f0, r: 5, pool: 10 });
 }

@@ -19,15 +19,15 @@ export function walls(b, [x0, z0, x1, z1], which, fn) {
 }
 
 const TAR = [0x7a6d72, 0x8d7468, 0x5f7a7c, 0x9a7a5c, 0x6a6480];
-/** Flat roof with a parapet you can see over from above. */
-export function roof(b, [x0, z0, x1, z1], y, { h = 0.9, c = TAR[Math.abs(Math.round(x0 * 3 + z1 + y)) % 5], wall = PAL.concrete, t = 0.3 } = {}) {
+/** Flat roof with a parapet you can see over from above. out: how far a cornice sticks out below the rim, so the rim covers it too; cap: colour of the rim. */
+export function roof(b, [x0, z0, x1, z1], y, { h = 0.9, c = TAR[Math.abs(Math.round(x0 * 3 + z1 + y)) % 5], wall = PAL.concrete, t = 0.3, out = 0, cap = wall } = {}) {
   const S = deco(wall, MAT.CONCRETE);
   b.quad([x0 + t, y, z1 - t], [x1 - t, y, z1 - t], [x1 - t, y, z0 + t], [x0 + t, y, z0 + t], { c, mat: MAT.CONCRETE });
-  walls(b, [x0, z0, x1, z1], 'nsew', (L) => { b.quad([0, y + h, 0], [L, y + h, 0], [L - t, y + h, -t], [t, y + h, -t], S); b.quad([L - t, y, -t], [t, y, -t], [t, y + h, -t], [L - t, y + h, -t], S); });
+  walls(b, [x0, z0, x1, z1], 'nsew', (L) => { b.quad([-out, y + h, out], [L + out, y + h, out], [L - t, y + h, -t], [t, y + h, -t], deco(cap, MAT.CONCRETE)); b.quad([L - t, y, -t], [t, y, -t], [t, y + h, -t], [L - t, y + h, -t], S); });
 }
 
-/** Ring that sticks out of a facade: cornices, bands, neon lines. */
-export const band = (b, [x0, z0, x1, z1], y, h, out, style) => b.box(x0 - out, y, z0 - out, x1 + out, y + h, z1 + out, { solid: false, ...style }, { faces: 'xXyYzZ', aoBase: 1 });
+/** Ring that sticks out of a facade: cornices, bands, neon lines. A band under a roof's rim leaves its top (Y) out, or it would lie over the roof like a lid. */
+export const band = (b, [x0, z0, x1, z1], y, h, out, style, faces = 'xXyYzZ') => b.box(x0 - out, y, z0 - out, x1 + out, y + h, z1 + out, { solid: false, ...style }, { faces, aoBase: 1 });
 
 /** Sloped fabric awning in the wall frame. Soft to land on. */
 export function awning(b, x0, x1, { y = 2.6, rise = 0.75, out = 1.6, c = PAL.flagRed, c2 = PAL.white, n } = {}) {
@@ -59,6 +59,8 @@ export function sign(b, key, o) {
 }
 const SHOPS = [
   ['PICKLE PALACE', 0x3f7a4f, 0xf6f1e6], ['SOCK EXCHANGE', 0x2b55c9, 0xffd34d], ['LAKE EFFECT ICES', 0xff8fb8, 0x26222e], ['TACO TUESDAYISH', 0xcf3b25, 0xffe2a0], ['NOT A PHASE RECORDS', 0x6b3f74, 0x7ff0e4], ['SECOND BREAKFAST', 0xf2ac2e, 0x26222e],
+  ['DOUGHNUT PANIC', 0xff4f8b, 0xfff3d6], ['HALF A HAIRCUT', 0xf6f1e6, 0xe2413c], ['LAUNDRY OR ELSE', 0x25c0b7, 0x26222e], ['MOSTLY LAMPS', 0x26222e, 0xffd34d], ['GULL & GRAVY', 0x7a4334, 0xf0d9a8], ['CACTUS PRACTICE', 0xa6d13f, 0x26222e],
+  ['THE HAT SITUATION', 0x4d6b62, 0xffe2a0], ['NOODLE DEPARTMENT', 0xe2413c, 0xf6f1e6], ['FLAT TIRE BIKES', 0x2f7f86, 0xf6f1e6], ['BIG TINY CHAIRS', 0xf0d9a8, 0x6b2f2a], ['WIGS & WAFFLES', 0x8e5aa8, 0xffe2a0], ['FISH? FISH!', 0x1f5f8a, 0x7ff0e4], ['ONE MORE PANCAKE', 0xff8f3f, 0x26222e],
 ];
 /** Shop name board in the wall frame, centred on x. */
 export function shopSign(b, x, y, { w = 6.4, h = 0.8 } = {}) {
@@ -102,8 +104,8 @@ export function building(b, rect, { n = 6, mat = MAT.OFFICE, c = PAL.brickTan, t
   b.box(x0, 3.2, z0, x1, G, z1, { c: trim, mat: MAT.CONCRETE, surf: SURF.NORIDE }, { faces: sides(shops), aoBase: 0.9 });
   const dull = [...'nsew'].filter((k) => (blank + bare).includes(k)), f = (l) => l.map((k) => F[k]).join('');
   b.box(x0, G, z0, x1, H + 0.9, z1, { c, mat, aux }, { faces: f([...'nsew'].filter((k) => !dull.includes(k))), aoBase: 0.8 }); if (dull.length) b.box(x0, G, z0, x1, H + 0.9, z1, { c: shade(c, 0.92), mat: MAT.BRICK }, { faces: f(dull), aoBase: 0.8 });
-  if (cornice) band(b, rect, H + 0.45, 0.5, cornice, { c: trim, mat: MAT.CONCRETE });
-  if (top) roof(b, rect, H, { wall: shade(c, 0.8) }); if (top) clutter(b, rect, H, seed); for (let i = 0; i < tanks; i++) tank(b, r.range(x0 + 3, x1 - 3), H, r.range(z0 + 3, z1 - 3), r.range(0.95, 1.25));
+  if (cornice) band(b, rect, H + 0.45, 0.5, cornice, { c: trim, mat: MAT.CONCRETE }, 'xXyzZ');
+  if (top) roof(b, rect, H, { wall: shade(c, 0.8), h: 0.95, out: cornice, cap: trim }); if (top) clutter(b, rect, H, seed); for (let i = 0; i < tanks; i++) tank(b, r.range(x0 + 3, x1 - 3), H, r.range(z0 + 3, z1 - 3), r.range(0.95, 1.25));
   walls(b, rect, shops, (L, k) => {
     const bays = Math.floor(L / 4), s0 = seed + k.charCodeAt(0);
     for (let i = 0; i < bays; i++) { const q = (i + s0) % 4; if (q === 0) door(b, i * 4 + 2, { c: awn[0] }); if (q === 1 && i < bays - 1) awning(b, i * 4 + 0.2, i * 4 + 7.8, { c: awn[0], c2: awn[1] }); }
@@ -114,6 +116,4 @@ export function building(b, rect, { n = 6, mat = MAT.OFFICE, c = PAL.brickTan, t
   return H;
 }
 
-/** Polished stone ledge along +Z of the current frame, grindable on both long edges. */
-export const marble = (b, { w = 1.1, h = 0.45, len = 6, c = 0x3a3640, trim = PAL.steelCoping } = {}) => b.ledge({ w, h, len, grind: 'xXzZ', style: { c, mat: MAT.FROST, surf: SURF.CONCRETE }, trim });
 export { shade, mixCol };

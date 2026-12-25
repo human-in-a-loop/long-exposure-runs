@@ -1,6 +1,6 @@
 // Skateable street furniture that city blocks are built round. Each draws in its own frame, rider approaching along +Z.
 import { MAT, SURF, PAL } from '../materials.js';
-import { marble, shade, deco } from './common.js';
+import { shade, deco } from './common.js';
 
 const STONE = { c: PAL.concreteWarm, mat: MAT.CONCRETE };
 /**
@@ -20,32 +20,72 @@ export function plaza(b, { x0, x1, z0, z1, h, ramp = -16, style = STONE, faces =
         for (const k of [-1, 1]) { const x = k * s.w / 2, P = [[x, half, 0], [x, half, L], [x, h, 0]]; b.poly(k < 0 ? P : P.reverse(), style); }
         const y = 0.62, Z = 2 * L + s.flat; for (const x of s.rails || []) b.rail([[x, h + y, -0.7], [x, h + y, 0], [x, half + y, L], [x, half + y, L + s.flat], [x, y, Z], [x, y, Z + 0.7]], { c: s.rc || PAL.mustard, r: 0.045, posts: 1.6, ground: (px, pz) => (pz <= 0 ? h : pz < L ? h - pz / L * half : pz < L + s.flat ? half : Math.max(0, half - (pz - L - s.flat) / L * half)) });
       }
-      for (const k of [-1, 1]) b.quad([k * s.w / 2 - 0.2, h + 0.012, -0.5], [k * s.w / 2 + 0.2, h + 0.012, -0.5], [k * s.w / 2 + 0.2, h + 0.012, -0.9], [k * s.w / 2 - 0.2, h + 0.012, -0.9], deco(PAL.mustard, MAT.LANE, { detail: true }));
+      b.at(0, h, 0, () => topOf(b, s.w));
     });
     const e = s.w / 2 + (s.hubba ? 0.5 : 0); cut.push([s.x - e, s.x + e]);
   }
-  if (grind) { let x = x0; for (const [a, e] of [...cut.sort((p, q) => p[0] - q[0]), [x1, x1]]) { if (a - x > 1.5) { b.edge([[x, h, z1], [a, h, z1]], { kind: 'ledge' }); b.box(x, h - 0.12, z1 - 0.02, a, h + 0.003, z1 + 0.03, deco(PAL.steelCoping, MAT.METAL), { faces: 'YZ' }); } x = e; } }
+  if (grind) { let x = x0; for (const [a, e] of [...cut.sort((p, q) => p[0] - q[0]), [x1, x1]]) { if (a - x > 1.5) { b.edge([[x, h, z1], [a, h, z1]], { kind: 'ledge' }); lip(b, [[x, h, z1], [a, h, z1]], [0, 1]); } x = e; } }
 }
-/** Row of marble ledges with holes between them, along +Z. */
-export function ledgeLine(b, { n = 3, len = 7, gap = 3.6, h = 0.45, w = 1.1, c, name, pts = 600 } = {}) {
-  for (let i = 0; i < n; i++) b.at(0, 0, i * (len + gap), () => marble(b, { len, h, w, c }));
-  if (name) for (let i = 0; i < n - 1; i++) { const A = i * (len + gap), q = [-1.4, h - 0.3, A, 1.4, h + 0.4, A + len + 0.6], r = [-1.4, h - 0.3, A + len + gap - 0.6, 1.4, h + 0.4, A + 2 * len + gap]; b.gap({ name, pts, a: q, b: r }); b.gap({ name, pts, a: r, b: q }); }
+/** From up here steps are invisible until you are on them, so the edge gets a painted line and two arrows. Edge at z = 0, drop on +Z. */
+export function topOf(b, w, c = PAL.hotPink) {
+  const y = 0.015, S = deco(c, MAT.LANE); b.quad([-w / 2, y, -0.4], [w / 2, y, -0.4], [w / 2, y, -0.8], [-w / 2, y, -0.8], S);
+  for (const z of [-2.6, -4.6]) { b.quad([0, y, z + 0.9], [1.1, y, z], [1.1, y, z - 0.6], [0, y, z + 0.3], S); b.quad([-1.1, y, z], [0, y, z + 0.9], [0, y, z + 0.3], [-1.1, y, z - 0.6], S); }
 }
-export const manualPad = (b, { w = 3, len = 7, h = 0.3, c = PAL.concreteCool, trim = PAL.steelCoping } = {}) => b.ledge({ w, h, len, grind: 'xXzZ', style: { c, mat: MAT.CONCRETE }, trim });
+/** Metal strip across an edge: pts along the edge, [ox, oz] the way it faces. It cuts the corner at a slant, so it never lies flat on the stone and flickers. */
+export function lip(b, pts, [ox, oz], c = PAL.steelCoping, o = { detail: true }) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const L = (p, k, dy) => [p[0] + ox * k, p[1] + dy, p[2] + oz * k], [p, q] = [pts[i], pts[i + 1]], F = [L(p, 0.042, -0.028), L(q, 0.042, -0.028), L(q, -0.028, 0.042), L(p, -0.028, 0.042)];
+    b.poly((q[0] - p[0]) * oz - (q[2] - p[2]) * ox > 0 ? F : F.reverse(), deco(c, MAT.METAL, o));
+  }
+}
+/**
+ * Stone ledge along +Z. Both ends are little ramps, so a board that rolls into it rides up and drops into a grind instead of stopping dead,
+ * and the flat top flicks up at each end to throw you at the next one. z = 0 is where the top begins; the ramps stick out k metres past both ends.
+ */
+export function loaf(b, { w = 0.9, h = 0.45, len = 6, k = 1.8, kick = 0.16, c = 0x3a3640, ramp = PAL.hotPink } = {}) {
+  const run = Math.min(1.2, len / 3), P = [[0, h + kick], [run, h], [len - run, h], [len, h + kick]], S = { c, mat: MAT.FROST, surf: SURF.CONCRETE }, R = { c: ramp, mat: MAT.PAINT, surf: SURF.CONCRETE };
+  b.profile(-w / 2, w / 2, P, { style: S, ends: false }); b.profile(-w / 2, w / 2, [[-k, 0], P[0]], { style: R, sideStyle: S, ends: false }); b.profile(-w / 2, w / 2, [P[3], [len + k, 0]], { style: R, sideStyle: S, ends: false });
+  for (const s of [-1, 1]) { const E = P.map(([z, y]) => [s * w / 2, y, z]); b.edge(E, { kind: 'ledge' }); lip(b, E, [s, 0]); }
+}
+/** Row of ledges along +Z with holes between them. len: flat top, gap: from one top to the next. Just rolling off one clears most of the hole, a hop lands you on top. */
+export function ledgeLine(b, { n = 3, len = 6, gap = 4.2, k = 1.8, name, pts = 600, ...o } = {}) {
+  const h = o.h ?? 0.45, S = len + gap; for (let i = 0; i < n; i++) b.at(0, 0, i * S, () => loaf(b, { len, k, ...o }));
+  if (name) for (let i = 0; i < n - 1; i++) { const A = i * S, on = (z) => [-1.7, 0.15, z - 0.4, 1.7, h + 1.1, z + len + 0.6], hit = (z) => [-1.7, -0.1, z - k - 0.3, 1.7, h + 1.1, z + len + k + 0.3]; b.gap({ name, pts, a: on(A), b: hit(A + S) }); b.gap({ name, pts, a: on(A + S), b: hit(A) }); }
+}
+/**
+ * The pavement's soft line (dressing.js) swings over a row of ledges here: hands off the stick and you ride the row.
+ * a, e: where the row starts and ends along the pavement, q: how far from the middle of the block it lies, on: along x or z, s: which side.
+ */
+export function swing(b, a, e, q, { on = 'x', s = 1, from = -31, to = 31, k = 0.7 } = {}) {
+  const m = 30.4 - q, P = [[a - 10, 1], [a - 7.5, 0.84], [a - 3, 0.16], [a - 0.5, 0], [e + 0.5, 0], [e + 3, 0.16], [e + 7.5, 0.84], [e + 10, 1]]; if (a - 10 > from) P.unshift([from, 1]); if (e + 10 < to) P.push([to, 1]);
+  b.guide(P.map(([u, t]) => { const w = s * (q + m * t); return on === 'x' ? [u, 0.1, w] : [w, 0.1, u]; }), { r: 2.4, k });
+}
+/** Low platform. Just under kerb height, so you can roll on without a hop. */
+export function manualPad(b, { w = 3, len = 7, h = 0.22, c = PAL.concreteCool, trim = PAL.steelCoping } = {}) {
+  b.box(-w / 2, 0, 0, w / 2, h, len, { c, mat: MAT.CONCRETE }, { grind: 'xXzZ' }); for (const s of [-1, 1]) lip(b, [[s * w / 2, h, 0], [s * w / 2, h, len]], [s, 0], trim);
+}
 
-/** Loading dock: bank up one end, platform against a wall, a hole in the middle, bank down the other end. Rider along +Z, wall on -X. */
-export function dock(b, { w = 4.5, h = 1.1, up = 4.2, deck = 9, gap = 4.5, name, pts = 800, c = PAL.concreteDark, stripes = PAL.mustard } = {}) {
-  const S = { c, mat: MAT.CONCRETE }, Z1 = up + deck, Z2 = Z1 + gap;
-  b.at(0, 0, 0, () => b.bank({ w, len: up, h, deck, style: S })); b.at(0, 0, Z2 + deck + up, 180, () => b.bank({ w, len: up, h, deck, style: S }));
-  for (const [a, e] of [[up, Z1], [Z2, Z2 + deck]]) { b.edge([[w / 2, h, a], [w / 2, h, e]], { kind: 'ledge' }); b.box(w / 2 - 0.02, h - 0.22, a, w / 2 + 0.03, h + 0.004, e, deco(stripes, MAT.METAL), { faces: 'XYzZ' }); }
-  for (const z of [Z1, Z2]) b.box(-w / 2, h - 0.2, z - 0.02, w / 2, h + 0.004, z + 0.02, deco(stripes, MAT.METAL), { faces: 'YzZ' });
-  if (name) { const A = [-w / 2, h - 0.3, 0, w / 2, h + 1.2, Z1 + 0.6], B = [-w / 2, h - 0.6, Z2 - 0.4, w / 2, h + 0.6, Z2 + deck + 1]; b.gap({ name, pts, a: A, b: B }); b.gap({ name, pts, a: B, b: A }); }
-  return Z2 + deck + up;
+/**
+ * Loading dock: bank up one end, platform against a wall, a hole in the middle, bank down the other end. Rider along +Z, wall on -X, or on +X with open: -1.
+ * The platform flicks up before the hole and both sides of the hole slope, so rolling off fast clears it and coming up short rides out.
+ */
+export function dock(b, { w = 4.5, h = 1.1, up = 4.2, deck = 9, gap = 4.5, name, pts = 800, c = PAL.concreteDark, stripes = PAL.mustard, open = 1 } = {}) {
+  const S = { c, mat: MAT.CONCRETE }, Z1 = up + deck, Z2 = Z1 + gap, L = Z2 + Z1, kick = 0.18, face = 1.2, P = [[0, 0], [up, h], [Z1 - 1.6, h], [Z1, h + kick]];
+  for (const a of [0, 180]) b.at(0, 0, a ? L : 0, a, () => {
+    const bright = { style: { c: stripes, mat: MAT.PAINT, surf: SURF.CONCRETE }, sideStyle: S, ends: false };      // painted ramps say: this way up
+    b.profile(-w / 2, w / 2, P.slice(1), { style: S, ends: false }); for (const F of [P.slice(0, 2), [P[3], [Z1 + face, 0]]]) b.profile(-w / 2, w / 2, F, bright);
+    const x = (a ? -w / 2 : w / 2) * open, E = P.slice(1).map(([z, y]) => [x, y, z]); b.edge(E, { kind: 'ledge' }); lip(b, E, [Math.sign(x), 0], stripes);
+  });
+  if (name) { const A = [-w / 2, h - 0.3, 0, w / 2, h + 1.2, Z1 + 0.6], B = [-w / 2, 0.05, Z2 - face - 0.1, w / 2, h + 0.9, Z2 + deck + 1]; b.gap({ name, pts, a: A, b: B }); const m = (q) => [q[0], q[1], L - q[5], q[3], q[4], L - q[2]]; b.gap({ name, pts, a: m(A), b: m(B) }); }
+  return L;
 }
-/** A bump with a bar to clear just behind it. */
-export function bumpToBar(b, { w = 3.6, h = 0.5, len = 2.6, bar = 0.85, c = PAL.concreteCool, rc = PAL.hotPink, name, pts = 500 } = {}) {
-  b.bank({ w, len, h, deck: 0, style: { c, mat: MAT.CONCRETE } }); b.rail([[-w / 2 - 0.2, bar, len + 0.35], [w / 2 + 0.2, bar, len + 0.35]], { c: rc, r: 0.05, posts: w + 0.4 });
-  if (name) b.gap({ name, pts, a: [-w / 2, -0.1, 0, w / 2, h + 0.3, len + 0.3], b: [-w, -0.2, len + 0.4, w, 0.4, len + 12] });
+/** Two wedges with a slot between them and a bar over the slot. The same from both sides, so nobody meets its back. */
+export function bumpToBar(b, { w = 3.6, h = 0.8, len = 2.8, slot = 2.8, bar = 0.34, c = PAL.concreteCool, rc = PAL.hotPink, name, pts = 500 } = {}) {
+  const Z = 2 * len + slot, m = Z / 2, y = h - 0.16;
+  const S = { c, mat: MAT.CONCRETE }, bright = { style: { c: PAL.mustard, mat: MAT.PAINT, surf: SURF.CONCRETE }, sideStyle: S, ends: false };
+  b.profile(-w / 2, w / 2, [[len, h], [len + 0.1, y], [Z - len - 0.1, y], [Z - len, h]], { style: S, ends: false }); for (const F of [[[0, 0], [len, h]], [[Z - len, h], [Z, 0]]]) b.profile(-w / 2, w / 2, F, bright);
+  b.rail([[-w / 2 + 0.1, h + bar, m], [w / 2 - 0.1, h + bar, m]], { c: rc, r: 0.05, posts: w - 0.2, ground: y });
+  if (name) { const A = [-w / 2, -0.1, 0.6, w / 2, h + 0.4, m], B = [-w, -0.2, m + 0.1, w, h + 0.3, Z + 10], f = (q) => [q[0], q[1], Z - q[5], q[3], q[4], Z - q[2]]; b.gap({ name, pts, a: A, b: B }); b.gap({ name, pts, a: f(A), b: f(B) }); }
 }
 /** Bank running up to a wall that stands `wall` metres above it. Rider along +Z. */
 export function bankToWall(b, { w = 10, len = 3.4, h = 1.5, wall = 2.4, c = PAL.concrete, wc = PAL.turquoise, t = 0.4 } = {}) {

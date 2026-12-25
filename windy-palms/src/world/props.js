@@ -4,8 +4,8 @@ import { mixCol, shade } from './kit.js';
 import { rng, TAU, lerp } from '../core/math.js';
 
 const HARD = { solid: true, surf: SURF.NORIDE };
-/** Invisible post so skaters bump into trunks and poles. */
-export function post(b, r, h, x = 0, z = 0) { b.box(x - r, 0, z - r, x + r, h, z + r, { ...HARD, vis: false }, { faces: 'xXzZ' }); }
+/** Invisible post so skaters bump into trunks and poles. Thin and only knee high on purpose: riding into the middle of a pole stops you, brushing past it with a shoulder does not. */
+export function post(b, r, h, x = 0, z = 0) { const t = Math.min(h, 0.55), P = [0, 1, 2].map((i) => [x + r * 0.8 * Math.sin(i * TAU / 3), z + r * 0.8 * Math.cos(i * TAU / 3)]); P.forEach((p, i) => { const q = P[(i + 1) % 3]; b.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], t, q[1]], [p[0], t, p[1]], { ...HARD, vis: false }); }); }
 
 /** Fan palm. h: trunk height, lean: metres the top is offset. */
 export function palm(b, { h = 11, seed = 1, lean = 0.6, solid = true, fronds = 15, c = PAL.palmLeaf } = {}) {
@@ -46,9 +46,9 @@ export function planter(b, { w = 2.4, d = 1.2, h = 0.5, c = PAL.concrete, plant 
   b.box(-w / 2, 0, -d / 2, w / 2, h, d / 2, { c, mat: MAT.CONCRETE }, { grind: 'xXzZ', top: { c: PAL.dirt, mat: MAT.GRASS, surf: SURF.GRASS } });
   if (plant === 'bush') for (let i = 0; i < Math.max(1, Math.round(w / 1.1)); i++) blob(b, -w / 2 + 0.55 + i * 1.1, h + 0.25, 0, 0.5, PAL.hedge, seed + i, 0.8); else if (plant === 'palm') b.at(0, h, 0, () => palm(b, { h: 5, seed, solid: false })); else if (plant === 'tree') b.at(0, h, 0, () => tree(b, { h: 4.4, r: 1.4, seed, solid: false }));
 }
-export function bin(b, { c = PAL.steelGreen } = {}) { b.cyl(0, 0, 0, 0.28, 0.9, 0.32, 8, { c, mat: MAT.METAL, detail: true, surf: SURF.NORIDE }, {}); }
-export function hydrant(b, { c = PAL.flagRed } = {}) { const s = { c, mat: MAT.METAL, detail: true, surf: SURF.NORIDE }; b.cyl(0, 0, 0, 0.16, 0.1, 0.16, 6, s); b.cyl(0, 0.1, 0, 0.11, 0.58, 0.11, 6, s, { cap: false }); b.cyl(0, 0.58, 0, 0.13, 0.74, 0.03, 6, s); b.box(-0.2, 0.36, -0.05, 0.2, 0.46, 0.05, { ...s, solid: false }); }
-export function cone(b, { c = PAL.tangerine } = {}) { const s = { c, mat: MAT.PLAIN, solid: false, detail: true }; b.box(-0.18, 0, -0.18, 0.18, 0.03, 0.18, s); b.cyl(0, 0.03, 0, 0.13, 0.62, 0.025, 8, s); b.cyl(0, 0.3, 0, 0.082, 0.42, 0.058, 8, { ...s, c: PAL.white }, { cap: false }); }
+export function bin(b, { c = PAL.steelGreen } = {}) { b.cyl(0, 0, 0, 0.28, 0.9, 0.32, 8, { c, mat: MAT.METAL, detail: true, solid: false }, {}); post(b, 0.32, 0.9); }
+export function hydrant(b, { c = PAL.flagRed } = {}) { const s = { c, mat: MAT.METAL, detail: true, solid: false }; post(b, 0.16, 0.7); b.cyl(0, 0, 0, 0.16, 0.1, 0.16, 6, s); b.cyl(0, 0.1, 0, 0.11, 0.58, 0.11, 6, s, { cap: false }); b.cyl(0, 0.58, 0, 0.13, 0.74, 0.03, 6, s); b.box(-0.2, 0.36, -0.05, 0.2, 0.46, 0.05, s); }
+export function cone(b, { c = PAL.tangerine } = {}) { const s = { c, mat: MAT.PLAIN, solid: false, detail: true }; b.box(-0.18, 0, -0.18, 0.18, 0.03, 0.18, s); b.cyl(0, 0.03, 0, 0.13, 0.62, 0.025, 8, s); b.cyl(0, 0.3, 0, 0.092, 0.42, 0.071, 8, { ...s, c: PAL.white }, { cap: false }); }
 /** Chain-link style fence along +Z. */
 export function fence(b, { len = 6, h = 2.2, c = PAL.steel, solid = true } = {}) { const s = { c, mat: MAT.METAL, solid: false, detail: true }; for (let z = 0; z <= len + 0.01; z += len / Math.max(1, Math.round(len / 2.6))) b.cyl(0, 0, z, 0.035, h, 0.035, 5, s, { cap: false }); for (const y of [h, h * 0.5, 0.08]) b.box(-0.02, y - 0.02, 0, 0.02, y + 0.02, len, s, { faces: 'xXYy' }); b.leaf([[0, 0, 0], [0, 0, len], [0, h, len], [0, h, 0]], { c: shade(c, 1.3), mat: MAT.GLOW, aux: 250, detail: true }); if (solid) b.box(-0.03, 0, 0, 0.03, h, len, { ...HARD, vis: false }, { faces: 'xXzZ' }); }
 /** Festoon of bulbs between two points. glows: how many of them get a halo (each one costs a glow). */

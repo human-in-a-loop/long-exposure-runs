@@ -2,8 +2,8 @@
 import { MAT, SURF, PAL } from '../materials.js';
 
 import { TAU, lerp } from '../../core/math.js';
-import { building, walls, band, awning, door, shutter, sign, roof, clutter, deco, shade, marble, CORAL, WARM } from './common.js';
-import { plaza, ledgeLine, manualPad, dock, bumpToBar, bankToWall } from './spots.js';
+import { building, walls, band, awning, door, shutter, sign, roof, clutter, deco, shade, CORAL, WARM } from './common.js';
+import { plaza, loaf, ledgeLine, manualPad, dock, bumpToBar, bankToWall, lip, swing, topOf } from './spots.js';
 
 const { OFFICE, LOFT, DECO, GLASS } = MAT;
 const AW = [[PAL.flagRed, PAL.white], [PAL.turquoise, PAL.white], [PAL.mustard, PAL.white], [PAL.hotPink, PAL.stuccoCream], [PAL.cobalt, PAL.white], [PAL.tangerine, PAL.stuccoCream]];
@@ -23,9 +23,9 @@ function crown(b, [x0, z0, x1, z1], y, kind, c) {
 }
 /** Building with a narrower tower on top. */
 function setback(b, rect, o, k, n2, hat) {
-  const H = building(b, rect, { ...o, top: false }), h = o.mat === DECO ? 3.4 : 3.6, [x0, z0, x1, z1] = rect; roof(b, rect, H, { wall: shade(o.c, 0.8) });
+  const H = building(b, rect, { ...o, top: false }), h = o.mat === DECO ? 3.4 : 3.6, [x0, z0, x1, z1] = rect, rim = { wall: shade(o.c, 0.8), out: 0.35, cap: o.trim || PAL.white }; roof(b, rect, H, { ...rim, h: 0.95 });
   const r = [x0 + k, z0 + k, x1 - k, z1 - k]; if (!n2) { if (hat) crown(b, rect, H, hat, o.c); return H; }
-  b.box(r[0], H, r[1], r[2], H + n2 * h + 0.9, r[3], { c: shade(o.c, 1.06), mat: o.mat, aux: (o.aux || 0) + 7, solid: false }, { faces: 'xXzZ', aoBase: 0.9 }); roof(b, r, H + n2 * h, { wall: shade(o.c, 0.8) }); band(b, r, H + n2 * h + 0.4, 0.6, 0.35, { c: o.trim || PAL.white, mat: MAT.CONCRETE });
+  b.box(r[0], H, r[1], r[2], H + n2 * h + 0.9, r[3], { c: shade(o.c, 1.06), mat: o.mat, aux: (o.aux || 0) + 7, solid: false }, { faces: 'xXzZ', aoBase: 0.9 }); roof(b, r, H + n2 * h, { ...rim, h: 1 }); band(b, r, H + n2 * h + 0.4, 0.6, 0.35, { c: rim.cap, mat: MAT.CONCRETE }, 'xXyzZ');
   if (hat) crown(b, r, H + n2 * h, hat, o.c); else clutter(b, r, H + n2 * h, o.seed || 1); return H;
 }
 
@@ -35,8 +35,10 @@ export const BY_ID = {
     setback(b, [-29, -29, -8, -5], { n: 9, mat: OFFICE, c: PAL.brickTan, shops: 'n', blank: 'e', seed: 3, aux: 12 }, 3, 6, 'step');
     setback(b, [-8, -26, 13, -5], { n: 6, mat: OFFICE, c: PAL.concreteWarm, shops: 'n', blank: 'w', seed: 4, aux: 60, awn: AW[1] }, 3, 0, null); clutter(b, [-8, -26, 13, -5], 25.6, 9);
     setback(b, [16, -29, 28, -5], { n: 11, mat: GLASS, c: PAL.glassBlue, shops: 'ne', seed: 5, trim: PAL.concreteDark, aux: 31, awn: AW[4] }, 1.5, 3, 'fin');
-    plaza(b, { x0: -28, x1: 10, z0: -2, z1: 13, h: 2.04, ramp: 17, style: { c: PAL.concreteWarm, mat: MAT.CONCRETE }, sets: [{ x: -11, w: 6, n: 6, flat: 2.6, rails: [0], rc: PAL.hotPink }, { x: -22, w: 5, n: 12 }] });      // west half: the railway stairs land on the east half of this pavement
-    b.at(-3, 2.04, 3.2, 90, () => manualPad(b, { len: 6, w: 2.6 })); gapOver(b, 'Double Trouble', 700, [-14.5, 1.7, 9, -7.5, 3.2, 13.6], [-15, -0.3, 19, -7, 0.7, 34]); gapOver(b, 'The Short Way Down', 800, [-25, 1.7, 9, -19, 3.2, 13.6], [-26, -0.3, 16.6, -18, 0.7, 34]);
+    plaza(b, { x0: -28, x1: 10, z0: -2, z1: 13, h: 2.04, ramp: 17, style: { c: PAL.concreteWarm, mat: MAT.CONCRETE }, sets: [{ x: -11, w: 6, n: 6, flat: 1.7, rails: [0], rc: PAL.hotPink }, { x: -22, w: 5, n: 12 }] });      // west half: the railway stairs land on the east half of this pavement
+    b.at(-3, 2.04, -0.3, 90, () => manualPad(b, { len: 6, w: 2.4 })); gapOver(b, 'Double Trouble', 700, [-14.5, 1.7, 9, -7.5, 3.2, 13.6], [-15, -0.3, 16.6, -7, 1.2, 34]); gapOver(b, 'The Short Way Down', 800, [-25, 1.7, 9, -19, 3.2, 13.6], [-26, -0.3, 16.6, -18, 0.7, 34]);
+    b.at(-9.4, 2.04, 10.9, () => b.bank({ w: 2.4, len: 2, h: 0.42, style: { c: PAL.hotPink, mat: MAT.PAINT } }));
+    b.guide([[34, 0, 3.6], [28, 0, 3.2], [10, 2.04, 3], ...Array.from({ length: 8 }, (_, i) => { const a = i / 7 * TAU / 4; return [0.4 - 8.9 * Math.sin(a), 2.04, 11.9 - 8.9 * Math.cos(a)]; }), [-8.7, 1, 16], [-9.4, 0, 20.5], [-11.4, 0, 25], [-14.8, 0, 28.2]], { r: 3, k: 0.85 });      // up the ramp, down the double set and off along the pavement. Ends short of the pavement's own line, or people coming the other way would be led to the foot of the stairs
   },
   /** Clock tower corner and the painted bank to wall. */
   C5R1(b) {
@@ -45,22 +47,24 @@ export const BY_ID = {
     setback(b, [17, -29, 29, -2], { n: 7, mat: DECO, c: PAL.stuccoCream, shops: 'ne', seed: 15, aux: 88, awn: AW[0] }, 2, 6, 'halo');
     building(b, [-29, 6, -14, 27], { n: 4, mat: LOFT, c: PAL.brickTan, shops: 'sw', bare: 'e', seed: 17, awn: AW[3], tanks: 1 }); walls(b, [-29, 6, -14, 27], 'e', () => ghost(b, 'ghost1', 'MOLLY & MOLLY\nMOLASSES', 10.5, 7, 11, 6.5, 0x7a4334, 0xf0d9a8));
     b.at(6, 0, 2.4, 180, () => bankToWall(b, { w: 16, len: 3.4, h: 1.5, wall: 1.9, wc: PAL.turquoise })); b.at(6, 1.55, -1.42, 0, () => sign(b, 'mural1', { text: 'BRICK LAYER', w: 9, h: 1.5, style: { bg: '#25c0b7', fg: '#26222e' }, back: false, res: 0.7 }));
-    b.at(-4, 0, 19, 90, () => ledgeLine(b, { n: 3, len: 6, gap: 3.6, name: 'Marble Run', c: 0x7d5a4a }));
+    b.at(-8.7, 0, 28, 90, () => ledgeLine(b, { n: 3, len: 7, name: 'Marble Run', c: 0x7d5a4a })); swing(b, -10.5, 22.5, 28);      // a hole in the row lines up with the dropped kerb, so you can also ride straight in between
   },
-  /** Potted History: planters in a line that you hop between. */
+  /** Potted History: stone planters in a line that you hop between. In from the river side, out to the west. */
   C6R2(b) {
     setback(b, [-29, -29, -8, -5], { n: 9, mat: OFFICE, c: PAL.stuccoButter, shops: 'nw', seed: 23, aux: 13, awn: AW[1] }, 3, 6, 'pyramid');
     building(b, [-8, -29, 10, -8], { n: 5, mat: LOFT, c: PAL.brickDark, shops: 'n', blank: 'w', seed: 24, tanks: 1, escape: 's' });
     setback(b, [10, -29, 28, -2], { n: 5, mat: GLASS, c: PAL.glassTeal, shops: 'ne', blank: 'w', seed: 25, trim: PAL.white, aux: 71, awn: AW[4] }, 3, 3, null);
     building(b, [-29, 2, -14, 26], { n: 6, mat: OFFICE, c: PAL.brickRed, shops: 'sw', seed: 26, awn: AW[0], aux: 99 }); building(b, [16, 5, 28, 26], { n: 3, mat: DECO, c: PAL.stuccoCoral, shops: 'se', seed: 27, awn: AW[2] });
-    const box = { c: PAL.concreteWarm, mat: MAT.CONCRETE }; for (let i = 0; i < 4; i++) { const z = -1 + i * 7; b.at(1, 0, z, () => { b.box(-1.1, 0, 0, 1.1, 0.5, 4.2, box, { grind: 'xXzZ' }); b.box(1.6, 0, 0.6, 3.2, 0.7, 3.6, box, { grind: 'xXzZ', top: { c: PAL.dirt, mat: MAT.GRASS, surf: SURF.GRASS } }); }); if (i) { const q = [-0.6, 0.2, z - 7, 2.6, 1, z - 2.2], r = [-0.6, 0.2, z - 0.6, 2.6, 1, z + 4.8]; b.gap({ name: 'Potted History', pts: 500, a: q, b: r }); b.gap({ name: 'Potted History', pts: 500, a: r, b: q }); } }
+    b.at(1, 0, 9.4, () => ledgeLine(b, { n: 2, w: 1.5, len: 7, h: 0.5, name: 'Potted History', pts: 500, c: PAL.concreteWarm, ramp: PAL.lime }));
+    for (const z of [9.4, 20.6]) for (const x of [-1.9, 2.5]) b.at(x, 0, z, () => { const bed = { c: 0x7fae4a, mat: MAT.GRASS, surf: SURF.GRASS }; b.profile(0, 1.4, [[-0.3, 0], [0.8, 0.34], [6.2, 0.34], [7.3, 0]], { style: bed, sideStyle: { c: PAL.brickRed, mat: MAT.BRICK }, ends: false }); });
+    b.guide([[1, 0, 31], [1, 0, 7.6], [0.2, 0, 3.8], [-2.1, 0, 0.7], [-5.4, 0, -1.1], [-9, 0, -1.6], [-34, 0, -1.6]], { r: 3.4, k: 0.9 });
   },
   /** Bump to bar beside the river road. */
   C2R3(b) {
     setback(b, [-29, 6, -8, 29], { n: 8, mat: OFFICE, c: PAL.concreteWarm, shops: 'sw', seed: 33, aux: 5, awn: AW[4] }, 3, 7, 'step');
     setback(b, [-4, 8, 14, 29], { n: 6, mat: GLASS, c: PAL.glassBronze, shops: 's', seed: 34, aux: 41, trim: PAL.concreteDark, awn: AW[2] }, 2, 0, 'halo');
     building(b, [14, 5, 29, 29], { n: 9, mat: OFFICE, c: PAL.brickRed, shops: 'se', blank: 'w', seed: 35, awn: AW[1], aux: 77 }); building(b, [-29, -29, -11, 2], { n: 4, mat: LOFT, c: PAL.brickTan, shops: 'nw', seed: 36, tanks: 1, escape: 'e', awn: AW[3] });
-    b.at(-2, 0, -24, 90, () => bumpToBar(b, { w: 4, name: 'Bar Tab' })); b.at(17, 0, -24, 90, () => manualPad(b, { w: 3, len: 8 })); b.at(-6, 0, -12, 90, () => b.funbox({ w: 4, h: 0.8, up: 2.8, top: 4, down: 2.8, style: { c: PAL.concreteCool, mat: MAT.CONCRETE }, ledge: true })); b.at(9, 0, -14, 90, () => marble(b, { len: 8, c: 0x3f5a66 }));
+    b.at(-2, 0, -24, 90, () => bumpToBar(b, { w: 4, name: 'Bar Tab' })); b.guide([[-12, 0, -24], [20, 0, -24], [25, 0, -22.8], [29.5, 0, -19.6], [35, 0, -17.2], [48, 0, -16.4]], { r: 2.6, k: 0.6 }); b.at(17, 0, -24, 90, () => manualPad(b, { w: 3, len: 8 })); b.at(-6, 0, -12, 90, () => b.funbox({ w: 4, h: 0.8, up: 2.8, top: 4, down: 2.8, style: { c: PAL.concreteCool, mat: MAT.CONCRETE }, ledge: true })); b.at(10, 0, -14, 90, () => loaf(b, { len: 6.4, c: 0x3f5a66, ramp: PAL.mustard }));
   },
   // ---------------------------------------------------------------- brick lofts
   /** Long loading dock with a hole in it: Dock Around the Clock. */
@@ -68,13 +72,13 @@ export const BY_ID = {
     building(b, [-29, -29, -5, -10], { n: 6, mat: LOFT, c: PAL.brickRed, shops: 'nw', bare: 's', seed: 43, tanks: 2, awn: AW[0] }); building(b, [-1, -29, 29, -13], { n: 4, mat: LOFT, c: PAL.brickTan, shops: 'n', seed: 44, tanks: 1, awn: AW[4], trim: PAL.stuccoCream });
     building(b, [-29, 9, -8, 29], { n: 3, mat: LOFT, c: PAL.brickDark, shops: 'sw', seed: 45, tanks: 1, awn: AW[2] }); building(b, [-4, 5, 29, 28], { n: 7, mat: LOFT, c: PAL.brickBrown, shops: 'se', seed: 46, tanks: 2, awn: AW[1] });
     walls(b, [-29, -29, -5, -10], 's', () => ghost(b, 'ghost2', 'PLUMP BROS.\nPILLOWS', 12, 13, 12, 7, 0x6b2f2a, 0xf3dfb8)); walls(b, [-4, 5, 29, 28], 'n', () => { for (const x of [9, 16.5, 24]) shutter(b, x, { y: 1.1, c: PAL.steelGreen }); });
-    b.at(29, 0, 2.8, 270, () => dock(b, { w: 4.4, name: 'Dock Around the Clock' })); b.at(-24, 0, -4, 90, () => bankToWall(b, { w: 6, len: 3, h: 1.3, wall: 1.6, wc: PAL.mustard }));
+    b.at(29, 0, 2.8, 270, () => dock(b, { w: 4.4, open: -1, name: 'Dock Around the Clock' })); b.guide([[42, 0, 0.4], [36, 0, 1.2], [30, 0, 2.6], [27, 0, 2.8], [-3, 0, 2.8], [-10, 0, 2.8], [-34, 0, 1]], { r: 2.4, k: 0.6 }); b.at(-24, 0, -4, 90, () => bankToWall(b, { w: 6, len: 3, h: 1.3, wall: 1.6, wc: PAL.mustard }));
   },
   /** Alley with a bump, wallrides and fire escapes. */
   C2R1(b) {
     building(b, [-29, -29, -8, -5], { n: 5, mat: LOFT, c: PAL.brickBrown, shops: 'nw', seed: 53, tanks: 1, escape: 's', awn: AW[5] }); building(b, [-2, -29, 28, -8], { n: 6, mat: LOFT, c: PAL.brickRed, shops: 'ne', seed: 54, tanks: 2, awn: AW[1] });
     building(b, [-29, 1, -11, 28], { n: 4, mat: LOFT, c: PAL.brickTan, shops: 'sw', bare: 'e', seed: 55, tanks: 1, awn: AW[0] }); building(b, [-5, 4, 28, 20], { n: 3, mat: LOFT, c: PAL.brickRed, shops: 's', seed: 56, tanks: 1, awn: AW[3], escape: 'n', trim: PAL.stuccoCream });
-    walls(b, [-29, 1, -11, 28], 'e', () => ghost(b, 'ghost3', 'GRANDPA OAT\'S\nOATS', 13.5, 8, 12, 6.5, 0x4d6b62, 0xf3dfb8)); b.at(-5, 0, 25, 90, () => ledgeLine(b, { n: 3, len: 7, gap: 3.4, name: 'Three Course Meal', c: PAL.concreteCool }));
+    walls(b, [-29, 1, -11, 28], 'e', () => ghost(b, 'ghost3', 'GRANDPA OAT\'S\nOATS', 13.5, 8, 12, 6.5, 0x4d6b62, 0xf3dfb8)); b.at(1.2, 0, 28, 90, () => ledgeLine(b, { n: 3, len: 5.4, name: 'Three Course Meal', c: PAL.concreteCool, ramp: PAL.tangerine })); swing(b, -0.6, 27.6, 28);
     b.at(8, 0, -2, 90, () => { b.bank({ w: 5, len: 2.6, h: 0.9, back: false, style: { c: PAL.concrete, mat: MAT.CONCRETE } }); b.at(0, 0, 9.4, 180, () => b.bank({ w: 5, len: 2.6, h: 0.9, back: false, style: { c: PAL.concrete, mat: MAT.CONCRETE } })); b.box(-2.5, 0, 2.6, 2.5, 0.9, 6.8, { c: PAL.concrete, mat: MAT.CONCRETE }, { faces: 'xXY' }); b.rail([[0, 1.45, 2.4], [0, 1.45, 7]], { ground: 0.9, posts: 2.2, c: PAL.turquoise }); });
   },
   // ---------------------------------------------------------------- low-rise shops
@@ -88,7 +92,7 @@ export const BY_ID = {
     building(b, [-29, 12, -5, 28], { n: 3, mat: DECO, c: PAL.stuccoCream, shops: 'sw', seed: 76, awn: AW[3] }); building(b, [8, 9, 28, 28], { n: 1, mat: LOFT, c: PAL.brickRed, shops: 'se', seed: 77, awn: AW[5] });
     // a painted wall made for wallrides, with a bank into each end
     b.box(-20, 0, 2.6, 4, 3.4, 3.2, { c: PAL.hotPink, mat: MAT.PAINT, surf: SURF.CONCRETE }, { grind: 'zZ' }); for (let i = 0; i < 6; i++) b.quad([-19 + i * 4 + 2.4, 0.02, 2.58], [-19 + i * 4, 0.02, 2.58], [-17.4 + i * 4, 3.38, 2.58], [-15.8 + i * 4, 3.38, 2.58], deco([PAL.turquoise, PAL.mustard, PAL.white][i % 3], MAT.PAINT));
-    b.at(-26, 0, 0.2, 90, () => b.bank({ w: 3.2, len: 2.6, h: 0.55, style: { c: PAL.concreteCool, mat: MAT.CONCRETE } })); b.at(20, 0, -4, 270, () => ledgeLine(b, { n: 2, len: 6, gap: 3.4, name: 'Off the Wallpaper', c: PAL.plum }));
+    b.at(-26, 0, 0.2, 90, () => b.bank({ w: 3.2, len: 2.6, h: 0.55, style: { c: PAL.concreteCool, mat: MAT.CONCRETE } })); b.at(19, 0, -4, 270, () => ledgeLine(b, { n: 2, len: 5.6, name: 'Off the Wallpaper', c: PAL.plum, ramp: PAL.turquoise })); b.guide([[40, 0, -0.4], [34, 0, -1.2], [27, 0, -3.4], [21, 0, -4], [2, 0, -4], [-8, 0, -3.4], [-34, 0, -2.4]], { r: 2.4, k: 0.6 });
   },
   /** Half-depth block: lot x +-29, z +-12.5. */
   C5R4(b) {
@@ -117,8 +121,8 @@ function snail(b) {
 export function hotel(b) {
   const h = 1.19, S = { c: PAL.stuccoCream, mat: MAT.CONCRETE };
   b.box(-24, 0, -20, 25, h, 20, S, { faces: 'xXzZY' }); for (const s of [-1, 1]) b.at(-18.5, 0, 28 * s, s > 0 ? 180 : 0, () => b.bank({ w: 11, len: 8, h, back: false, style: S }));
-  b.at(-24, 0, 0, 270, () => b.stairs({ w: 7, n: 7, rise: 0.17, run: 0.32, hubba: true, rails: [0], style: { c: PAL.stuccoPink, mat: MAT.CONCRETE }, hubbaStyle: { c: PAL.white, mat: MAT.FROST, surf: SURF.CONCRETE } })); gapOver(b, 'Late Checkout', 600, [-24.8, 0.9, -4.2, -18, 2.4, 4.2], [-40, -0.3, -5, -26.1, 0.8, 5]);
-  for (const [a, e] of [[-20, -4.2], [4.2, 20]]) { b.edge([[-24, h, a], [-24, h, e]], { kind: 'ledge' }); b.box(-24.03, h - 0.1, a, -23.97, h + 0.004, e, deco(PAL.steelCoping, MAT.METAL), { faces: 'xYzZ' }); }
+  b.at(-24, 0, 0, 270, () => b.stairs({ w: 7, n: 7, rise: 0.17, run: 0.32, hubba: true, rails: [0], style: { c: PAL.stuccoPink, mat: MAT.CONCRETE }, hubbaStyle: { c: PAL.white, mat: MAT.FROST, surf: SURF.CONCRETE } })); b.at(-24, h, 0, 270, () => topOf(b, 7, PAL.turquoise)); gapOver(b, 'Late Checkout', 600, [-24.8, 0.9, -4.2, -18, 2.4, 4.2], [-40, -0.3, -5, -26.1, 0.8, 5]);
+  for (const [a, e] of [[-20, -4.2], [4.2, 20]]) { b.edge([[-24, h, a], [-24, h, e]], { kind: 'ledge' }); lip(b, [[-24, h, a], [-24, h, e]], [-1, 0]); }
   const H = decoTower(b, [-12, -20, 10, 20], 9, PAL.stuccoPink, { y0: h, neon: PAL.hotPink, aux: 20, r: 5 }); decoTower(b, [10, -18, 25, 4], 5, PAL.stuccoCoral, { y0: h, neon: PAL.turquoise, fin: 'e', aux: 44 }); decoTower(b, [12, 8, 25, 20], 3, PAL.stuccoButter, { y0: h, fin: 's', aux: 61 });
   b.at(-3, H + 1.8, 9, 90, () => snail(b)); b.at(-13.2, 12, 9.6, 90, () => b.sign({ text: 'S\nL\nO\nW\nP\nO\nK\nE', w: 2.6, h: 20, style: { bg: '#26222e', fg: '#ff7fb0', border: '#7ff0e4', neon: true }, back: false, res: 0.9 })); b.box(-13.1, 11.7, 8.1, -12.1, 32.3, 11.1, deco(PAL.ink, MAT.METAL), { faces: 'xXYyzZ' }); b.glow({ p: [-14, 22, 9.6], c: PAL.hotPink, r: 9, pool: 0 }); b.glow({ p: [-14, 5, 0], c: WARM, r: 2.5, pool: 14 });
   b.at(0, 0, 0, () => walls(b, [-12, -20, 10, 20], 'w', (L) => { awning(b, L / 2 - 3, L / 2 + 3, { y: h + 2.7, out: 3, rise: 0.5, c: PAL.turquoise }); b.at(0, h, 0, () => { door(b, L / 2 - 0.9, { w: 1.6, h: 2.6, c: PAL.turquoise }); door(b, L / 2 + 0.9, { w: 1.6, h: 2.6, c: PAL.turquoise }); }); }));
@@ -129,10 +133,17 @@ export function decoRow(b, second) {
   const T = second ? [[-20, -28, 4, -10, 6, PAL.stuccoSky, CORAL], [-16, -5, 8, 11, 4, PAL.stuccoButter, PAL.turquoise], [-20, 14, 0, 28, 7, PAL.stuccoMint, PAL.hotPink]] : [[-20, -28, 0, -12, 7, PAL.stuccoMint, PAL.hotPink], [-16, -8, 8, 9, 9, PAL.stuccoCream, CORAL], [-20, 12, 4, 28, 5, PAL.stuccoCoral, PAL.turquoise]];
   T.forEach(([x0, z0, x1, z1, n, c, neon], i) => { decoTower(b, [x0, z0, x1, z1], n, c, { neon, aux: i * 40 + (second ? 9 : 0) }); walls(b, [x0, z0, x1, z1], 'w', (L) => { awning(b, L / 2 - 5.6, L / 2 - 2.4, { c: AW[(i + 1) % 6][0], y: 2.5, out: 1.3, rise: 0.6 }); awning(b, L / 2 + 2.4, L / 2 + 5.6, { c: AW[(i + 1) % 6][0], y: 2.5, out: 1.3, rise: 0.6 }); door(b, L / 2, { w: 1.8, h: 2.6, c: neon === CORAL ? PAL.cobalt : PAL.plum }); }); });
   building(b, [12, -29, 29, -9], { n: second ? 4 : 5, mat: OFFICE, c: second ? PAL.stuccoCoral : PAL.stuccoButter, shops: 'ne', seed: second ? 93 : 103, awn: AW[1] }); building(b, [14, -4, 28, 28], { n: second ? 5 : 3, mat: second ? LOFT : DECO, c: second ? PAL.brickTan : PAL.stuccoSky, shops: 'se', seed: second ? 94 : 104, awn: AW[3], tanks: second ? 1 : 0 });
-  if (second) { b.at(-25, 0, -26, () => manualPad(b, { w: 2.4, len: 9, c: PAL.stuccoSky })); b.at(-25, 0, -11, () => ledgeLine(b, { n: 3, len: 7, gap: 3.6, c: 0x2f7f86, name: 'Tan Line' })); }
-  else {      // one long wave of a bench
-    const P = Array.from({ length: 49 }, (_, i) => [-25 + 1.1 * Math.sin(i / 48 * TAU * 1.5), -20 + i * 0.85]), st = { c: PAL.white, mat: MAT.FROST, surf: SURF.CONCRETE }, L = (s) => P.map((p, i) => { const q = P[Math.min(48, i + 1)], o = P[Math.max(0, i - 1)], l = Math.hypot(q[0] - o[0], q[1] - o[1]); return [p[0] + (q[1] - o[1]) / l * s, p[1] - (q[0] - o[0]) / l * s]; });
-    b.prism([...L(0.55), ...L(-0.55).reverse()], 0, 0.45, st, {}); for (const s of [0.55, -0.55]) b.edge(L(s).map((p) => [p[0], 0.45, p[1]]), { kind: 'ledge' }); b.prism([...L(0.57), ...L(-0.57).reverse()], 0.2, 0.3, deco(PAL.hotPink, MAT.GLOW), { top: false });
+  if (second) { b.at(-25, 0, -26, () => manualPad(b, { w: 2.4, len: 9, c: PAL.stuccoSky })); b.at(-28, 0, -8.7, () => ledgeLine(b, { n: 3, len: 7, c: 0x2f7f86, name: 'Tan Line' })); swing(b, -10.5, 22.5, 28, { on: 'z', s: -1 }); }
+  else {      // a long wave of a bench in two halves. The soft line runs along the top, so idle hands surf it
+    const at = (z) => -27.4 - 0.8 * Math.cos(z / 20.3 * TAU), st = { c: PAL.white, mat: MAT.FROST, surf: SURF.CONCRETE }, up = { c: PAL.hotPink, mat: MAT.PAINT, surf: SURF.CONCRETE }, h = 0.45, w = 0.6;
+    const slope = (z) => (at(z + 0.1) - at(z - 0.1)) / 0.2, off = (z, s) => { const m = slope(z), l = Math.hypot(1, m); return [at(z) + s / l, z - s * m / l]; };
+    for (const [z0, z1] of [[-20.3, -2.1], [2.1, 20.3]]) {
+      const Z = Array.from({ length: 21 }, (_, i) => lerp(z0, z1, i / 20)), L = (s) => Z.map((z) => off(z, s)); b.prism([...L(w), ...L(-w).reverse()], 0, h, st, {});
+      for (const s of [w, -w]) b.edge(L(s).map((p) => [p[0], h, p[1]]), { kind: 'ledge' }); b.prism([...L(w + 0.02), ...L(-w - 0.02).reverse()], 0.2, 0.3, deco(PAL.hotPink, MAT.GLOW), { top: false });
+      for (const [z, s] of [[z0, -1], [z1, 1]]) b.at(at(z), 0, z, Math.atan(slope(z)) * 360 / TAU + (s > 0 ? 180 : 0), () => { b.profile(-w, w, [[-1.8, 0], [0, h + 0.18]], { style: up, sideStyle: st, ends: false }); b.profile(-w, w, [[0, h + 0.18], [1.2, h + 0.01]], { base: h - 0.02, style: up, sideStyle: st, ends: false }); });
+    }
+    const A = [-29.5, 0.15, -20.8, -24.5, 1.6, -1.2], B = [-29.5, -0.1, 0.1, -24.5, 1.6, 21.6], m = (q) => [q[0], q[1], -q[5], q[3], q[4], -q[2]]; b.gap({ name: 'Permanent Wave', pts: 400, a: A, b: B }); b.gap({ name: 'Permanent Wave', pts: 400, a: m(A), b: m(B) });
+    b.guide([[-30.4, 0.1, -31], [-30, 0.1, -28.4], [-28.6, 0.1, -24.4], [-28.2, 0.1, -22], ...Array.from({ length: 21 }, (_, i) => [at(-20 + i * 2), 0.3, -20 + i * 2]), [-28.2, 0.1, 22], [-28.6, 0.1, 24.4], [-30, 0.1, 28.4], [-30.4, 0.1, 31]], { r: 2.4, k: 0.95 });
   }
 }
 export { AW, ghost, gapOver, crown, setback };
