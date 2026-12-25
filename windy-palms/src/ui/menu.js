@@ -44,10 +44,10 @@ export class Menu {
 
   // ------------------------------------------------------------------ dares and records
   dares() {
-    const g = this.ui.g, r = g.records, D = g.dares || [], done = D.filter((d) => d.done).length, gaps = Object.keys(r.gaps || {}).length;
+    const g = this.ui.g, r = g.records, p = g.view.p, far = ({ at }) => { const q = typeof at === 'string' ? (g.spawns || []).find((s) => s.id === at)?.p : at; return q ? Math.hypot(q[0] - p[0], q[2] - p[2]) : 1e6; }, D = [...(g.dares || [])].sort((a, b) => far(a) - far(b)), done = D.filter((d) => d.done).length, gaps = Object.keys(r.gaps || {}).length;
     const stat = (k, v, u) => h('div', { class: 'stat' }, h('dt', {}, k), h('dd', {}, v, u && h('i', {}, u)));
     return [h('dl', { class: 'stats' }, stat('Best combo', num(r.best || 0)), stat('Best air', (r.bestAir || 0).toFixed(1), 'm'), stat('Top speed', (r.topSpeed || 0).toFixed(1), 'm/s'), stat('Longest grind', (r.longGrind || 0).toFixed(1), 'm'), stat('Gaps found', String(gaps), g.data?.gaps?.length ? `/${new Set(g.data.gaps.map((q) => q.name)).size}` : ''), stat('Hospital bills', `$${num(r.bill || 0)}`)),
-      D.length ? h('header', {}, h('h2', {}, 'Dares'), h('p', {}, `${done} of ${D.length} done. Nothing is locked. Do them for the glory.`)) : null, D.length ? h('ul', { class: 'dares' }, D.map((d) => h('li', { class: d.done ? 'done' : '' }, h('span', { class: 'box', svg: d.done ? ICON.check : '' }), h('span', {}, h('small', {}, d.place), h('strong', {}, d.text)), d.done && h('span', { class: 'sr' }, 'Done')))) : null].filter(Boolean);
+      D.length ? h('header', {}, h('h2', {}, 'Dares'), h('p', {}, `${done} of ${D.length} done, nearest first. Tap one to go there. Nothing is locked, it is all for the glory.`)) : null, D.length ? h('ul', { class: 'dares' }, D.map((d) => { const row = [h('span', { class: 'box', svg: d.done ? ICON.check : '' }), h('span', { class: 'what' }, h('small', {}, d.place), h('strong', {}, d.text)), d.done && h('span', { class: 'sr' }, 'Done')]; return h('li', { class: d.done ? 'done' : '' }, d.at ? h('button', { type: 'button', class: 'try', on: { click: () => this.ui.tryDare(d) } }, ...row, h('span', { class: 'ic', svg: ICON.play })) : h('div', { class: 'try' }, ...row)); })) : null].filter(Boolean);
   }
 
   // ------------------------------------------------------------------ tricks and controls

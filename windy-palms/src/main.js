@@ -61,6 +61,11 @@ class Game {
     let s = where; if (where.spawn) { const q = this.spawns.find((x) => x.id === where.spawn); if (!q) return; s = { p: q.p, yaw: q.yaw * Math.PI / 180 }; this.records.visited[q.id] = 1; } else if (where.marker) { if (!this.marker) return; s = this.marker; }
     this.combo.bank(); this.sk.respawn({ p: v3(...s.p), yaw: s.yaw, speed: s.speed || 0 }); this.sk.drain(); this._jumped(); this.goals.event(PLACED, this.view); this.ui.event(PLACED);
   }
+  /** Go to where a dare starts. The flag then leads back there for another go. */
+  toDare(id) {
+    const at = this.goals.all.find((d) => d.id === id)?.at, q = typeof at === 'string' ? this.spawns.find((s) => s.id === at) : at && { p: at, yaw: at[3], speed: at[4] }; if (!q) return;
+    this.marker = { p: v3(q.p[0], q.p[1], q.p[2]), yaw: q.yaw * Math.PI / 180, speed: q.speed }; if (q.id) this.records.visited[q.id] = 1; this.place({ marker: true }); this.ui.event(DARED);
+  }
   setMarker() { const s = this.sk.mode === 'ground' || this.sk.mode === 'foot' ? { p: this.sk.p, f: this.sk.f } : this.sk.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event(MARKER); this.audio.event(MARKER, this.view); }
   /** Change one setting and remember it. */
   set(k, v) {
@@ -141,7 +146,7 @@ class Game {
   /** Slow orbit round the skater behind the title. */
   _attract(dt) { this.t0 = (this.t0 || 0) + dt; const p = this.view.p, a = Math.atan2(this.view.f[0], this.view.f[2]) + 2.5 + Math.sin(this.t0 * 0.12) * 0.7, c = this.r.camera; c.position.set(p[0] + Math.sin(a) * 5.2, p[1] + 1.5, p[2] + Math.cos(a) * 5.2); c.up.set(0, 1, 0); c.lookAt(p[0], p[1] + 1.25, p[2]); if (c.fov !== 52) { c.fov = 52; c.updateProjectionMatrix(); } }
 }
-const PLACED = { type: 'placed' }, MARKER = { type: 'marker' };
+const PLACED = { type: 'placed' }, MARKER = { type: 'marker' }, DARED = { type: 'marker', dare: true };
 const _q = { x: 0, y: 0, z: 0 }, _p = (p) => { _q.x = p[0]; _q.y = p[1]; _q.z = p[2]; return _q; };
 
 const game = new Game(); globalThis.__wp = game;

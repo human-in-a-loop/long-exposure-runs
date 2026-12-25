@@ -58,7 +58,7 @@ export class Hud {
       case 'area': if (this.skipArea !== e.name) this.banner('area', e.name, e.sub, 2400, 0); this.skipArea = ''; break;
       case 'lift': this.toast(e.label || 'Going up', 'ramp'); this.nameT = 0; break; case 'lost': this.toast('That is the edge of the map. Nice try.', 'map'); break;
       case 'hopOff': if (!this.walked) { this.walked = true; this.toast({ keys: 'W A S D to walk, Space to jump, F to get back on', pad: 'A jumps, LB puts you back on the board' }[this.ui.root.dataset.input] || `Drag on the ${g.settings.swap ? 'left' : 'right'} to look, tap there to jump`, 'walk', 'long'); } break;
-      case 'marker': this.toast('Marker set. Tap the flag to come back, hold it to move it.'); break;
+      case 'marker': this.toast(e.dare ? 'Tap the flag to start it again.' : 'Marker set. Tap the flag to come back, hold it to move it.'); break;
       case 'bail': case 'splash': if (e.after) this._soak(); else this._bill(e); break;
       case 'placed': this.queue = []; this.shown = Math.min(this.shown, 0.01); // falls through
       case 'respawn': this.nameT = 0; this._clearBill(e.type === 'placed' ? 0 : 1500); this.manual = null; this.dist = 0; break;

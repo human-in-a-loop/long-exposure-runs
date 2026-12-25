@@ -262,8 +262,8 @@ function plaza(b) {
   b.at(128.2, 0, 149.6, 90, () => breadstick(b, 5.4)); b.at(128.2, 0, 170.4, 90, () => breadstick(b, 5.4)); b.at(130.6, 0, 142.5, () => dipCup(b)); b.at(130.4, 0, 178.5, () => dipCup(b, 1.1));
   // East: breadsticks and pepperoni-stick rails between the shakers and the personal pan.
   b.at(222, 0, 131.5, 90, () => breadstick(b, 9)); b.at(222, 0, 136, 90, () => b.rail([[0, 0.45, 0], [0, 0.45, 9]], { c: PAL.flagRed, r: 0.05 })); b.at(236, 0, 170, 90, () => breadstick(b, 7)); b.at(222, 0, 176, 90, () => b.rail([[0, 0.9, 0], [0, 0.35, 8]], { c: PAL.flagRed, r: 0.05 }));
-  // Double Dip: over two cups of marinara onto a wedge of cheese, heading west.
-  b.at(268.9, 0, 160.5, 270, () => { const k = doughKicker(b, { w: 3.2, back: 1.3 }); b.at(0, 0, k.len + 1.9, () => dipCup(b, 1)); b.at(0, 0, k.len + 3.6, () => dipCup(b, 0.85)); b.at(0, 0, k.len + 8.8, 180, () => pop(b, { w: 3.4, R: 11.6, deg: 20, back: 0.6, style: cheese })); b.gap({ name: 'Double Dip', pts: 400, a: [-2, 0.3, k.len - 1.6, 2, 3, k.len + 0.6], b: [-2.5, -0.5, k.len + 3.9, 2.5, 3, k.len + 14] }); });
+  // Cheese Pull: over two cups of marinara onto a wedge of cheese, heading west.
+  b.at(268.9, 0, 160.5, 270, () => { const k = doughKicker(b, { w: 3.2, back: 1.3 }); b.at(0, 0, k.len + 1.9, () => dipCup(b, 1)); b.at(0, 0, k.len + 3.6, () => dipCup(b, 0.85)); b.at(0, 0, k.len + 8.8, 180, () => pop(b, { w: 3.4, R: 11.6, deg: 20, back: 0.6, style: cheese })); b.gap({ name: 'Cheese Pull', pts: 400, a: [-2, 0.3, k.len - 1.6, 2, 3, k.len + 0.6], b: [-2.5, -0.5, k.len + 3.9, 2.5, 3, k.len + 14] }); });
   // Personal Space: over the little crust into the little bowl, heading north.
   b.at(MINI[0], 0, 158.2, 180, () => { const k = doughKicker(b, { w: 3.4, back: 2.2 }); b.gap({ name: 'Personal Space', pts: 500, a: [-2, 0.3, k.len - 1.6, 2, 3, k.len + 0.6], b: [-6, -3, 6.7, 6, 1, 21] }); });
   for (const [x, z] of [[...polar(12, 33.2, 0)], [...polar(348, 33, 0)], [...polar(243, 41, 0)], [...polar(297, 41, 0)], [...polar(168, 33, 0)], [...polar(192, 33, 0)]].map((p) => [p[0] + C[0], clamp(p[2] + C[1], P.z0 + 0.7, P.z1 - 0.7)])) tomato(b, x, z);

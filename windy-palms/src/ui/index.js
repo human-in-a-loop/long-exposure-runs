@@ -58,6 +58,7 @@ export class UI {
   resume() { this.g.audio.unlock(); this.sound('close'); this.g.resume(); }
   retry() { if (!this.g.marker) { this.g.setMarker(); return; } this.g.place({ marker: true }); }
   travel(s) { this.g.place({ spawn: s.id }); this.resume(); this.sound('travel'); this.hud.skipArea = s.name; this.hud.banner('area', s.name, '', 1900); }
+  tryDare(d) { this.g.toDare(d.id); this.resume(); this.sound('travel'); this.hud.skipArea = d.place; this.hud.banner('area', d.place, d.text, 4200); }
   replayNow() { if (!this.g.canReplay || this.g.startReplay() === false) this.hud.toast('Skate a little first, then watch it back', 'replay'); else this._sync(); }
   menuKey(c, e) {
     const g = this.g, onButton = document.activeElement?.tagName === 'BUTTON'; if (g.state === 'title') { if (c === 'Space' || c === 'Enter') { e.preventDefault(); this.using('keys'); this.begin(); } } else if (g.state === 'replay') { if (!(onButton && c === 'Space')) this.bar.key(c); } else if (g.state === 'pause') this.menu.key(c);

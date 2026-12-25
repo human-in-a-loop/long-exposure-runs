@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Dares, DARES } from '../src/dares.js';
-import { RIBBONS, PLOTS } from '../src/world/layout.js';
+import { RIBBONS, PLOTS, BOUNDS } from '../src/world/layout.js';
+import { buildWorld } from '../src/world/index.js';
+import { emptyInput } from '../src/core/physics.js';
+import { Skater, STEP } from '../tools/bot.mjs';
 
 const at = (p, o = {}) => ({ p, mode: 'ground', speed: 5, ...o });
 const landing = (o) => ({ type: 'land', spin: 0, height: 0, tricks: [], grabs: [], sw: false, ...o });
@@ -29,3 +32,19 @@ test('landings and combos', () => {
   assert.deepEqual(ids(landing({ sw: true, tricks: [{ name: 'Kickflip' }] })), ['switch']); assert.deepEqual(ids({ type: 'bank', value: 20000 }), ['combo']); assert.deepEqual(ids({ type: 'splash' }), []);
 });
 test('progress survives a save and can be reset', () => { const done = { spin: 1 }, d = new Dares(done); assert.equal(d.left, DARES.length - 1); d.reset(); assert.deepEqual(done, {}); assert.equal(d.left, DARES.length); });
+test('the bus dare wants a bus', () => { const d = new Dares({}), off = (kind, dist) => d.event({ type: 'towOff', kind, dist }, at([0, 0, 0])).map((x) => x.id); assert.deepEqual(off('taxi', 400), []); assert.deepEqual(off('bus', 200), []); assert.deepEqual(off('bus', 260), ['bus']); });
+
+const city = await buildWorld({}), start = (d) => (typeof d.at === 'string' ? city.spawns.find((s) => s.id === d.at) : { p: d.at, yaw: d.at[3], speed: d.at[4] });
+test('every dare starts on solid ground and names gaps that exist', () => {
+  const names = new Set(city.gaps.map((g) => g.name)), h = {};
+  for (const d of DARES) {
+    for (const g of d.gaps || []) assert.ok(names.has(g), `${d.id}: no gap called ${g}`); if (!d.at) continue; const s = start(d); assert.ok(s, `${d.id}: no start point ${d.at}`);
+    assert.ok(city.world.raycast(s.p[0], s.p[1] + 0.5, s.p[2], 0, -1, 0, 1.5, h) && h.ny > 0.9 && Math.abs(h.y - s.p[1]) < 0.3, `${d.id} starts in mid-air`); const a = s.yaw * Math.PI / 180; assert.ok(!city.world.raycast(s.p[0], s.p[1] + 0.6, s.p[2], Math.sin(a), 0, Math.cos(a), 3, h), `${d.id} starts at a wall`);
+  }
+});
+test('from where the menu puts you, these need nothing but pushing', () => {
+  for (const id of ['serpent', 'gravity', 'letters', 'spillway', 'monsoon', 'nowhere', 'halsted', 'loop', 'crust', 'donut', 'dogs', 'shaft', 'slide', 'bridge', 'drink', 'pier', 'valet', 'cob']) {
+    const D = DARES.find((q) => q.id === id), s = start(D), sk = new Skater(city.world, { lifts: city.lifts, gaps: city.gaps, bounds: BOUNDS }), d = new Dares({}, [D]), inp = emptyInput(), v = {}; sk.reset([...s.p], s.yaw * Math.PI / 180, s.speed || 0); inp.drive = 1; let won = false;
+    for (let i = 0; i < 48 / STEP && !won; i++) { sk.step(STEP, inp); sk.snapshot(v); for (const e of sk.drain()) won ||= d.event(e, v).length > 0; if (i % 30 === 0) won ||= d.tick(v).length > 0; } assert.ok(won, `${id} was not done`);
+  }
+});
