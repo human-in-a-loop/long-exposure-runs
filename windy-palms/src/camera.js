@@ -39,6 +39,8 @@ export class FollowCamera {
     const tx = P[0] + (bail ? 0 : vx * lead), tz = P[2] + (bail ? 0 : vz * lead);
     if (!k) { this.t[0] = tx; this.t[1] = ty; this.t[2] = tz; this.dist = wantD; this.pitch = wantP; } else { this.t[0] += (tx - this.t[0]) * sx; this.t[1] += (ty - this.t[1]) * sy; this.t[2] += (tz - this.t[2]) * sx; }
     const cam = this.cam, T = this.t, yaw = this.yaw + this.orbit;
+    // the point we look at runs ahead of the skater: never let it slip through a tight wall
+    if (!bail) { const u = v.up, bx = P[0] + u[0] * 0.5, by = P[1] + u[1] * 0.5, bz = P[2] + u[2] * 0.5, qx = T[0] - bx, qy = T[1] - by, qz = T[2] - bz, ql = Math.hypot(qx, qy, qz); if (ql > 0.05 && this.w.raycast(bx, by, bz, qx / ql, qy / ql, qz / ql, ql + 0.15, hit)) { const s = Math.max(0, hit.t - 0.15) / ql; T[0] = bx + qx * s; T[1] = by + qy * s; T[2] = bz + qz * s; } }
 
     // keep out of walls and above the ground; rather look over what stands behind us than be pushed into the skater's back
     let climb = 0, room = this._room(yaw, this.pitch); if (room < this.dist * 0.75) { let best = room / this.dist; for (const e of [0.2, 0.42, 0.7]) { const s = this._room(yaw, this.pitch + e) / this.dist - e * 0.35; if (s > best + 0.05) { best = s; climb = e; } } }

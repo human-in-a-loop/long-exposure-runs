@@ -71,6 +71,7 @@ svg { display: block; width: 100%; height: 100%; }
 .stage:empty, .toasts:empty { display: none; }
 /* sideways, with a lesson at the top, news goes under the speed instead of over the skater's head */
 .wide .tutor:not([hidden]) ~ .stage { position: absolute; left: -146px; top: 64px; max-width: 250px; } .wide .tutor:not([hidden]) ~ .toasts { position: absolute; left: -146px; top: 136px; justify-items: start; max-width: 250px; }
+@media (min-height: 331px) { .wide .tutor:not([hidden]) ~ .stage:not(:empty) ~ .toasts { top: 164px; } }
 .card { text-align: center; max-width: 100%; }
 .card b { display: block; font: 400 25px/1.02 var(--display); text-wrap: balance; overflow-wrap: anywhere; }
 .card small { font: 700 .74em/1 var(--body); } .card span { display: block; font: 700 16px/1.15 var(--body); text-wrap: balance; }

@@ -1,9 +1,9 @@
 // Asphalt, paint, crossings, and the raised pavement blocks with their dropped kerbs.
-import { MAT, PAL } from '../materials.js';
+import { MAT, SURF, PAL } from '../materials.js';
 import { shade, mixCol } from '../kit.js';
 import { rng } from '../../core/math.js';
 import { ROADS, BLOCKS, XR, ZR, KERB } from '../layout.js';
-import { sheet, spanCuts, span, mark, markPoly, disc } from './util.js';
+import { sheet, spanCuts, span, mark, markPoly, disc, arrow } from './util.js';
 
 const TAR = { mat: MAT.ASPHALT, c: PAL.asphalt }, Y1 = 0.012, Y2 = 0.022;
 const POP = [PAL.hotPink, PAL.mustard, PAL.turquoise, PAL.tangerine, PAL.lime, PAL.cobalt];
@@ -14,6 +14,24 @@ export function buildStreets(b) {
   ROADS.forEach((r, i) => { if (!r.bridge) roadFrame(b, r, () => { sheet(b, [-7, 7], span(0, 66, 13.2), 0, { ...TAR, c: shade(PAL.asphalt, 0.95 + (i * 7 % 5) * 0.025) }); roadPaint(b, r, i); }); });
   for (const x of XR) for (const z of ZR) b.at(x, 0, z, 0, () => { sheet(b, [-7, 7], [-7, 7], 0, TAR); crossingArt(b, x, z); });
   for (const B of BLOCKS) block(b, B);
+  middle(b);
+}
+/** Blocks with a speed hump in the middle of the road: [axis, line, low end]. None on Melrose, on Gravity Ave or where a big park lets its riders out. */
+const HUMPS = [['x', -200, 40], ['x', -120, -200], ['x', -40, -200], ['x', -40, -40], ['x', -40, 120], ['x', 40, -200], ['x', 40, 40], ['x', 120, 120], ['x', 200, -40], ['x', 280, -120], ['x', 280, 120], ['z', -280, -120], ['z', -280, 120], ['z', -200, -200], ['z', -200, 40], ['z', 120, -200], ['z', 200, 40], ['z', 280, -40]];
+/**
+ * The middle of the road is the one strip no car touches. A very soft line keeps idle hands on it, and here and there a hump stands on it:
+ * low enough to roll over from either side, steep enough to throw you when you are quick.
+ */
+function middle(b) {
+  // It stops short of the two crossings in front of the open bridge: the nearest line wins, and there the bridge has to be the one that pulls.
+  const cut = (axis, c, v) => (axis === 'x' && Math.abs(c) === 40 && v === -40 ? 12 : 0);
+  for (const { axis, c, a, b: e, jump } of ROADS) if (!jump && !(axis === 'z' && c === -40 && e < 0)) b.guide([a + cut(axis, c, a), e - cut(axis, c, e)].map((v) => (axis === 'x' ? [v, 0, c] : [c, 0, v])), { r: 5, k: 0.22, h: 1.2 });      // Melrose has the slide and the jump, and lines of its own
+  HUMPS.forEach(([axis, c, a], i) => roadFrame(b, { axis, c, a }, () => b.at(0, 0, 33, 0, () => hump(b, POP[[0, 1, 3, 4, 5][i % 5]]))));
+}
+export const HUMP = { w: 1.8, h: 0.8, run: 1.35, top: 0.6, side: 0.7, plate: 10 };
+function hump(b, c) {
+  const { w, h, run, top, side, plate } = HUMP, L = run + top / 2; b.at(0, 0, -L, 0, () => b.funbox({ w, h, up: run, top, down: run, side, style: { mat: MAT.PAINT, c } }));
+  for (const yaw of [0, 180]) b.at(0, 0, 0, yaw, () => { mark(b, -1.5, -L - plate, 1.5, -L, PAL.turquoise, 0.03, { mat: MAT.PAINT, surf: SURF.NORIDE, solid: true, detail: false }); b.at(0, 0, -L - 3, 0, () => arrow(b, c, 1.05, 0.045)); });
 }
 /** Local frame of a road piece: +Z runs from its low end to its high end over 66 m, traffic going that way keeps to -X. */
 export function roadFrame(b, r, fn) { if (r.axis === 'z') b.at(r.c, 0, r.a + 7, 0, fn); else b.at(r.a + 7, 0, r.c, 90, fn); }
@@ -30,21 +48,20 @@ export function roadPaint(b, r, i, { ends = true } = {}) {
   }
   if (!ends) return;
   for (const e of [0, 1]) b.at(0, 0, e * 66, e ? 180 : 0, () => {                         // looking away from the crossing, incoming traffic is on +X
-    for (let k = 0; k < 10; k++) mark(b, -6.3 + k * 1.3, 0.7, -5.65 + k * 1.3, 3.5, funky ? POP[(k + i) % 6] : W, Y2);
+    for (let k = 0; k < 7; k++) mark(b, -6.2 + k * 1.92, 0.7, -5.32 + k * 1.92, 3.5, funky ? POP[(k + i) % 6] : W, Y2);
     mark(b, 0.3, 4.4, 4.5, 4.85, W, Y2);
     if ((i + e) % 2) b.at(3.3 * 0.78, 0, 9, 0, () => { mark(b, -0.09, 0.9, 0.09, 3, W, Y2); markPoly(b, [[-0.42, 0.95], [0, -0.1], [0.42, 0.95]], W, Y2); });
   });
   if (r.bridge) return;
-  for (let k = 0; k < 2; k++) { const x = R.range(-3.6, 1.6), z = R.range(10, 48), w = R.range(1.1, 2.6), d = R.range(1.6, 7); mark(b, x, z, x + w, z + d, shade(PAL.asphaltDark, R.range(0.82, 1.18)), 0.011 + k * 0.004, { mat: MAT.ASPHALT }); }
+  for (let k = 0; k < 2; k++) { const x = R.range(-3.6, 1.6), z = R.range(10, 21) + k * 27, w = R.range(1.1, 2.6), d = R.range(1.6, 7); mark(b, x, z, x + w, z + d, mixCol(PAL.asphalt, PAL.asphaltDark, R.range(0.3, 0.55)), 0.011, { mat: MAT.ASPHALT }); }
   if (i % 3) { const x = R.pick([-2.4, 2.4]), z = R.range(14, 52); markPoly(b, disc(0.5, 10, x, z), 0x3a3a40, 0.024, { mat: MAT.METAL }); markPoly(b, disc(0.38, 8, x, z), 0x6d6a6c, 0.034, { mat: MAT.METAL }); }
 }
 
 /** Street paintings in the middle of some crossings. */
 function crossingArt(b, x, z) {
-  const k = Math.round((x + 280) / 80) + Math.round((z + 200) / 80) * 8;
-  if (k % 3 === 1) { markPoly(b, disc(0.55, 10, 2.6, -2.2), 0x3a3a40, Y1, { mat: MAT.METAL }); mark(b, -5, -1.2, -1, 3.4, shade(PAL.asphaltDark, 0.95), 0.01, { mat: MAT.ASPHALT }); }
-  if (Math.abs(x) === 120 && Math.abs(z) === 120) return;
-  const art = { 10: 'sun', 22: 'pie', 28: 'waves', 35: 'dots', 39: 'sun', 46: 'pie', 13: 'dots', 41: 'waves', 25: 'dots' }[k]; if (!art) return;
+  const k = Math.round((x + 280) / 80) + Math.round((z + 200) / 80) * 8, art = Math.abs(x) === 120 && Math.abs(z) === 120 ? null : { 10: 'sun', 22: 'pie', 28: 'waves', 35: 'dots', 39: 'sun', 46: 'pie', 13: 'dots', 41: 'waves', 25: 'dots' }[k];
+  if (!art && k % 3 === 1) { markPoly(b, disc(0.55, 10, 2.6, -2.2), 0x3a3a40, Y1, { mat: MAT.METAL }); mark(b, -5, -1.2, -1, 3.4, mixCol(PAL.asphalt, PAL.asphaltDark, 0.45), 0.01, { mat: MAT.ASPHALT }); }
+  if (!art) return;
   const c = Array.from({ length: 3 }, (_, i) => POP[(k + i * 2) % 6]);
   if (art === 'sun') { for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, w = 0.2; markPoly(b, [[Math.sin(a - w) * 2.7, Math.cos(a - w) * 2.7], [Math.sin(a) * (i & 1 ? 4.6 : 5.6), Math.cos(a) * (i & 1 ? 4.6 : 5.6)], [Math.sin(a + w) * 2.7, Math.cos(a + w) * 2.7]], c[i & 1], Y1); } markPoly(b, disc(2.4, 18), PAL.mustard, Y1); markPoly(b, disc(1.3, 14), c[2], 0.03); }
   else if (art === 'pie') { markPoly(b, disc(5.4, 24), PAL.crust, Y1); markPoly(b, disc(4.7, 24), PAL.cheese, 0.026); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, r = i === 6 ? 0.2 : 3.1; markPoly(b, disc(0.72, 9, Math.sin(a) * r, Math.cos(a) * r), PAL.sauce, 0.04); } }

@@ -4,8 +4,8 @@ import { transition, shade, mixCol } from '../kit.js';
 import { bench } from '../props.js';
 import { rng } from '../../core/math.js';
 import { CITY, BEACH, RIVER, SOUTH, PIER, PLOTS, beachY } from '../layout.js';
-import { blindArch } from './river.js';
-import { sheet, span, spanCuts, minus, mark, markWave, face, bar, railing, lantern, lerp } from './util.js';
+import { blindArch, LIP } from './river.js';
+import { sheet, span, spanCuts, minus, mark, markWave, face, bar, railing, lantern, lerp, kerbWall } from './util.js';
 
 const X0 = BEACH.x1, X1 = CITY.x0, OPEN = 8;                                         // promenade from the sand to Lakeshore Blvd
 const TERRACES = [-184, -72, 232];
@@ -17,11 +17,11 @@ function promenade(b) {
     sheet(b, [X0, -295, X1], spanCuts(p, q, 11, [PLOTS.sandbar.z0, PLOTS.sandbar.z1, PIER.z0, PIER.z1]), 0, { mat: MAT.CONCRETE, surf: SURF.CONCRETE }, { color: (i, j) => shade(tone[(i + j) & 1], 0.96) });
     // bike lane beside the road, paint waves by the lake
     mark(b, -290.6, p + 1, -288.2, q - 1, mixCol(PAL.turquoise, PAL.asphalt, 0.12), 0.012); for (let z = p + 6; z < q - 4; z += 8) mark(b, -289.45, z, -289.33, z + 3, PAL.white, 0.022);
-    [[PAL.cobalt, 0], [PAL.white, 0.55], [PAL.mustard, 1.1]].forEach(([c, o]) => markWave(b, p + 1, q - 1, 5.5, (z) => -298.4 + o + Math.sin(z / 14) * 1.5, 0.55, c, 0.012));
+    [[PAL.cobalt, 0], [PAL.white, 0.55], [PAL.mustard, 1.1]].forEach(([c, o]) => markWave(b, p + 1, q - 1, 8, (z) => -298.4 + o + Math.sin(z / 14) * 1.5, 0.55, c, 0.012));
   }
   const S = PLOTS.sandbar, gaps = [[PIER.z0, PIER.z1], [RIVER.z0, RIVER.z1], [S.z0, S.z1], ...TERRACES.map((z) => [z - OPEN, z + OPEN])];
   for (const [p, q] of minus(CITY.z0 + 3, CITY.z1 - 3, gaps)) for (const [u, v] of minus(p, q, span(p, q, 34).slice(1, -1).map((z) => [z - 1.6, z + 1.6]))) {        // sea wall with little gateways to the sand
-    b.box(X0, -0.1, u, X0 + 0.5, 0.45, v, { mat: MAT.CONCRETE, c: PAL.white }, { grind: 'xX' }); b.box(X0 - 0.02, -0.4, u, X0, 0.36, v, { mat: MAT.PLAIN, c: PAL.turquoise, solid: false, detail: true }, { faces: 'x' });
+    kerbWall(b, X0, X0 + 0.5, u, v, 0.45, { style: { mat: MAT.CONCRETE, c: PAL.white }, grind: 'xX' }); b.box(X0 - 0.02, -0.4, u + 1.5, X0, 0.36, v - 1.5, { mat: MAT.PLAIN, c: PAL.turquoise, solid: false, detail: true }, { faces: 'x' });
   }
   for (const [i, z] of [-196, -170, -100, -54, 41, 200, 214, 254, 276].entries()) b.at(-292.2, 0, z, 90, () => lantern(b, { h: 5, c: i & 1 ? PAL.cobalt : PAL.steelGreen, pool: 15 }));
   // wave benches: long curling ledges
@@ -49,9 +49,9 @@ function mouth(b) {
   for (const s of [-1, 1]) {
     const wall = s * 33, edge = s * 22, bank = (p, q) => [Math.min(p, q), Math.max(p, q)], X = cutsAt(end, X0);
     sheet(b, X, [wall, s * 28.4, edge].sort((p, q) => p - q), Y, { mat: MAT.CONCRETE, surf: SURF.CONCRETE }, { color: (i, j) => ((s < 0 ? j : 1 - j) ? mixCol(PAL.concreteWarm, PAL.stuccoCoral, 0.3) : PAL.concrete) });
-    const [a0, a1] = bank(edge, edge + s * 0.38); b.box(end, Y, a0, X0, Y + 0.15, a1, { mat: MAT.CONCRETE, c: PAL.white }, { faces: s < 0 ? 'xzY' : 'xZY' }); b.edge(span(end, X0, 30).map((x) => [x, Y + 0.15, edge + s * 0.16]), { kind: 'curb' });
+    const [a0, a1] = bank(edge, edge + s * 0.38); b.box(end, Y, a0, X0, Y + LIP, a1, { mat: MAT.CONCRETE, c: PAL.white }, { faces: s < 0 ? 'xzY' : 'xZY' }); b.edge(span(end, X0, 30).map((x) => [x, Y + LIP, edge + s * 0.2]), { kind: 'ledge' });
     // sloping stone under the water side, and round the end
-    const stone = { mat: MAT.CONCRETE, c: PAL.concreteDark, surf: SURF.ROCK }; for (const [p, q] of pairs(span(end, X0, 28))) { const P = [[p, Y + 0.15, edge], [q, Y + 0.15, edge], [q, -8.5, edge - s * 3.4], [p, -8.5, edge - s * 3.4]]; b.poly(s < 0 ? P.reverse() : P, stone); }
+    const stone = { mat: MAT.CONCRETE, c: PAL.concreteDark, surf: SURF.ROCK }; for (const [p, q] of pairs(span(end, X0, 28))) { const P = [[p, Y + LIP, edge], [q, Y + LIP, edge], [q, -8.5, edge - s * 3.4], [p, -8.5, edge - s * 3.4]]; b.poly(s < 0 ? P.reverse() : P, stone); }
     { const P = [[end, Y, wall], [end, Y, edge], [end - 3.4, -9.5, edge], [end - 3.4, -9.5, wall]]; b.poly(s < 0 ? P : P.reverse(), stone); }
     // retaining wall against the sand while the beach is higher, open where the two meet, sea side beyond
     const sand = X.filter((x) => x >= flushB - 1e-6), top = (x) => Math.max(Y + 0.1, beachY(x) + 0.14); face(b, sand.map((x) => [x, wall]), Y, top, { mat: MAT.BRICK, surf: SURF.CONCRETE, c: PAL.brickTan }, -s);
@@ -96,7 +96,7 @@ function south(b) {
   for (let x = x0 + 6; x < x1 - 6; x += 12) mark(b, x, 401.93, x + 5, 402.07, PAL.laneYellow, 0.018); for (const z of [396.5, 407.4]) mark(b, x0 + 1, z, x1 - 1, z + 0.12, PAL.lane, 0.018);
   for (let i = 0; i < 9; i++) { const x = -330 + i * 72; b.at(x, 0, 393.4, 90, () => b.profile(-0.3, 0.3, [[0, 0.02], [0.6, 0.6], [7.4, 0.6], [8, 0.02]], { style: { mat: MAT.CONCRETE, c: i & 1 ? PAL.tangerine : PAL.white }, grind: 'xX' })); }
   [[-300, PAL.stuccoCoral, 44], [-196, PAL.turquoise, 36], [-70, PAL.mustard, 52], [70, PAL.stuccoSky, 40], [196, PAL.hotPink, 46]].forEach(([x, c, w]) => b.at(x, 0, 438, 0, () => shed(b, w, 22, c)));
-  for (const [i, x] of [-360, -244, -130, 6, 136, 262].entries()) { pylon(b, x, 416 + (i & 1) * 2); if (i) for (const o of [-5.6, 5.6]) for (const y of [21, 26]) { const p = [[-360, -244, -130, 6, 136][i - 1], y, 416 + (i & 1 ? 0 : 2) + o], q = [x, y, 416 + (i & 1) * 2 + o]; let l = p; for (let k = 1; k <= 6; k++) { const t = k / 6, m = [lerp(p[0], q[0], t), lerp(p[1], q[1], t) - 14 * t * (1 - t), lerp(p[2], q[2], t)]; bar(b, l, m, 0.09, { c: PAL.ink }); l = m; } } }
+  for (const [i, x] of [-360, -244, -130, 6, 136, 262].entries()) { pylon(b, x, 416 + (i & 1) * 2); if (i) for (const o of [-5.6, 5.6]) for (const y of [21, 28.5]) { const p = [[-360, -244, -130, 6, 136][i - 1], y, 416 + (i & 1 ? 0 : 2) + o], q = [x, y, 416 + (i & 1) * 2 + o]; let l = p; for (let k = 1; k <= 6; k++) { const t = k / 6, m = [lerp(p[0], q[0], t), lerp(p[1], q[1], t) - 14 * t * (1 - t), lerp(p[2], q[2], t)]; bar(b, l, m, 0.09, { c: PAL.ink }); l = m; } } }
   for (const [i, [p, q]] of pairs(span(x0, x1, 22)).entries()) { b.box(p + 0.15, 0, z1 - 2, q - 0.15, 0.55, z1 - 1.5, { mat: MAT.CONCRETE, c: i & 1 ? PAL.white : PAL.tangerine }, { grind: 'zZ' }); }      // kerb blocks and an unseen wall mark the end of the world
   b.quad([x1, 0, z1 - 1.7], [x0, 0, z1 - 1.7], [x0, 7, z1 - 1.7], [x1, 7, z1 - 1.7], { vis: false, surf: SURF.NORIDE });
   // beyond the edge of play
@@ -108,9 +108,9 @@ function south(b) {
 function shed(b, w, d, c) {
   const n = Math.round(w / 9), t = w / n, h = 5; b.box(-w / 2, 0, -d / 2, w / 2, h, d / 2, { mat: MAT.LOFT, c }, { faces: 'xXzZ' });
   for (let i = 0; i < n; i++) { const x = -w / 2 + i * t, st = { mat: MAT.METAL, c: shade(c, 0.8), solid: false }; b.quad([x, h, d / 2], [x + t, h + 3, d / 2], [x + t, h + 3, -d / 2], [x, h, -d / 2], st); b.quad([x + t, h, d / 2], [x + t, h, -d / 2], [x + t, h + 3, -d / 2], [x + t, h + 3, d / 2], { mat: MAT.GLOW, c: PAL.glassTeal, solid: false }); for (const s of [-1, 1]) { const P = [[x, h, s * d / 2], [x + t, h, s * d / 2], [x + t, h + 3, s * d / 2]]; b.poly(s > 0 ? P : P.reverse(), st); } }
-  b.box(-3, 0, -d / 2 - 1.6, 3, 1.1, -d / 2, { mat: MAT.CONCRETE, c: PAL.concreteWarm }, { grind: 'z' }); b.at(-3, 0, -d / 2 - 0.8, 270, () => b.at(0, 0, 5, 180, () => b.bank({ w: 1.6, len: 5, h: 1.1, back: false, style: { mat: MAT.CONCRETE, c: PAL.concreteWarm } })));
+  b.box(-3, 0, -d / 2 - 1.6, 3, 1.1, -d / 2, { mat: MAT.CONCRETE, c: PAL.concreteWarm }, { grind: 'z' }); b.at(-3, 0, -d / 2 - 0.8, 270, () => b.at(0, 0.008, 5, 180, () => b.bank({ w: 1.6, len: 5, h: 1.1, back: false, style: { mat: MAT.CONCRETE, c: PAL.concreteWarm } })));
 }
 function pylon(b, x, z) {
   const st = { c: PAL.steel }, k = (y) => 1.9 * (1 - y / 34), C = [[1, 1], [1, -1], [-1, -1], [-1, 1]], P = (c, y) => [x + c[0] * k(y), y, z + c[1] * k(y)]; b.box(x - 1.9, 0, z - 1.9, x + 1.9, 3, z + 1.9, { vis: false, surf: SURF.NORIDE }, { faces: 'xXzZ' });
-  C.forEach((c, i) => { bar(b, P(c, 0), P(c, 29), 0.24, st); const e = C[(i + 1) % 4]; for (const [p, q] of [[0, 8], [8, 15], [15, 21]]) bar(b, P(c, p), P(e, q), 0.12, { ...st, detail: true }); }); for (const y of [21, 26]) bar(b, [x, y, z - 6], [x, y, z + 6], 0.4, { c: PAL.flagRed });
+  C.forEach((c, i) => { bar(b, P(c, 0), P(c, 29), 0.24, st); const e = C[(i + 1) % 4]; for (const [p, q] of [[0, 8], [8, 15], [15, 21]]) bar(b, P(c, p), P(e, q), 0.12, { ...st, detail: true }); }); for (const y of [21, 28.5]) bar(b, [x, y, z - 6], [x, y, z + 6], 0.4, { c: PAL.flagRed });
 }

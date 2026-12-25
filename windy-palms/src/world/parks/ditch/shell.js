@@ -89,10 +89,15 @@ function deck(b, side) {
     q(A.lip, A.top, za, A.top, zb, B.top, B.lip, B.top, road ? lane : rim);               
     // (behind the wave wall the walkway is padded: people come up that wall at 25 m/s and do not always come down inside)
     q(za, A.top, ma, A.top, mb, B.top, zb, B.top, road ? lane : side === 'n' && mid < -160 && mid > -226 ? { c: i % 2 ? CREAM : PINK, mat: MAT.PLAIN, surf: SURF.SOFT } : { c: RAW.deck, mat: MAT.CONCRETE });
-    if (hi) { const P = [[xa, ba, ma], [xb, bb, mb], [xb, B.top, mb], [xa, A.top, ma]]; b.poly(sg > 0 ? P.reverse() : P, { c: TURQ, mat: MAT.CONCRETE }, { ao: sg > 0 ? [1, 1, 0.6, 0.6] : [0.6, 0.6, 1, 1] }); }
+    let fa = ma, fb = mb;
+    if (hi && hill) { const P = [[xa, ba, ma], [xb, bb, mb], [xb, B.top, mb], [xa, A.top, ma]]; b.poly(sg > 0 ? P : P.reverse(), { c: TURQ, mat: MAT.CONCRETE }, { ao: sg > 0 ? [0.6, 0.6, 1, 1] : [1, 1, 0.6, 0.6] }); }
+    else if (hi) {                                                               // where the walkway stands above the street, a curved bank leads up to it
+      const curve = (m, top) => { const run = Math.max(0, Math.min(top * 1.45, Math.abs(m - Z0) - 0.4)); return [[0, 1], [0.34, 0.5], [0.68, 0.16], [1, 0]].map(([u, k]) => [m - sg * run * u, top * k]); }, L = curve(ma, A.top), K = curve(mb, B.top);
+      for (let k = 0; k < 3; k++) q(L[k][0], L[k][1], L[k + 1][0], L[k + 1][1], K[k + 1][0], K[k + 1][1], K[k][0], K[k][1], { c: k ? TURQ : CREAM, mat: MAT.PAINT }); fa = L[3][0]; fb = K[3][0];
+    }
     const z0 = hill ? Z0 - sg * 1 : Z0, dip = hill ? 0.06 : 0, ya = shoulder(xa, sg) - dip, yb = shoulder(xb, sg) - dip,       // (on the hillside the strip dives under the grass)
       plant = hill ? { c: mixCol(PAL.grass, PAL.scrub, 0.35), mat: MAT.ROCK, surf: SURF.ROCK } : road ? lane : side === 'n' && mid < 40 && mid > -10 || mid > 252 || Math.abs(ma - Z0) < 6 || Math.abs(mb - Z0) < 6 ? { c: RAW.deck, mat: MAT.CONCRETE } : { c: PAL.grass, mat: MAT.GRASS };
-    q(ma, ba, z0, ya, z0, yb, mb, bb, plant);
+    q(fa, ba, z0, ya, z0, yb, fb, bb, plant);
   }
 }
 

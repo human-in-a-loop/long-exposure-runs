@@ -35,6 +35,38 @@ export const disc = (r, n, x = 0, z = 0, a0 = 0) => Array.from({ length: n }, (_
 /** Wavy painted band along the local Z axis. at(z) is the middle, w its width. */
 export function markWave(b, z0, z1, step, at, w, c, y) { const S = b._s({ ...PAINTED, c }), Z = span(z0, z1, step); let L = null; for (const z of Z) { const x = at(z), r = [b.vert(x - w / 2, y, z, 0, 1, 0, 0, z, S), b.vert(x + w / 2, y, z, 0, 1, 0, w, z, S)]; if (L) { b.tri(L[0], L[1], r[1], S); b.tri(L[0], r[1], r[0], S); } L = r; } }
 
+/** Painted band following [[x, z], ...], or [x, z, y] where the ground is not flat. o shifts it sideways: + is the rider's left. */
+export function ribbon(b, pts, w, c, y = 0.016, o = 0, st) {
+  const S = b._s({ ...PAINTED, c, ...st }); let L = null, s = 0; pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)], q = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, nx = (q[1] - a[1]) / l, nz = -(q[0] - a[0]) / l; if (i) s += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+    const r = [o - w / 2, o + w / 2].map((k) => b.vert(p[0] + nx * k, (p[2] || 0) + y, p[1] + nz * k, 0, 1, 0, k, s, S)); if (L) { b.tri(L[0], L[1], r[1], S); b.tri(L[0], r[1], r[0], S); } L = r;
+  });
+}
+/** Bold arrow painted on flat ground at the origin, pointing along +Z. */
+export const arrow = (b, c, k = 1, y = 0.02) => { for (const q of [-1, 1]) markPoly(b, [[0, 1.1 * k], [0, 0.35 * k], [q * 1.25 * k, -0.75 * k], [q * 1.25 * k, 0]], c, y); };
+/** Soft S-bend from (s0, d0) to (s1, d1) as n + 1 points. */
+export const bend = (s0, d0, s1, d1, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [s0 + (s1 - s0) * t, d0 + (d1 - d0) * t * t * (3 - 2 * t)]; });
+/** Flat outline that shows its face towards `to` ([x, y, z]), whichever way round it was listed. */
+export function patch(b, pts, style, to = [0, 1, 0]) {
+  const n = [0, 0, 0]; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; for (let k = 0; k < 3; k++) { const u = (k + 1) % 3, v = (k + 2) % 3; n[k] += p[u] * q[v] - p[v] * q[u]; } }); b.poly(n[0] * to[0] + n[1] * to[1] + n[2] * to[2] < 0 ? pts.slice().reverse() : pts, style);
+}
+/** Skin over rows of points, rows[i][j] = [x, y, z], shaded smoothly. up is the side it shows: [x, y, z]. */
+export function loft(b, rows, style, up = [0, 1, 0]) {
+  const S = b._s(style), n = rows.length, m = rows[0].length, at = (i, j) => rows[Math.max(0, Math.min(n - 1, i))][Math.max(0, Math.min(m - 1, j))], d = (p, q) => [q[0] - p[0], q[1] - p[1], q[2] - p[2]], along = [0], across = [0];
+  for (let i = 1; i < n; i++) along.push(along[i - 1] + Math.hypot(...d(rows[i - 1][0], rows[i][0]))); for (let j = 1; j < m; j++) across.push(across[j - 1] + Math.hypot(...d(rows[n >> 1][j - 1], rows[n >> 1][j])));
+  const V = rows.map((r, i) => r.map((p, j) => { const u = d(at(i - 1, j), at(i + 1, j)), w = d(at(i, j - 1), at(i, j + 1)), k = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = (Math.hypot(...k) || 1) * (k[0] * up[0] + k[1] * up[1] + k[2] * up[2] < 0 ? -1 : 1); return b.vert(...p, k[0] / l, k[1] / l, k[2] / l, across[j], along[i], S); }));
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) { b.tri(V[i][j], V[i][j + 1], V[i + 1][j + 1], S); b.tri(V[i][j], V[i + 1][j + 1], V[i + 1][j], S); }
+}
+/** Sloping end for a low box: roll at it and you are up on top instead of on your face. Rises along +Z from the origin. */
+export function nose(b, w, h, len, style) {
+  const x = w / 2; b.quad([-x, 0.008, 0], [-x, h, len], [x, h, len], [x, 0.008, 0], style); b.poly([[x, 0, 0], [x, h, len], [x, 0, len]], style); b.poly([[-x, 0, len], [-x, h, len], [-x, 0, 0]], style);
+}
+
+/** Low wall whose ends slope down to the ground, so a rider who meets one end-on rolls up on top. Runs along local Z; x0..x1 wide. */
+export function kerbWall(b, x0, x1, z0, z1, h, { style, sideStyle, grind = '', nose: k = 1.5, ends = [1, 1] } = {}) {
+  const n = Math.min(k, (z1 - z0) / 3), T = [...(ends[0] ? [[z0, 0.02], [z0 + n, h]] : [[z0, h]]), ...(ends[1] ? [[z1 - n, h], [z1, 0.02]] : [[z1, h]])]; b.profile(x0, x1, T, { style, sideStyle, grind, nu: 1 });
+}
+
 /** Straight steel bar with a square section between two points. Decoration only. */
 export function bar(b, p, q, w, style, h = w) {
   const S = b._s({ mat: MAT.METAL, solid: false, ...style }), d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], L = Math.hypot(...d), t = d.map((v) => v / L);
@@ -46,7 +78,7 @@ export function bar(b, p, q, w, style, h = w) {
  * Fence you can grind: posts, two bars, and a thin invisible wall so nobody rolls through the bars. pts at ground level, y as given.
  * wall: 'both' | 'none'.
  */
-export function railing(b, pts, { h = 0.7, c = PAL.white, post = 3.2, wall = 'both', mid = true, w = 0.06, detail = false } = {}) {
+export function railing(b, pts, { h = 0.7, c = PAL.white, post = 4, wall = 'both', mid = true, w = 0.06, detail = false } = {}) {
   const up = (p, k) => [p[0], p[1] + k, p[2]];
   for (let i = 0; i < pts.length - 1; i++) {
     const p = pts[i], q = pts[i + 1], L = Math.hypot(q[0] - p[0], q[2] - p[2]), n = Math.max(1, Math.round(L / post));
