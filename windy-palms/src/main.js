@@ -1,4 +1,5 @@
 // Windy Palms: boots the game and runs the loop. Simulation is fixed at 120 Hz; drawing is interpolated between steps.
+import './core/compat.js';
 import { Renderer, TIMES } from './render/index.js';
 import { buildWorld } from './world/index.js';
 import { Skater, STEP, emptyInput } from './core/physics.js';
