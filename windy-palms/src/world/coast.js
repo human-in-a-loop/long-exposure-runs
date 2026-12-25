@@ -37,7 +37,7 @@ export function coast(b, ground) {
     const at = (u, y) => [x + nx * u, y, z + nz * u];
     const pts = [at(0, h0)];
     for (let k = 1; k <= 5; k++) { const s = k / 5, u = run * s, ease = lerp(s, s * s * (3 - 2 * s), 0.35), px = x + nx * u, pz = z + nz * u, lump = (fbm2(px / 46 + 9, pz / 46, 3) - 0.5) * (5 + Math.max(0, h0) * 0.2) * Math.sin(Math.PI * s); pts.push(at(u, Math.max(SEA + 2.2, lerp(h0, SEA + 2.2, ease) + lump))); }
-    pts.push(at(t - 12, SEA + 0.9), at(t, SEA - 0.4), at(t + 24, SEA - 6.5));
+    pts.push(at(t - 12, SEA + 0.9), at(t, SEA - 0.4), at(t + 24, SEA - 6.5), at(t + 75, SEA - 24));
     return pts;
   });
   // shared normals, so the slopes shade smoothly

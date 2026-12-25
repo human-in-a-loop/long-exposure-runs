@@ -52,3 +52,25 @@ test('a boat goes far out to sea, will not climb the beach, and lets you off whe
   const east = (n, q, i) => { const d = Math.atan2(Math.sin(Math.PI / 2 - q.foot.yaw), Math.cos(Math.PI / 2 - q.foot.yaw)); i.my = 1; i.mx = Math.max(-1, Math.min(1, -d * 2)); };
   h.p[0] = s.p[0] = -520; h.p[2] = s.p[2] = 100; run(s, 25, east); assert.ok(s.p[0] < -360 && s.p[1] < WATER_Y + 0.5, `ran aground at ${s.p.map((v) => v.toFixed(1))}`);
 });
+
+const { Fishing, CATCHES, pick } = await import('../src/fishing.js');
+test('a pole waits on each tower roof, and it catches things at the water', () => {
+  const records = {}, got = [], F = new Fishing(w, null, d.pads, records, (e) => got.push(e)), view = (p, more = {}) => ({ mode: 'foot', p, f: [-1, 0, 0], up: [0, 1, 0], speed: 0, footAir: 0, swim: 0, mount: null, ...more }), go = (secs, v) => { for (let i = 0; i < secs * 60; i++) F.update(1 / 60, v); };
+  assert.ok(d.pads.length >= 3 && F.stands.length === d.pads.length);
+  for (const [x, y, z] of F.stands) assert.ok(Math.abs(ground(x, z) - y) < 1.5 || w.raycast(x, y + 1.5, z, 0, -1, 0, 3, {}), `the barrel at ${x | 0}, ${z | 0} is not on a roof`);
+  const dock = view([-420, DOCK.y, DOCK.z]); go(1, dock); assert.equal(F.action, null, 'no pole, no button'); assert.equal(F.press({ p: dock.p, f: [0, 0, 1] }), null);
+  go(0.1, view(F.stands[0].map((v, i) => v + (i === 0 ? 1 : 0)))); assert.equal(records.rod, 1); assert.equal(got.at(-1).type, 'gotRod');
+  go(1, dock); assert.equal(F.action, 'cast');
+  for (let n = 0; n < 6; n++) { assert.equal(F.press({ p: dock.p, f: [-1, 0, 0] }), 'cast'); for (let i = 0; i < 600 && F.state !== 'bite'; i++) F.update(1 / 60, dock); assert.equal(F.action, 'strike'); assert.equal(F.press({ p: dock.p, f: [-1, 0, 0] }), 'strike'); go(0.5, dock); }
+  assert.equal(records.fish, 6); assert.ok(records.bestFish.kg > 0 && Object.keys(records.catches).length >= 2);
+  F.press({ p: dock.p, f: [-1, 0, 0] }); go(12, dock); assert.ok(got.some((e) => e.type === 'gotAway'), 'a bite nobody answers gets away');
+  F.press({ p: dock.p, f: [-1, 0, 0] }); F.state !== 'idle' && F.press({ p: dock.p }); go(0.5, view([-420, DOCK.y, DOCK.z], { speed: 6 })); assert.equal(F.action, null, 'not while running');
+  for (const bad of [view([0, 0.02, 120]), view([-420, -7.2, DOCK.z], { swim: 1 })]) { go(0.5, bad); assert.equal(F.action, null); }
+  go(0.5, view([-700, WATER_Y, 100], { mount: 'noodle', kind: 'boat' })); assert.equal(F.action, 'cast', 'from a boat');
+  let r = 0.31; const rand = () => (r = (r * 9301 + 0.2113) % 1), names = (far) => new Set(Array.from({ length: 4000 }, () => pick(far, rand).name)); assert.equal(names(0).size > 8 && names(400).size > 8, true); assert.ok(CATCHES.every((c) => c[2] >= c[1]));
+});
+test('the fish keep to the water', async () => {
+  const { SeaLife } = await import('../src/life/fish.js'), S = new SeaLife(w, null);
+  assert.ok(S.schools.length > 60); assert.equal(new Set(S.schools.map((s) => s.kind)).size, 10);
+  for (const [x, z] of [[-430, DOCK.z], [30, 700], [760, 0]]) { for (let i = 0; i < 400; i++) S.update(1 / 60, { x, y: 2, z }, [x, -7, z], { burst() {} }); for (const k in S.batch) { const D = S.batch[k].data.iPos; for (let j = 0; j < S.n[k]; j++) assert.ok(Number.isFinite(D[j * 4]) && D[j * 4 + 1] < WATER_Y + 5, `${k} at ${D[j * 4 + 1]}`); } }
+});

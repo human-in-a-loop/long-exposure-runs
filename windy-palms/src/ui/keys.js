@@ -15,7 +15,7 @@ export class Keys {
     if (e.metaKey || e.ctrlKey || e.altKey) return; const ui = this.ui, g = ui.g, c = e.code, field = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName || '');
     if (g.state !== 'play') { if ((!field || c === 'Escape') && !e.repeat) ui.menuKey(c, e); return; }
     if (c === 'Space' || c.startsWith('Arrow') || c === 'Tab') e.preventDefault(); if (e.repeat) return; ui.using('keys'); this.held.add(c); if (ui.mode === 'bail') this.upTap = true;
-    if (c === 'Escape' || c === 'KeyP') g.pause(); else if (c === 'Tab' || c === 'KeyM') { g.pause(); ui.menu.open('map'); } else if (c === 'KeyR') ui.retry(); else if (c === 'KeyG') g.setMarker(); else if (c === 'KeyB') ui.hud.drawer(); else if (c === 'KeyV') ui.replayNow();
+    if (c === 'Escape' || c === 'KeyP') g.pause(); else if (c === 'Tab' || c === 'KeyM') { g.pause(); ui.menu.open('map'); } else if (c === 'KeyR') ui.retry(); else if (c === 'KeyG') g.setMarker(); else if (c === 'KeyC') g.fishing?.press(g.sk); else if (c === 'KeyB') ui.hud.drawer(); else if (c === 'KeyV') ui.replayNow();
     else if (c === 'KeyF') this.hop = true; else if (c === 'KeyH') this.ride = true; else if (c === 'Space' && ui.mode === 'foot') this.jump = true; else if (c === 'Space') this.spaced = true; else if (MOVE[c]) { this.press.set(c, 0); if (!this.air) this._chord(MOVE[c]); }
   }
   _up(e) {

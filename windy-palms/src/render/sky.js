@@ -1,5 +1,5 @@
 // Sky dome, the baked reflection map, lake and river water, and lamp halos.
-import { Mesh, Scene, Camera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute, ShaderMaterial, GLSL3, BackSide, AdditiveBlending, SphereGeometry, WebGLCubeRenderTarget, LinearMipmapLinearFilter, NoColorSpace, Vector3 } from '../../vendor/three.min.js';
+import { Mesh, Scene, Camera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute, ShaderMaterial, GLSL3, BackSide, AdditiveBlending, SphereGeometry, DoubleSide, WebGLCubeRenderTarget, LinearMipmapLinearFilter, NoColorSpace, Vector3 } from '../../vendor/three.min.js';
 import { G } from './globals.js';
 import { HEAD, CLOUDS } from './glsl.js';
 import { ISLE_GLSL } from '../world/isle.js';
@@ -62,7 +62,8 @@ export function makeWater(list) {
   const pos = [], quad = (x0, z0, x1, z1, y) => pos.push(x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0);
   for (const w of list) quad(w.x0, w.z0, w.x1, w.z1, w.y);
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
-  const m = new ShaderMaterial({ name: 'water', glslVersion: GLSL3, uniforms: G,
+  // clear close up, so you can see who lives in it; a mirror further off. From underneath it is a bright, moving ceiling.
+  const m = new ShaderMaterial({ name: 'water', glslVersion: GLSL3, uniforms: G, transparent: true, side: DoubleSide,
     vertexShader: `precision highp float; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: HEAD + /* glsl */`
 in vec3 vP; out vec4 outCol;
@@ -70,6 +71,10 @@ in vec3 vP; out vec4 outCol;
 void main() {
   vec3 V = uEye - vP; float l = length(V); V /= l; float t = uTime * .035, k = 1. / (1. + l * .009), lake = step(vP.x, -340.);
   vec4 a = texture(uNoise, vP.xz * vec2(.05, .034) + vec2(t, t * .4)), b = texture(uNoise, vP.xz * vec2(.13, .09) - vec2(t * 1.3, -t)), c0 = texture(uNoise, vP.xz * .009 + vec2(t * .15, 0.));
+  if (V.y < 0.) {
+    float rip = smoothstep(.42, .78, a.g * .55 + b.r * .45), thin = smoothstep(4., 45., l); vec3 u = mix(uWater * .9, vec3(.22, .6, .66) * (uSunCol * .12 + uAmbSky * .7), rip);
+    outCol = vec4(tone(mix(u, uWater * .3, thin)), mix(.55, .96, thin) + rip * .2); return;
+  }
   vec2 slope = vec2(a.g + b.r - 1., a.r + b.g - 1.); vec3 n = normalize(vec3(slope.x * .36 * k + (c0.g - .5) * .06, 1., slope.y * .36 * k + (c0.r - .5) * .06));
   float ndv = max(dot(V, n), 0.), f = .025 + .975 * pow(1. - ndv, 5.); vec3 r = reflect(-V, n); r.y = abs(r.y) + .07 + .45 * smoothstep(100., 900., l); float sh = sunShade(vP, vec3(0., 1., 0.));
   vec3 deep = uWater * (.7 + .7 * c0.g) + vec3(.2, .55, .5) * (uSunCol * .012 + uAmbSky * .05) * smoothstep(.5, .8, a.g + slope.x * .3); vec3 c = mix(deep, envCol(r, 2.6) * .95, f * .94);
@@ -83,7 +88,8 @@ void main() {
   float d = vP.x + 374. + sin(vP.z * .13 + uTime * .4) * 1.1 + a.g * 3., in_ = smoothstep(-222., -205., vP.z) * (1. - smoothstep(280., 296., vP.z)) * smoothstep(36., 58., abs(vP.z)) * lake, wash = smoothstep(-4., 0., d) * (1. - smoothstep(5., 9., d)) + .8 * smoothstep(.55, 1., sin(d * .55 - uTime * .7 + c0.g * 5.)) * smoothstep(-20., -5., d);   // foam lines rolling up the beach
   if (in_ > 0.) c = mix(c, (uSunCol * .3 * sh + uAmbSky) * .85, in_ * clamp(wash, 0., 1.) * smoothstep(.4, .62, b.r * .7 + a.r * .3) * .85);
   float s = -dot(V, uSunDir), hi = smoothstep(80., 500., uEye.y); c = mix(c, horizon(s) + sunBloom(s) * .8, smoothstep(mix(1100., 2400., hi), mix(2900., 12000., hi), mix(l, length(vP.xz - uEye.xz), hi)));
-  outCol = finish(c, uEye + (vP - uEye) * (1. - .6 * hi), 1.);      // thinner air when seen from a tower
+  float clear = .78 * (1. - smoothstep(16., 85., l)) * smoothstep(.05, .5, V.y), foam = clamp(surf, 0., 1.) * step(abs(off - 14.), 30.) * .6;
+  outCol = finish(c, uEye + (vP - uEye) * (1. - .6 * hi), 1. - clear * (1. - foam));      // thinner air when seen from a tower
 }` });
   const mesh = new Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.renderOrder = 3; return mesh;
 }
