@@ -2,16 +2,16 @@
 // so rollers, tables and banked walls join without steps. Shoulders tie it into the ground on both sides.
 import { MAT, PAL } from '../../materials.js';
 import { groundY } from '../../terrain.js';
-import { clamp, lerp } from '../../../core/math.js';
+import { clamp, lerp, smooth } from '../../../core/math.js';
 
 const E = 0.02;
 export class Ribbon {
   /**
-   * pts: evenly spaced centre line. lip: fixed half width to the lip (floor shrinks as walls grow) or floor: fixed half floor.
-   * R: wall radius. hl, hr: (s) => wall height left / right. bank: (s) => degrees, + leans into a left turn. bump: (s, a) => extra height.
+   * pts: evenly spaced centre line. lip: half width to the lip (floor shrinks as walls grow) or floor: fixed half floor.
+   * R: wall radius. lip and R may be numbers or (s, side) => metres. hl, hr: (s) => wall height left / right. bank: (s) => degrees, + leans into a left turn. bump: (s, a) => extra height.
    */
   constructor(pts, { lip, floor, R = 4, hl, hr, bank = () => 0, bump = () => 0 }) {
-    Object.assign(this, { pts, lip, floor, R, hl, hr, bank, bump }); let L = 0; const S = [0];
+    const fn = (v) => (typeof v === 'function' ? v : () => v); Object.assign(this, { pts, lip: fn(lip), floor, R: fn(R), hl, hr, bank, bump }); let L = 0; const S = [0];
     for (let i = 1; i < pts.length; i++) S.push(L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
     this.S = S; this.L = L;
     const yaw = pts.map((_, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; return Math.atan2(b[0] - a[0], b[2] - a[2]); });
@@ -28,7 +28,7 @@ export class Ribbon {
   }
   /** Across the ribbon: t from -1 (right lip) over the floor (|t| <= 0.5) to 1 (left lip). Returns [a, height]. */
   section(s, t) {
-    const h = Math.max(0.005, t > 0 ? this.hl(s) : this.hr(s)), R = this.R, th = h >= R ? Math.PI / 2 : Math.acos(1 - h / R), sg = t < 0 ? -1 : 1, k = Math.abs(t), W = this.floor ?? this.lip - R * Math.sin(th);
+    const h = Math.max(0.005, t > 0 ? this.hl(s) : this.hr(s)), R = this.R(s, t < 0 ? -1 : 1), th = h >= R ? Math.PI / 2 : Math.acos(1 - h / R), sg = t < 0 ? -1 : 1, k = Math.abs(t), W = this.floor ?? this.lip(s) - R * Math.sin(th);
     if (k <= 0.5) return [sg * W * k * 2, 0]; const a = (k - 0.5) * 2 * th; return [sg * (W + R * Math.sin(a)), R * (1 - Math.cos(a))];
   }
   _pt(f, t) { const [a, y] = this.section(f.s, t), h = y + this.bump(f.s, a); return [0, 1, 2].map((q) => f.p[q] + f.l[q] * a + f.u[q] * h); }
@@ -37,6 +37,18 @@ export class Ribbon {
   /** Surface point and normal at lateral metres a (floor only), for things that stand on the ribbon. */
   floorAt(s, a) { const W = this.section(s, 0.5)[0]; return this.point(s, clamp(a / W * 0.5, -0.5, 0.5)); }
   lipAt(s, sg) { return this.point(s, sg); }
+  /** For paint: (s, a, lift) => a point just above the floor as it is really drawn, in flat triangles from row to row, so that nothing sinks in or floats. ts: where the floor lanes are split. */
+  lay(rows, ts = [-0.5, 0, 0.5]) {
+    const G = rows.map((r) => ts.map((t) => this.point(r, t)));
+    return (s, a, lift = 0.02) => {
+      const [x, y, z] = this.floorAt(s, a); let i = 0; while (i < rows.length - 2 && rows[i + 1] <= s) i++;
+      for (const P of [G[i], G[i - 1], G[i + 1]]) { const Q = G[G.indexOf(P) + 1]; if (P && Q) for (let j = 1; j < ts.length; j++) for (const [A, B, C] of [[P[j - 1], P[j], Q[j]], [P[j - 1], Q[j], Q[j - 1]]]) {
+        const bx = B[0] - A[0], bz = B[2] - A[2], cx = C[0] - A[0], cz = C[2] - A[2], D = bx * cz - cx * bz, u = ((x - A[0]) * cz - cx * (z - A[2])) / D, v = (bx * (z - A[2]) - (x - A[0]) * bz) / D;
+        if (u > -1e-6 && v > -1e-6 && u + v < 1 + 1e-6) return [x, A[1] + u * (B[1] - A[1]) + v * (C[1] - A[1]) + lift, z];
+      } }
+      return [x, y + lift, z];
+    };
+  }
 
   /**
    * Draw the riding surface. rows: sorted s values; cuts: s values where slope or colour may jump (rows are doubled there).
@@ -73,4 +85,9 @@ export function rowsFor(marks, step) {
   const m = [...new Set(marks)].sort((a, b) => a - b), out = [m[0]];
   for (let i = 1; i < m.length; i++) { let s = m[i - 1]; const d = () => step(s); while (m[i] - s > d() * 1.4) out.push(s += d()); if (m[i] - out.at(-1) > 0.05) out.push(m[i]); }
   return out;
+}
+/** Table: a curved kicker that peaks at `lip`, a lower deck behind it and a long landing. Heights are relative to the falling floor. */
+export function table(lip, { R = 26, ang = 9.5, h = 1.1, deck = 9, land = 14 }) {
+  const a = ang * Math.PI / 180, arc = R * Math.sin(a), H0 = R * (1 - Math.cos(a)), str = (h - H0) / Math.tan(a), foot = lip - arc - str, low = h * 0.42, d1 = 4.6;
+  return { foot, lip, arcEnd: foot + arc, knee: lip + d1, end: lip + deck + land, y: (s) => { if (s <= foot || s >= lip + deck + land) return 0; if (s < foot + arc) return R - Math.sqrt(R * R - (s - foot) ** 2); if (s <= lip) return H0 + (s - foot - arc) * Math.tan(a); if (s < lip + d1) return lerp(h, low, (s - lip) / d1); if (s < lip + deck) return low; return low * (1 - smooth((s - lip - deck) / land)); } };
 }

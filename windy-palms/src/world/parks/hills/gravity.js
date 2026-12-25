@@ -6,7 +6,7 @@ import { palm } from '../../props.js';
 import { GRAVITY as G } from './lines.js';
 import { connector } from './roads.js';
 import { groundY } from '../../terrain.js';
-import { agave, post, shrub } from './bits.js';
+import { agave, post, shrub, rim, reach, RIM } from './bits.js';
 import { DEG, lerp, smoothstep } from '../../../core/math.js';
 
 const ROAD = 6.2, WALK = 9, LOT = 20.5, END = -207, CREAM = 0xf8ecd0;
@@ -22,9 +22,10 @@ function house(b, i) {
   const c = CANDY[i % 8], t = TRIM[(i * 3 + 1) % 8], S = { mat: MAT.PLAIN, surf: SURF.NORIDE }, soft = { ...S, solid: false }, kind = i % 3;
   b.box(-4, 0, 0, 4, 6.8, 8, { ...S, c, mat: MAT.DECO }, { faces: 'xXzZ' }); b.box(-4.02, -8, -0.02, 4.02, 0.02, 8, { ...S, c: shade(c, 0.62), mat: MAT.CONCRETE }, { faces: 'xXzZY' });
   b.box(-4.25, 6.8, -0.3, 4.25, 7.2, 8.2, { ...soft, c: CREAM }, { faces: 'xXzZYy' });
-  if (kind === 0) { const n = 7, a = (k) => [-4 * Math.cos(k / n * Math.PI), 7.2 + 2.3 * Math.sin(k / n * Math.PI)]; b.grid(n, 1, (u, v) => { const [x, y] = a(u * n), q = u * Math.PI; return [x, y, v * 8, -Math.cos(q), Math.sin(q), 0]; }, { ...soft, c: t }); b.poly(Array.from({ length: n + 1 }, (_, k) => [...a(k), 0]).reverse(), { ...soft, c: CREAM }); b.poly(Array.from({ length: n + 1 }, (_, k) => [...a(k), 8]), { ...soft, c: CREAM }); b.box(-0.8, 7.6, -0.05, 0.8, 8.7, 0, { ...soft, c: 0xffd28a, mat: MAT.GLOW }, { faces: 'z' }); }
+  if (kind === 0) { const n = 7, a = (k) => [-4 * Math.cos(k / n * Math.PI), 7.2 + 2.3 * Math.sin(k / n * Math.PI)]; b.grid(n, 1, (u, v) => { const [x, y] = a(u * n), q = u * Math.PI; return [x, y, v * 8, -Math.cos(q), Math.sin(q), 0]; }, { ...soft, c: t }); for (const z of [0, 8]) { const P = Array.from({ length: n + 1 }, (_, k) => [...a(k), z]); b.poly(z ? P.reverse() : P, { ...soft, c: CREAM }); } 
+    b.poly(Array.from({ length: 8 }, (_, k) => [-0.68 * Math.cos((k + 0.5) * Math.PI / 4), 8.25 + 0.68 * Math.sin((k + 0.5) * Math.PI / 4), -0.04]), { ...soft, c: 0xc9742a, mat: MAT.GLOW }); for (const [x, y] of [[0.05, 0.66], [0.66, 0.05]]) b.quad([x, 8.25 - y, -0.08], [-x, 8.25 - y, -0.08], [-x, 8.25 + y, -0.08], [x, 8.25 + y, -0.08], { ...soft, c: CREAM }); }
   else if (kind === 1) { b.box(-3, 7.2, 0, 3, 8.1, 7.6, { ...soft, c }); b.box(-1.8, 8.1, 0, 1.8, 9, 6, { ...soft, c: t }); b.box(-0.18, 7.2, -0.35, 0.18, 10.2, 0.05, { ...soft, c: PAL.white }); }
-  else { b.quad([-4.3, 7.2, -0.5], [-4.3, 9.6, 8.2], [4.3, 9.6, 8.2], [4.3, 7.2, -0.5], { ...soft, c: t, mat: MAT.PAINT }); for (const s of [-1, 1]) { const P = [[s * 4, 7.2, 0], [s * 4, 7.2, 8], [s * 4, 9.4, 8]]; b.poly(s > 0 ? P.reverse() : P, { ...soft, c }); } b.quad([4, 7.2, 8], [-4, 7.2, 8], [-4, 9.4, 8], [4, 9.4, 8], { ...soft, c }); }
+  else { b.quad([-4.3, 7.2, -0.5], [-4.3, 9.6, 8.2], [4.3, 9.6, 8.2], [4.3, 7.2, -0.5], { ...soft, c: t, mat: MAT.PAINT }); for (const s of [-1, 1]) { const P = [[s * 4, 7.2, 0], [s * 4, 7.2, 8], [s * 4, 9.4, 8]]; b.poly(s > 0 ? P.reverse() : P, { ...soft, c }); } b.quad([-4, 7.2, 8], [4, 7.2, 8], [4, 9.4, 8], [-4, 9.4, 8], { ...soft, c }); }
   const s = i & 1 ? 1 : -1;                                                                        // rounded bay with two window bands
   b.at(s * 2, 0, 0.1, 180, () => { const bay = (r, y0, y1, st) => b.revolve([[r, y0], [r, y1]], 4, { ...st, mat: st.mat ?? MAT.PLAIN }, { a0: -1.65, a1: 1.65, side: 'out' }); bay(1.45, 0, 6.4, { ...S, c: shade(c, 1.12) }); for (const y of [1.1, 4.3]) bay(1.49, y, y + 1.15, { ...soft, c: 0x8fc4cf, mat: MAT.CHROME }); b.revolve([[1.75, 6.4], [0.9, 7]], 4, { ...soft, c: t }, { a0: -1.65, a1: 1.65, side: 'out' }); });
   const d = -s * 2; b.quad([d + 0.6, 0.3, -0.03], [d - 0.6, 0.3, -0.03], [d - 0.6, 2.5, -0.03], [d + 0.6, 2.5, -0.03], { ...soft, c: t, mat: MAT.PAINT }); b.leaf([[d - 1.1, 2.75, -0.05], [d + 1.1, 2.75, -0.05], [d + 1.1, 2.45, -1.1], [d - 1.1, 2.45, -1.1]], { c: t, mat: MAT.PAINT });
@@ -32,21 +33,23 @@ function house(b, i) {
 }
 
 /** Clipped street tree: a trunk and a round of leaves. */
-function lollipop(b, seed) { b.cyl(0, 0, 0, 0.12, 2, 0.1, 5, { c: PAL.woodDeck, mat: MAT.WOOD, solid: false }, { cap: false }); b.at(0, 2.1, 0, () => shrub(b, { r: 1.25, h: 1.9, seed, c: 0x7da14e })); }
+function lollipop(b, seed) { b.cyl(0, 0, 0, 0.12, 2, 0.1, 5, { c: PAL.woodDeck, mat: MAT.WOOD, solid: false }, { cap: false }); b.at(0, 2.1, 0, () => shrub(b, { r: 1.25, h: 1.9, seed, c: 0x7da14e, base: true })); }
 
 export function buildGravity(b) {
   b.at(G.x, 0, 0, 0, () => {
     // head of the street: a small lookout with a banked corner that turns riders off the path down the hill
     const L = [1, -1].map((sg) => { const p = connector.lipAt(connector.L, sg); return [p[0] - G.x, p[2]]; }), ringAt = (a) => [13 * Math.sin(a * DEG), GRAVITY_TOP.z + 13 * Math.cos(a * DEG)], A = L.map((p) => Math.atan2(p[0], p[1] - GRAVITY_TOP.z) / DEG).sort((p, q) => p - q), arc = (a, c, n) => Array.from({ length: n + 1 }, (_, i) => ringAt(lerp(a, c, i / n)));
     const byA = L.slice().sort((p, q) => Math.atan2(p[0], p[1] - GRAVITY_TOP.z) - Math.atan2(q[0], q[1] - GRAVITY_TOP.z)), top = G.blocks[0].crest;
-    const ring = [[-LOT, top], [-LOT, -417], ...arc(-88, A[1] + 1, 5), byA[1], byA[0], ...arc(A[0] - 1, -272, 10), [LOT, -417], [LOT, top]];
+    const ring = [[-LOT, top], [-LOT, -417], ...arc(-88, A[1] + 1, 5), byA[1], byA[0], ...arc(A[0] - 1, -272, 10), [LOT + 1, -417.8], [LOT + 1, top]];     // a metre further out on the east side, under the end of the trail from the letters
     const y = GRAVITY_TOP.y; b.deck(ring, [], y, { c: PAL.concreteWarm, mat: MAT.CONCRETE }); b.prism(ring, y - 6, y, { c: PAL.stuccoCoral, mat: MAT.CONCRETE }, { top: false });
-    const turn = frames(Array.from({ length: 15 }, (_, i) => { const a = lerp(142, 74, i / 14) * DEG; return [10.6 * Math.sin(a), y, GRAVITY_TOP.z + 10.6 * Math.cos(a)]; })), R = 3, hh = (i) => 2.3 * Math.min(1, i / 3, (14 - i) / 3) + 0.02;
+    const turn = frames(Array.from({ length: 16 }, (_, i) => { const a = lerp(142, 70, i / 15) * DEG; return [10.6 * Math.sin(a), y, GRAVITY_TOP.z + 10.6 * Math.cos(a)]; })), R = 3, hh = (i) => 2.3 * Math.min(1, i / 3, (15 - i) / 3) + 0.02;
     const wall = (s, i) => { const h = hh(i), th = Math.acos(1 - h / R); return Array.from({ length: 7 }, (_, k) => { const a = th * (6 - k) / 6; return [R * Math.sin(a), R * (1 - Math.cos(a))]; }); };
     b.sweep(turn, wall, { c: PAL.turquoise, mat: MAT.PAINT }); const lip = (i) => wall(0, i)[0]; b.sweep(turn, (s, i) => [[lip(i)[0] + 0.9, lip(i)[1]], lip(i)], { c: PAL.white, mat: MAT.CONCRETE }); b.sweep(turn, (s, i) => [[lip(i)[0] + 0.9, -6], [lip(i)[0] + 0.9, lip(i)[1]]], { c: PAL.stuccoCoral, mat: MAT.CONCRETE }, { smooth: false });
-    b.coping(turn.slice(3, 12).map((f, k) => [f.p[0] + f.l[0] * lip(k + 3)[0], y + lip(k + 3)[1], f.p[2] + f.l[2] * lip(k + 3)[0]]), turn.slice(3, 12).map((f) => [-f.l[0], -f.l[2]]), { draw: false });
+    b.coping(turn.slice(3, 13).map((f, k) => [f.p[0] + f.l[0] * lip(k + 3)[0], y + lip(k + 3)[1], f.p[2] + f.l[2] * lip(k + 3)[0]]), turn.slice(3, 13).map((f) => [-f.l[0], -f.l[2]]), { draw: false });
     b.guide([[-7, y, -429], [-1, y, -425.6], [2.6, y, -421.5], [3.8, y, -416], [3.8, y, -410]], { r: 3.4, k: 1 });
-    b.guide(G.pts.filter((p) => p[0] > -409).map((p) => [0, p[1], p[0]]), { r: 6.5, k: 0.3 });
+    // The street holds on to you: at thirty metres a second a wobble must not end in somebody's front room. Below the hill the same line, softer, keeps you off the trees and house fronts while you slow down.
+    for (const [a, c, r] of [[-411, -330, 9], [-330, 0, 14]]) b.guide(G.pts.filter((p) => p[0] > a && p[0] < c).map((p) => [0, p[1], p[0]]), { r, k: 0.9 });      // wider further down, where people land all over the foam
+    for (const x of [-0.3, 0.3]) b.guide([[x, 0, END], [x, 0, -140], [x, 0, -46]], { r: 9, k: 0.7 });      // a pair, because the city draws a very soft line down the middle of every road, and of two in the same place the first one wins
 
     // carriageway, with foam zebra crossings where the pitches bottom out
     const stops = [top, ...G.mats.flat()].filter((z, i, a) => i === 0 || z > a[i - 1]);
@@ -78,15 +81,17 @@ export function buildGravity(b) {
       }
       for (const sg of [-1, 1]) if (i < 3) b.at(sg * 9.8, G.y(z1 - 2) + 0.14, z1 - 2, sg > 0 ? 270 : 90, () => post(b, { h: 5.4, pool: 15 }));
     });
-    // low walls close off the lots at the top, so nobody rolls down behind a house
-    for (const s of [-1, 1]) b.at(s * 14.9, y, -411.6, 90, () => b.box(-0.25, -0.6, -5.4, 0.25, 0.42, 5.4, { c: PAL.turquoise, mat: MAT.PAINT }, { grind: 'xX' }));
-    for (const [x, z] of [[-17, -414.5], [17, -414.5], [-13, -212], [13, -212]]) b.at(x, G.y(z), z, x * 7, () => palm(b, { h: 8.5, seed: Math.abs(x) + z, lean: 1.4, fronds: 9 }));
-    for (const x of [-9.7, 9.7]) b.at(x, y, -411.6, x > 0 ? 270 : 90, () => post(b, { h: 5, pool: 14 }));
-    b.at(-8.8, y, -422.4, 215, () => { b.box(-1.7, 0, 0.03, -1.55, 3.6, 0.15, { c: PAL.steelGreen, mat: MAT.METAL }); b.box(1.55, 0, 0.03, 1.7, 3.6, 0.15, { c: PAL.steelGreen, mat: MAT.METAL }); b.at(0, 1.5, 0, () => b.sign({ text: 'GRAVITY AVE\nNO BRAKES, NO PROBLEM', w: 3.8, h: 2, style: { bg: '#ff4f8b', fg: '#fff6df', border: '#fff6df', font: 'block', round: 0.15 } })); });
+    // the west side of the lookout curls up too: whichever way you wander up here, the street is the way out
+    const toe = 13 - 0.5 - reach(RIM.h), west = [...Array.from({ length: 6 }, (_, i) => lerp(A[1] + 7, -75, i / 5) * DEG).map((q) => [toe * Math.sin(q), GRAVITY_TOP.z + toe * Math.cos(q)]), [-10.4, -414], [-9.6, -412.9]], far = west.reduce((t, q, i) => t + (i ? Math.hypot(q[0] - west[i - 1][0], q[1] - west[i - 1][1]) : 0), 0);
+    rim(b, west, { y, back: 0, h: (u) => RIM.h * Math.min(1, u / 2.5, (far - u) / 2.5) });
+    for (const [x, z] of [[-17, -414.5], [19.4, -407.4], [-13, -212], [13, -212]]) b.at(x, G.y(z), z, x * 7, () => palm(b, { h: 8.5, seed: Math.abs(x) + z, lean: 1.4, fronds: 9 }));
+    for (const [x, z] of [[-9.9, -411.3], [10.2, -416.2]]) b.at(x, y + (x > 0 ? 1.9 : 0), z, x > 0 ? 270 : 90, () => post(b, { h: 5, pool: 14 }));
+    // the street sign stands on the banked corner, right where riders from the Dome are looking as they come in
+    b.at(13.55, y + 2.3, -419.4, 78, () => { for (const x of [-1.62, 1.62]) b.box(x - 0.07, 0, 0.03, x + 0.07, 2.6, 0.15, { c: PAL.steelGreen, mat: MAT.METAL }); b.at(0, 0.5, 0, () => b.sign({ text: 'GRAVITY AVE\nNO BRAKES, NO PROBLEM', w: 3.8, h: 2, style: { bg: '#ff4f8b', fg: '#fff6df', border: '#fff6df', font: 'block' } })); });
 
-    b.lift({ p: [-16.5, y + 0.02, -413.2], r: 1.1, to: [126, 98.05, -419], yaw: 270, label: 'Up to the Letters' });
-    b.lift({ p: [7.7, 0.02, -210.4], r: 1.1, to: [0, y + 0.05, -424], yaw: 0, label: 'Up Gravity Ave' });
-    b.spawn({ id: 'gravity', name: 'Gravity Ave', p: [0, y + 0.02, -426.5], yaw: 0, desc: 'Four steep blocks straight down. Foam crossings, just in case.', icon: 'hill', order: 8 });
+    b.lift({ p: [-8.2, y + 0.02, -418.6], r: 1.7, to: [126, 98.05, -419], yaw: 270, label: 'Up to the Letters' });
+    b.lift({ p: [7.7, 0.04, -210.4], r: 1.6, to: [0, y + 0.05, -416], yaw: 0, label: 'Up Gravity Ave' });
+    b.spawn({ id: 'gravity', name: 'Gravity Ave', p: [0, y + 0.02, -413.2], yaw: 0, desc: 'Four steep blocks straight down. Foam crossings, just in case.', icon: 'hill', order: 8 });
     b.zone({ name: 'Gravity Ave', sub: 'Twenty-eight degrees of bad ideas', box: [-21, -2, -432, 21, 100, END] });
     ['Second Thoughts', 'Third Degree', 'Last Chance'].forEach((name, i) => { const q = G.blocks[i + 1]; b.gap({ name, pts: 700 + i * 250, a: [-12, q.y, q.crest - 3, 12, q.y + 60, q.lip + 3], b: [-20, q.y - 3, q.lip + 14, 20, q.y + 40, i < 2 ? G.blocks[i + 2].crest + 4 : -190] }); });
   });

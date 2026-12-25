@@ -4,6 +4,7 @@ import { LETTERS } from '../../layout.js';
 import { frames, shade } from '../../kit.js';
 import { TRAIL } from './lines.js';
 import { groundY } from '../../terrain.js';
+import { rim } from './bits.js';
 import { clamp, lerp } from '../../../core/math.js';
 
 const T = 2.9, H = 11;                                              // stroke width and height of a letter
@@ -35,19 +36,24 @@ export function buildLetters(b) {
     // drawn lying on its back, then stood up to face the city (south)
     b.at(x, foot, LETTERS.z, 0, () => b.tilt(90, 0, () => {
       const lay = (o) => o.map(([u, v]) => [u, -v]), O = lay(rounded(g.o, g.r || 0.9)), holes = g.h ? [lay(rounded(g.h, 0.6))] : [], O2 = lay(rounded(g.o, g.r || 0.7, 0.42)), H2 = g.h ? [lay(rounded(g.h, 0.5, -0.4))] : [];
-      const cream = { c: 0xfff0cf, mat: MAT.PLAIN, solid: false }; b.prism(O2, -0.7, 0.9, { ...cream, c: 0xf3dcae }, { top: { ...cream, c: 0xffe9b8, mat: MAT.GLOW, aux: 120 }, holes: H2 }); b.prism(O, 0.9, 1.5, { c: shade(main, 0.75), mat: MAT.PLAIN, solid: false }, { top: { c: main, mat: MAT.PAINT }, holes });
+      const cream = { c: 0xfff0cf, mat: MAT.PLAIN, solid: false }; b.prism(O2, -0.7, 0.9, { ...cream, c: 0xf3dcae }, { top: { ...cream, c: 0xffe9b8, mat: MAT.GLOW, aux: 120 }, bottom: true, holes: H2 }); b.prism(O, 0.9, 1.5, { c: shade(main, 0.75), mat: MAT.PLAIN, solid: false }, { top: { c: main, mat: MAT.PAINT }, holes });
     }));
     for (const u of g.w > 5 ? [0.22, 0.78] : [0.5]) { const px = x + g.w * u, gy = Math.min(groundY(px, LETTERS.z - 0.3), foot); b.cyl(px, gy - 1, LETTERS.z - 0.3, 0.16, foot + 0.8, 0.16, 6, { c: PAL.white, mat: MAT.METAL, solid: false }, { cap: false }); const y2 = groundY(px, LETTERS.z - 5); if (y2 < foot + 6) b.tube([[px, y2 - 0.6, LETTERS.z - 5], [px, foot + 6, LETTERS.z - 0.6]], 0.1, { c: PAL.white, mat: MAT.METAL, solid: false }, { seg: 4, caps: false }); }
     b.glow({ p: [cx, foot + 5.5, LETTERS.z + 3.2], c: k & 1 ? 0x59e0d4 : 0xffa27e, r: 7, pool: 15 });
     x += g.w + gap; k++;
   }
   // trail: a strip of worn concrete along the slope, with a quarter pipe poured against the feet of the letters (uphill, on the rider's right)
-  const F = frames(TRAIL.pts), n = F.length, L = F[n - 1].s, R = 2.6, W = 2.4, tall = (s) => 0.02 + 1.62 * clamp(Math.min(s - 4, L - 12 - s) / 6, 0, 1), up = (s) => { const th = Math.acos(1 - tall(s) / R); return Array.from({ length: 6 }, (_, i) => { const a = th * i / 5; return [-W - R * Math.sin(a), R * (1 - Math.cos(a))]; }); }, lip = (f) => up(f.s)[5];
+  // Its last bend to the left is banked: the wall runs on, lower, across the edge of the lookout to where the banked corner there begins.
+  const every = TRAIL.pts, ON = [[57.6, 86, -413.9], [54.8, 86, -412.8], [52.4, 86, -411.7]], G = frames([...every.filter((_, i) => i % 2 === 0 || i > every.length - 8), ...ON]), n = G.length - ON.length, F = G.slice(0, n), L = F[n - 1].s, end = G.at(-1).s;
+  const R = 2.6, W = 2.4, tall = (s) => 0.02 + lerp(1.62, 1.1, clamp((s - L + 22) / 10, 0, 1)) * clamp(Math.min(s - 4, (end - s) * 1.2) / 6, 0, 1), up = (s) => { const th = Math.acos(1 - tall(s) / R); return Array.from({ length: 6 }, (_, i) => { const a = th * i / 5; return [-W - R * Math.sin(a), R * (1 - Math.cos(a))]; }); }, lip = (f) => up(f.s)[5];
   const on = (f, a, y) => [f.p[0] + f.l[0] * a, f.p[1] + y, f.p[2] + f.l[2] * a];
-  for (let i = 0; i < n - 1; i += 4) b.sweep(F.slice(i, i + 5), up, { c: [PAL.stuccoButter, PAL.stuccoPink, PAL.stuccoMint][(i / 4) % 3], mat: MAT.PAINT });
-  b.sweep(F, [[W, 0], [-W, 0]], { c: 0xc7ab86, mat: MAT.CONCRETE }); b.sweep(F, (s) => { const q = up(s)[5]; return [q, [q[0] - 1, q[1]]]; }, { c: PAL.concrete, mat: MAT.CONCRETE }, { smooth: false });
+  const m = G.length - 1; for (let i = 0, k = 0, j; i < m; i = j) { j = i + 1; while (j < m && G[j].s - G[i].s < 8) j++; b.sweep(G.slice(i, j + 1), up, { c: [PAL.stuccoButter, PAL.stuccoPink, PAL.stuccoMint][k++ % 3], mat: MAT.PAINT }); }
+  b.sweep(F, [[W, 0], [-W, 0]], { c: 0xc7ab86, mat: MAT.CONCRETE }); b.sweep(G, (s) => { const q = up(s)[5]; return [q, [q[0] - 1, q[1]]]; }, { c: PAL.concrete, mat: MAT.CONCRETE }, { smooth: false }); b.sweep(G.slice(n - 1), (s) => { const q = up(s)[5]; return [[q[0] - 1, q[1]], [q[0] - 1, -5]]; }, { c: PAL.stuccoCoral, mat: MAT.CONCRETE }, { smooth: false });
   const S = b._s({ c: PAL.dirt, mat: MAT.ROCK }); for (const sg of [1, -1]) { let A = null; for (const f of F) { const q = sg > 0 ? [W, 0] : [lip(f)[0] - 1, lip(f)[1]], p = on(f, ...q), X = p[0] + f.l[0] * 4 * sg, Z = p[2] + f.l[2] * 4 * sg, B = [b.vert(...p, f.l[0] * sg * 0.4, 0.9, f.l[2] * sg * 0.4, 0, f.s, S), b.vert(X, Math.min(groundY(X, Z) - 0.4, p[1] - 0.05), Z, f.l[0] * sg * 0.4, 0.9, f.l[2] * sg * 0.4, 4, f.s, S)]; if (A) { b.tri(A[0], A[1], B[1], S); b.tri(A[0], B[1], B[0], S); } A = B; } }
   const mid = F.filter((f) => tall(f.s) > 1.2); b.coping(mid.map((f) => on(f, ...lip(f))), mid.map((f) => [f.l[0], f.l[2]]), { draw: false });
-  b.guide(TRAIL.pts, { r: 4, k: 0.6 });
+  // the downhill edge curls up a little, low enough to see the whole city over it
+  const low = frames(every).filter((_, i, A) => i % 3 === (A.length - 1) % 3).reverse(), far = low[0].s - low.at(-1).s; rim(b, low.map((f) => { const p = on(f, W - 0.1, 0); return [p[0], p[2], p[1]]; }), { h: (u) => 0.62 * Math.min(1, u / 2.5, (far - u) / 5), n: 4, back: 1.6, c: PAL.turquoise, top: PAL.concrete });
+  // the line runs on past the end of the trail, round the corner and down Gravity Ave, so that the two rides are one
+  b.guide([...TRAIL.pts, [55, 86, -411.6], [49.5, 85.8, -408.4], [45, 83.2, -403], [41.8, 79, -396], [40, 74.8, -389]], { r: 4.5, k: 1 });
   b.zone({ name: 'The Letters', sub: 'Skate the W, mind the Y', box: [62, 84, -428, 172, 125, -410] });
 }

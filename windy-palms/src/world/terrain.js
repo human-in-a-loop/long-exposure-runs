@@ -4,7 +4,7 @@ import { CITY, BEACH, PLOTS, RIVER, DOME, hillY, beachY } from './layout.js';
 import { mixCol, shade } from './kit.js';
 import { palm } from './props.js';
 import { agave, shrub, rock, pine } from './parks/hills/bits.js';
-import { CUTS, TRAIL } from './parks/hills/lines.js';
+import { CUTS, TRAIL, SKYLINE } from './parks/hills/lines.js';
 import { noise2, fbm2, clamp, clamp01, lerp, smoothstep, rng } from '../core/math.js';
 
 const span = (a, b, step) => { const n = Math.max(1, Math.round((b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
@@ -16,6 +16,9 @@ const ZN = joined(span(-556, -500, 17), span(-500, -430, 12), span(-430, CITY.z0
 const ZE = joined(span(CITY.z0, 275, 14), span(275, 400, 7), span(400, 466, 11));
 const ZB = joined(span(BEACH.z0, RIVER.z0, 11), span(RIVER.z0, RIVER.z1, 22), span(RIVER.z1, P.z0, 7), span(P.z0, P.z1, 10), span(P.z1, BEACH.z1, 12));
 
+// The upper half of Skyline Drive, up to where it turns back: height and z of the road for an x
+const UPPER = SKYLINE.slice(0, SKYLINE.findIndex((p, i) => i && p[0] < SKYLINE[i - 1][0])), roadAt = (x) => { let i = 1; while (i < UPPER.length - 1 && UPPER[i][0] < x) i++; const a = UPPER[i - 1], b = UPPER[i], t = clamp01((x - a[0]) / (b[0] - a[0])); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; };
+
 /** Natural height, pushed down wherever something is built into the hillside. */
 function height(x, z) {
   let h = hillY(x, z); if (z > CITY.z0 - 1e-6 && x <= CITY.x1 + 1e-6 && !(x > CITY.x1 - 1e-3 && z > PLOTS.ditch.z0 && z < PLOTS.ditch.z1)) return x < BEACH.x1 ? beachY(x) : 0;   // the channel mouth below the dam stays dug out
@@ -23,6 +26,10 @@ function height(x, z) {
   if (z > CITY.z0) return h;
   let near = Infinity, cap = Infinity;
   for (const c of CUTS) { const dx = x - c[0], dz = z - c[2]; if (dx > 60 || dx < -60 || dz > 60 || dz < -60) continue; const d = Math.sqrt(dx * dx + dz * dz) - c[3]; if (d < near) near = d; const k = c[1] - 1.9 + Math.max(0, d - 6.5) * 1.15; if (k < cap) cap = k; }
+  if (z > -453) { const e = Math.abs(x - DOME.x), s = z + 457.2; cap = Math.min(cap, 105.4 - 0.33 * Math.hypot(e, s) + Math.max(0, e - 1.2 * s) * 1.1); }    // the slope below the Dome stays under the line of sight from the start point, so the city lies open from the first second
+  if (z < DOME.z) cap = Math.min(cap, DOME.y - 0.9 + Math.max(0, Math.hypot(x - DOME.x, z - DOME.z) - DOME.r - 14) * 1.2);                                  // nor does the hill behind it grow over the rim
+  // the ridge between Skyline Drive and the city is taken down to the road: first the letters stand clear on your right, then the whole town does
+  if (x > 0 && x < 318 && z < -384 && (z < -433 || x > 172)) { const [y, z0] = roadAt(x), d = z - z0; if (d > 0) cap = Math.min(cap, Math.max(y - 1.9 - d * 0.3 * smoothstep(165, 195, x) + Math.max(0, 34 - x) * 0.4, x > 172 ? 95 - 0.8 * Math.hypot(x - 172, z + 421) : 0)); }
   cap = Math.max(cap, -0.3);
   if (z > -232 && near > 1) h = Math.max(h, 0);                          // no ditch along the edge of the city
   if (z > -414 && z < -330 && x > 30 && x < 210) cap = Math.min(cap, TRAIL.y(clamp(x, 64, 168)) - 1.6 - (z + 414) * 0.42 + Math.max(0, 62 - x, x - 172) * 1.1);   // keeps the letters in sight of the city
