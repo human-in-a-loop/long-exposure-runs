@@ -421,7 +421,10 @@ export class Skater {
 
   /** The wheels met something. */
   _touch(hit, inp) {
-    const { p, v, up, f, n } = this, m = set(_c, hit.nx, hit.ny, hit.nz), vi = -dot(v, m), s = len(v);
+    const { p, v, up, f, n, w } = this;
+    // came up just short of a kerb: the wheels climb on, as they do when rolling
+    let climbed = false; if (!this.vertAir && Math.abs(hit.ny) < 0.35 && !w.raycast(p[0] + hit.nx * 0.05, p[1] + 0.25, p[2] + hit.nz * 0.05, -hit.nx, 0, -hit.nz, 0.13, _hit2) && w.raycast(p[0] - hit.nx * 0.06, p[1] + 0.25, p[2] - hit.nz * 0.06, 0, -1, 0, 0.25, _hit2) && _hit2.ny > 0.7) { climbed = true; Object.assign(hit, _hit2); set(p, hit.x, hit.y, hit.z); }
+    const m = set(_c, hit.nx, hit.ny, hit.nz), vi = -dot(v, m), s = len(v);
     if (hit.surf === SURF.NORIDE && m[1] < 0.5) { if (vi > 8) return this._bail('wall', vi); addS(v, v, m, vi * 1.2 + 0.2); addS(p, p, m, 0.02); this.pred = null; this.vertAir = null; if (vi > 1.5) this.emit('wall', { speed: vi }); return; }
     if (m[1] < 0.35 && !(this.vertAir && dot(m, up) > 0.3)) {                         // a wall, not a landing
       const tang = Math.sqrt(Math.max(0, s * s - vi * vi));
@@ -434,7 +437,7 @@ export class Skater {
     const tr = this.trick, done = tr ? tr.t / tr.dur : 1, silent = !this.popped && this.airT < 0.13 && vi < 4; let open = done < 0.8;
     const limit = hit.surf === SURF.SOFT ? 25 : 13.6;
     if (vi > limit) return this._bail('drop', vi);
-    if (dot(up, m) < 0.25 && !silent) return this._bail('sideways', vi);
+    if (dot(up, m) < 0.25 && !silent && !climbed) return this._bail('sideways', vi);
     // The ground came up before the board was round. With help on, a near miss (or a hop too short for any trick) is snatched down: no points, a wobble.
     const snatched = open && this.airT > 0.12 && this.assist > 0 && (done > 0.5 || this.airT < 0.3); if (snatched) { this.trick = null; open = false; }
     if (open && this.airT > 0.12) return this._bail('trick', vi);
@@ -591,9 +594,9 @@ export class Skater {
     this.mode = 'bail'; this.foot = null; this.bailT = 0; this.trick = null; this.grab = null; this.crouch = 0; this.pushing = false; this.bailV = v3(...this.v);
     this.emit('bail', { why, impact, speed: this.speed, p: v3(...this.p), v: v3(...this.v) });
   }
-  /** Stand back up. where: 'here' uses the last calm ground, or pass {p, yaw}. */
+  /** Stand back up. where: 'here' uses the last calm ground, or pass {p, yaw}. Out of the water one stands a little further back and turned round, or a thumb still pushing rolls straight in again. */
   respawn(where = 'here') {
-    if (where === 'here') { const s = this.safe; const yaw = Math.atan2(s.f[0], s.f[2]); const p = v3(...s.p); this.reset(p, yaw, 0); } else this.reset(where.p, where.yaw, where.speed || 0);
+    if (where === 'here') { const s = this.wet ? this.safe2 : this.safe; this.reset(v3(...s.p), Math.atan2(s.f[0], s.f[2]) + (this.wet ? Math.PI : 0), 0); } else this.reset(where.p, where.yaw, where.speed || 0);
     this.emit('respawn', { p: v3(...this.p) });
   }
   _world(dt) {

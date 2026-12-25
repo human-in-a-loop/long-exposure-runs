@@ -173,3 +173,16 @@ test('a towed skater slides across the bumper with the steering, follows a turni
 });
 test('no towing by trains, by parked cars or from too far away', () => { for (const [o, z] of [[{ kind: 'train' }, 1.8], [{ vz: 0 }, 1.8], [{}, -2]]) { const { w, drive } = withCar(o); assert.equal(ride(at(w, 0, 0, z, 0, 8), 0.3, drive(rest)).has('towOn').length, 0); } });
 test('a long tow is worth points, a short one is not', () => { const c = new Combo(); c.onEvent({ type: 'towOff', name: 'Skitch', dist: 3 }); assert.equal(c.items.length, 0); c.onEvent({ type: 'towOff', name: 'Skitch', dist: 50 }); assert.equal(c.items[0].pts, 360); });
+test('an ollie that comes up short of a kerb climbs on, whatever the take-off point', () => {
+  for (const h of [0.06, 0.22]) for (const [v, from] of [[9, 9.95], [12, 13.24]]) for (let d = from; d < from + 0.3; d += 0.02) { const { w } = makeWorld((b) => { ground(b); b.box(-60, 0, 14, 60, h, 60, { mat: MAT.CONCRETE }); }), r = ride(at(w, 0, 0.02, 14 - d, 0, v), 2, (t, s, i) => flickAt(t, i, 0.35)); assert.equal(r.has('bail').length, 0, `${h} m at ${v} m/s from ${d} m`); assert.ok(r.sk.p[1] > h - 0.03); }
+});
+test('a thin wall across a curved ramp cannot be ridden through', () => {
+  const R = 20, y = (z) => R - Math.sqrt(R * R - z * z); for (const h of [0.3, 0.45, 0.6]) for (const v of [6, 9, 12]) {
+    const { w } = makeWorld((b) => { for (let i = 0; i < 24; i++) { const a = -6 + i / 2, c = a + 0.5; b.quad([-9, y(c), c], [9, y(c), c], [9, y(a), a], [-9, y(a), a], { mat: MAT.CONCRETE }); } b.quad([-9, y(6), -6], [9, y(6), -6], [9, y(6), -26], [-9, y(6), -26], { mat: MAT.CONCRETE }); b.box(-9, 0, 2.7, 9, y(2.8) + h, 2.8, { mat: MAT.CONCRETE }); });
+    const r = ride(at(w, 0, y(6) + 0.02, -9, 0, v), 2.5, none); assert.ok(r.has('bail').length || !r.path.some((q) => q.p[2] > 3.1), `through a wall of ${h} m at ${v} m/s`);
+  }
+});
+test('out of the water one stands up a little further back, facing away from it, and a thumb still pushing does not splash again', () => {
+  const { w } = makeWorld((b) => b.quad([-40, 0, 20], [40, 0, 20], [40, 0, -60], [-40, 0, -60], { mat: MAT.CONCRETE })); w.waterAt = (x, z) => (z > 20 ? -2 : -1e9); const sk = at(w, 0, 0, -6, 0, 6), r = ride(sk, 5, push); assert.equal(r.has('splash').length, 1); sk.respawn('here');
+  assert.ok(sk.f[2] < -0.99, 'turned round'); assert.ok(sk.p[2] < 17, `z ${sk.p[2]}`); assert.equal(ride(sk, 5, push).has('splash').length, 0);
+});
