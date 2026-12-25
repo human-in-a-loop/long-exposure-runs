@@ -4,14 +4,15 @@ import { clamp, clamp01, damp, lerp, wrapPi, smoothstep } from './core/math.js';
 const hit = {};
 export class FollowCamera {
   /** cam: three PerspectiveCamera; world: CollisionWorld */
-  constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.p = [0, 2, -4]; this.t = [0, 1, 0]; this.fov = 62; this.shake = 0; this.orbit = 0; this.lift = 0; this.orbitT = 0; this.style = 'follow'; this.ready = false; this.time = 0; this.hang = 0; this.roll = 0; this.clear = 1; this.climb = 0; }
+  constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.p = [0, 2, -4]; this.t = [0, 1, 0]; this.fov = 62; this.shake = 0; this.orbit = 0; this.lift = 0; this.orbitT = 0; this.style = 'follow'; this.ready = false; this.time = 0; this.hang = 0; this.roll = 0; this.clear = 1; this.climb = 0; this.soft = false; }
   /** Jump straight behind the skater. */
   snap(v) { this.yaw = Math.atan2(v.f[0], v.f[2]) + (v.dir < 0 ? Math.PI : 0); this.ready = false; this.orbit = 0; this.lift = 0; this.hang = 0; }
   /** Player is dragging to look around: radians. */
   look(dx, dy) { this.orbit = clamp(this.orbit + dx, -Math.PI, Math.PI); this.lift = clamp(this.lift + dy, -0.5, 0.9); this.orbitT = 1.6; }
   /** The way the picture faces: what "forward" means to someone on foot. */
   get heading() { return this.yaw + this.orbit; }
-  kick(a) { this.shake = Math.min(1, this.shake + a); }
+  /** A jolt. soft: the phone asks for less motion, so no shaking, no leaning, less zoom. */
+  kick(a) { if (!this.soft) this.shake = Math.min(1, this.shake + a); }
   /** How far back the camera could stand at this angle. */
   _room(yaw, pitch) { const T = this.t, c = Math.cos(pitch); return this.w.raycast(T[0], T[1], T[2], -Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c, this.dist + 0.35, hit) ? Math.max(0.9, hit.t - 0.3) : this.dist; }
 
@@ -46,8 +47,8 @@ export class FollowCamera {
     this.clear = k ? (D < this.clear ? D : Math.min(D, this.clear + dt * 5)) : D; D = Math.min(D, this.clear);
     let x = T[0] + dx * D, y = T[1] + dy * D, z = T[2] + dz * D; if (this.w.raycast(x, y + 1.2, z, 0, -1, 0, 1.55, hit)) y = Math.max(y, hit.y + 0.35);
     this.ready = true; this.p[0] = x; this.p[1] = y; this.p[2] = z;
-    this.shake *= Math.exp(-6 * dt); const q = (this.shake * 0.09 + fast * fast * 0.008) , a = this.time * 34; x += Math.sin(a) * q; y += Math.sin(a * 1.31 + 2) * q;
-    this.fov += ((portrait ? 74 : 60) + fast * 17 + big * 5 - this.fov) * damp(4, dt); this.roll += (clamp(-(v.steer || 0) * fast * 0.05, -0.05, 0.05) - this.roll) * damp(4, dt);
+    this.shake *= Math.exp(-6 * dt); const soft = this.soft ? 0 : 1, q = this.shake * 0.09 + fast * fast * 0.008 * soft, a = this.time * 34; x += Math.sin(a) * q; y += Math.sin(a * 1.31 + 2) * q;
+    this.fov += ((portrait ? 74 : 60) + fast * (soft ? 17 : 6) + big * (soft ? 5 : 2) - this.fov) * damp(4, dt); this.roll += (clamp(-(v.steer || 0) * fast * 0.05, -0.05, 0.05) * soft - this.roll) * damp(4, dt);
     // held sideways, the skater rides a little high in the picture, clear of the trick names
     cam.position.set(x, y, z); cam.up.set(Math.cos(yaw) * Math.sin(this.roll), 1, -Math.sin(yaw) * Math.sin(this.roll)); cam.lookAt(T[0], T[1] + (portrait ? 0.15 : -0.14), T[2]); if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
   }

@@ -7,6 +7,7 @@ import { Combo } from './core/tricks.js';
 import { FollowCamera } from './camera.js';
 import { SkaterView } from './skater/index.js';
 import { UI } from './ui/index.js';
+import { calm } from './ui/dom.js';
 import { AudioEngine } from './audio/index.js';
 import { Life } from './life/index.js';
 import { Locals } from './locals.js';
@@ -38,7 +39,7 @@ class Game {
     const d = this.data; this.world = d.world; this.spawns = d.spawns; this.r.setWorld(d); this.r.setTime(this.settings.time);
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
     this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy });
-    this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.life = new Life(this.r, d); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r);
+    this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r);
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
