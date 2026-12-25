@@ -31,6 +31,9 @@ Needs WebGL 2: Safari on iOS 15 or newer, or any current desktop browser. On an 
 | Falling from a great height | one thumb steers the dive; **tap the parachute button**. Nothing opens it for you |
 | Glider button, next to a hang glider | pick it up: run off an edge, then push up to dive and pull back to float |
 | Walking, rolling or falling into water | swim: one thumb steers, a tap is a big stroke, pushing into a low bank climbs out, the round button goes back to land |
+| Boat button, next to a boat | climb aboard: one thumb steers and throttles, a tap on the other side hops a wave |
+| Rod button, with a fishing pole, near water | cast; tap again when something bites |
+| On the squid | one thumb steers, slide the other down to dive and up to rise, a tap squirts ink, the round button takes you up and off |
 
 The game shows all of this in a short tutorial and in the trick book in the pause menu. Keyboard and gamepads work too; the menu lists the keys.
 
@@ -51,11 +54,16 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 - **Helicopters**: four bumblebees with skateboards for skids (`src/core/fly.js`). They land on roofs, hills and water. Jump out up there and you drop onto your board, then pull your own parachute; the bee comes down by itself.
 - **Skyscrapers and helipads**: the five towers stand ten times as tall as they used to, the highest about 1,590 m. Each has a lift from the street, or use *Skyscraper helipad* on the map page. Jump off any of them (`src/core/dive.js`).
 - **The parachute is manual**: a red PULL! warning flashes on the way down. Ignore it and you hit the ground.
-- **An island**: sea on every side, with a beach and cliffs around the city, visible from the towers.
+- **An island**: a rounded, natural coast with beaches, coves and rocks, and open sea on every side that you can walk into and swim (`src/world/isle.js`, `src/world/coast.js`).
+- **The dock and boats**: four speedboats at the dock on the west beach. *Take a boat out* on the map page goes there. Head as far out to sea as you like (`src/world/dock.js`, `src/core/boat.js`).
+- **Fish**: ten kinds, from sardines and clownfish to jellyfish, rays, sharks and dolphins (`src/life/fish.js`).
+- **Fishing**: take a pole from the barrel on any skyscraper roof, stand by water or sit in a boat, and tap the rod button to cast. Tap again when something bites (`src/fishing.js`). C on a keyboard, Y on a gamepad.
+- **The colossal squid**: *Summon the squid* on the map page. You ride its head in a bubble helmet. Leave the sticks alone and it swims down to a glowing cave off the east coast; steer and it is yours. The round button takes you back up (`src/core/squid.js`, `src/life/deep.js`).
+- **Tsunamis**: every few minutes a wave about 25 m high crosses the island from a random side. In the street you are swept away, a boat rides over it, a rooftop stays dry. *Call a tsunami* on the map page starts one; there is a switch in Settings (`src/tsunami.js`).
 - **Chaos**: every quarter minute or so something goes wrong, sometimes two things at once: a twister that flings you, a flying saucer that beams you up and drops you, burning meteors, a duck the size of a house, moon gravity, rockets on the board, rubber ground, or road rage. *Cause some chaos* on the map page starts one; there is a switch in Settings (`src/chaos.js`, `src/life/mayhem.js`).
 - **Hang gliders**: one waits on each helipad (`src/core/glide.js`).
 - **Whale rain**: now and then sixty to ninety whales, a couple of them giants, pour onto the city in about five seconds. Whatever is within 16 m of the ground where one lands is pressed flat, then they swim about in the street and the water, and the city rebuilds itself after 45 seconds or so. *Make it rain whales* on the map page starts one; there is a switch in Settings (`src/whales.js`, `src/core/crater.js`).
-- **Water**: the lake, the river and the reservoir can be swum in. *Go for a swim* on the map page takes you to the nearest good spot.
+- **Water**: the sea, the river and the reservoir can be swum in. *Go for a swim* on the map page takes you to the nearest good spot.
 - **Shirt**: everybody wears a printed red holiday shirt until you choose their own clothes on the Skater page.
 - **Dares**: 56 optional goals. Tap one in the pause menu and you stand where it starts. Nothing is locked behind them.
 

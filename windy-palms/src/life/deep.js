@@ -134,7 +134,7 @@ export class Deep {
     this.group.add(this.bed, this.cave, this.props.mesh, ...Object.values(this.batch).map((b) => b.mesh)); scene?.add(this.group, this.helmet);
     // who is where: [kind, centre x, y, z, circle, speed, size, phase]
     const C = CAVE, who = this.who = [], add = (kind, x, y, z, d, sp, size) => who.push({ kind, x, y, z, d, sp, size, a: r() * TAU });
-    for (let i = 0; i < 5; i++) add('angler', C.x + (r() - 0.5) * 56, C.floor + 6 + r() * 14, C.z + (r() - 0.5) * 56, 4 + r() * 9, (r() < 0.5 ? -1 : 1) * (1 + r()), 1 + r() * 0.8);
+    for (let i = 0; i < 5; i++) add('angler', C.x, C.floor + 3 + r() * 9, C.z, 33 + r() * 13, (r() < 0.5 ? -1 : 1) * (1.4 + r()), 1 + r() * 0.8);      // round the walls, out of the way of whoever visits
     for (let i = 0; i < 22; i++) { const far = i > 11; add('glow', C.x + (far ? -70 - r() * 80 : (r() - 0.5) * 70), far ? -30 - r() * 34 : C.floor + 12 + r() * 20, C.z + (r() - 0.5) * (far ? 90 : 70), 1 + r() * 4, 0.3 + r() * 0.3, 0.6 + r() * (i % 7 ? 0.9 : 2.6)); }
     for (let i = 0; i < 12; i++) add('isopod', C.x + (r() - 0.5) * 60, C.floor + 0.3, C.z + (r() - 0.5) * 60, 2 + r() * 6, (r() < 0.5 ? -1 : 1) * (0.3 + r() * 0.5), 0.9 + r() * 1.1);
     for (let i = 0; i < 6; i++) add('dumbo', C.x + (r() - 0.5) * 50, C.floor + 4 + r() * 18, C.z + (r() - 0.5) * 50, 2 + r() * 5, 0.5 + r() * 0.5, 1 + r() * 0.9);
