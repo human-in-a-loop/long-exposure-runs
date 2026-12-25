@@ -5,28 +5,12 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { open, fingers } from './browser.mjs';
+import { moves, homes, insets } from './plan.mjs';
 
 const A = process.argv.slice(2), one = (k, d) => { const i = A.lastIndexOf(`--${k}`); return i < 0 ? d : A[i + 1]; };
-const [W, H] = one('size', '844x390').split('x').map(Number), wide = W > H, safe = one('safe', wide ? '0,59,21,59' : '59,0,34,0').split(',').map(Number), out = resolve(one('out', '/tmp/windy-palms-thumbs')), parts = one('parts', '');
+const [W, H] = one('size', '844x390').split('x').map(Number), safe = one('safe', insets([W, H]).join()).split(',').map(Number), out = resolve(one('out', '/tmp/windy-palms-thumbs')), parts = one('parts', '');
 mkdirSync(dirname(out), { recursive: true });
-const V = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0], UL: [-0.71, -0.71], UR: [0.71, -0.71], DL: [-0.71, 0.71], DR: [0.71, 0.71] };
-const home = { 1: [safe[3] + (wide ? 118 : W * 0.24), H - safe[2] - 104], 2: [W - safe[1] - (wide ? 118 : W * 0.24), H - safe[2] - 104] };
-
-// Turn the plan into finger positions over time: [seconds, finger, 'down' | 'move' | 'up', dx, dy] from that thumb's resting place.
-const ev = [], glide = (f, a, b, from, to, n = 6) => { for (let k = 1; k <= n; k++) ev.push([a + (b - a) * k / n, f, 'move', from[0] + (to[0] - from[0]) * k / n, from[1] + (to[1] - from[1]) * k / n]); };
-const span = (s) => s.split('-').map(Number), plan = one('plan', 'push 0-4').split(';').map((s) => s.trim().split(/\s+/)).filter((p) => p[0]);
-const left = plan.filter((p) => p[0] === 'push' || p[0] === 'turn' || p[0] === 'brake'), cuts = [...new Set(left.flatMap((p) => span(p[p.length - 1])))].sort((a, b) => a - b); let on = false;
-for (let i = 0; i < cuts.length; i++) {          // the left thumb does several jobs at once: work out where it rests in every stretch
-  const t = cuts[i], now = left.filter((p) => { const [a, b] = span(p[p.length - 1]); return t >= a && t < b; }); if (!now.length) { if (on) ev.push([t, 1, 'up']); on = false; continue; }
-  const y = now.some((p) => p[0] === 'push') ? -48 : now.some((p) => p[0] === 'brake') ? 52 : 0, x = now.filter((p) => p[0] === 'turn').reduce((s, p) => s + Number(p[1]) * 56, 0); if (!on) ev.push([t, 1, 'down', 0, 0]); on = true; ev.push([t + 0.04, 1, 'move', x, y]);
-}
-for (const p of plan) {
-  const at = p[p.length - 1]; if (p[0] === 'pull') { const [a, b] = span(at); ev.push([a, 2, 'down', 0, 0]); glide(2, a, a + 0.1, [0, 0], [0, 50]); ev.push([b, 2, 'up']); }
-  else if (p[0] === 'flick') { const t = Number(at), [load, dir] = p[1].includes('>') ? p[1].split('>') : ['D', p[1]], s = V[load].map((q) => q * 50), e = V[dir]; ev.push([t - 0.32, 2, 'down', 0, 0]); glide(2, t - 0.32, t - 0.2, [0, 0], s); glide(2, t, t + 0.08, s, [s[0] + e[0] * 95, s[1] + e[1] * 95]); ev.push([t + 0.1, 2, 'up']); }
-  else if (p[0] === 'grab') { const [a, b] = span(at), e = V[p[1]].map((q) => q * 50); ev.push([a, 2, 'down', 0, 0]); glide(2, a, a + 0.09, [0, 0], e); ev.push([b, 2, 'up']); }
-  else if (p[0] === 'tap') { const x = Number(p[1]) * W, y = Number(p[2]) * H, t = Number(p[3]); ev.push([t, 3, 'down', x, y, 1], [t + 0.08, 3, 'up']); }
-}
-ev.sort((a, b) => a[0] - b[0]);
+const home = homes([W, H], safe), ev = moves(one('plan', 'push 0-4'), [W, H]);
 const shots = one('shots', '1').split(',').map(Number).sort((a, b) => a - b), end = Math.max(Number(one('secs', 0)), shots[shots.length - 1] || 0, ev.length ? ev[ev.length - 1][0] : 0) + 0.05;
 
 const b = await open(`index.html?shot=1${parts ? `&parts=${encodeURIComponent(parts)}` : ''}`, { size: [W, H], dpr: Number(one('dpr', 1)), touch: true, wait: "globalThis.__wp && ['title','play'].includes(__wp.state)" });

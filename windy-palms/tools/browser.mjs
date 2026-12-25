@@ -12,12 +12,12 @@ async function slot() {
 }
 /** @returns {{page, errors:string[], url:string, close:()=>Promise<void>}} */
 export async function open(path = 'index.html', { size = [844, 390], dpr = 1, touch = false, timeout = 240000, wait = 'globalThis.ready' } = {}) {
-  const free = await slot(), { chromium } = createRequire(import.meta.url)('playwright'), srv = await serve(); const errors = [], seen = new Map(), note = (t) => { t = t.replace(/0x[0-9a-f]+/g, '0x').slice(0, 900); const n = (seen.get(t) || 0) + 1; seen.set(t, n); if (n === 1) errors.push(t); }; let browser;
+  let free = await slot(); const { chromium } = createRequire(import.meta.url)('playwright'), srv = await serve(); const errors = [], seen = new Map(), note = (t) => { t = t.replace(/0x[0-9a-f]+/g, '0x').slice(0, 900); const n = (seen.get(t) || 0) + 1; seen.set(t, n); if (n === 1) errors.push(t); }; let browser;
   try {
     browser = await chromium.launch(); const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch }), page = await ctx.newPage();
     page.on('pageerror', (e) => note(`error: ${e.stack || e.message}`)); page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|swiftshader|software WebGL/i.test(m.text()))) note(`${m.type()}: ${m.text()}`); }); page.setDefaultTimeout(timeout);
     const url = `http://127.0.0.1:${srv.port}/`; await page.goto(url + path); if (wait) await page.waitForFunction(wait, null, { timeout, polling: 200 }).catch((e) => { errors.push(`wait: ${e.message.split('\n')[0]}`); });
-    return { page, errors, url, close: async () => { await browser.close().catch(() => {}); await srv.close(); free(); } };
+    return { page, errors, url, rest: () => { free?.(); free = null; }, work: async () => { free ||= await slot(); }, close: async () => { await browser.close().catch(() => {}); await srv.close(); free?.(); } };      // rest: stay open but let others draw
   } catch (e) { await browser?.close().catch(() => {}); await srv.close(); free(); throw e; }
 }
 

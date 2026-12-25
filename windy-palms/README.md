@@ -68,9 +68,10 @@ node tools/check.mjs parks/deepdish --plot deepDish
 node tools/lines.mjs                        # finds new lines for the other skaters; run it after changing the city
 node tools/shots.mjs --parts terrain,parks/deepdish --cam "200,30,120>200,0,160" --out /tmp/dish
 node tools/thumbs.mjs --at deepdish --plan "push 0-6; flick UL 3.4" --shots 3.6 --out /tmp/thumbs
+node tools/seat.mjs --port 7101 --out /tmp/me   # keeps the game open to be played move by move; the top of the file says how
 ```
 
-The tools that open the game or take pictures (`shots`, `play`, `tour`, `thumbs`) need Playwright with Chromium; nothing else does.
+The tools that open the game or take pictures (`shots`, `play`, `tour`, `thumbs`, `seat`) need Playwright with Chromium; nothing else does.
 
 ## Licences of bundled files
 
