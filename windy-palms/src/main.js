@@ -96,7 +96,7 @@ class Game {
     while (this.acc >= STEP) { this.acc -= STEP; const t = this.prev; this.prev = this.cur; this.cur = t; sk.step(STEP, this.inp); this.inp.flick = null; this.inp.tap = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); }
     this._blend(this.acc / STEP);
     this._plunge(); const v = this.view; if (v.mode === 'bail' && this.body.settled(v) && (v.bailT > 2.6 || (v.bailT > 0.7 && this.ui.wantsUp()))) this.stand();
-    this.combo.tick(dt, v.mode === 'grind' || v.manual || v.slide || v.wallride || v.mode === 'air' || v.groundT < 0.15); this.records.topSpeed = Math.max(this.records.topSpeed, v.mode === 'bail' ? 0 : v.speed);
+    this.combo.tick(dt, v.mode === 'grind' || v.manual || v.tow || v.slide || v.wallride || v.mode === 'air' || v.groundT < 0.15); this.records.topSpeed = Math.max(this.records.topSpeed, v.mode === 'bail' ? 0 : v.speed);
     this._area(dt); if ((this.saveT += dt) > 15) { this.saveT = 0; this.save(); }
   }
   stand() { this.sk.respawn('here'); this._events(); this._jumped(); }

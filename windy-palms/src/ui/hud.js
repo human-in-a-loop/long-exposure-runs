@@ -49,7 +49,8 @@ export class Hud {
     switch (e.type) {
       case 'trick': this.say((g.sk?.nollie ? 'Nollie ' : '') + (e.late ? 'Late ' : '') + e.name); break;
       case 'grab': this.say(e.name, 9); break; case 'grindOn': this.say(`${e.side} ${e.name}`, 9); this.dist = 0; break;
-      case 'manualOn': this.dist = 0; this.manual = e.name; break; case 'manualOff': case 'grindOff': case 'grabOff': this.nameT = Math.min(this.nameT, 0.5); this.manual = null; break;
+      case 'towOn': this.say(e.name, 9); this.dist = 0; this.towTold = true; break;
+      case 'manualOn': this.dist = 0; this.manual = e.name; break; case 'manualOff': case 'grindOff': case 'grabOff': case 'towOff': this.nameT = Math.min(this.nameT, 0.5); this.manual = null; break;
       case 'land': this.nameT = Math.min(this.nameT, 0.35); if (e.height >= 3.2) this.banner('air', `${airWord(e.height)} ${e.height.toFixed(1)}`, e.height > (g.records.bestAir || 0) + 0.05 && g.records.bestAir > 0 ? 'New best' : '', 1500, 3, 'm'); break;
       case 'gap': this.banner('gap', e.name, `Gap +${num(e.pts)}`, 1900, 4); break;
       case 'dare': this.toast(`Dare done: ${e.text}`, 'check', 'dare'); break;
@@ -95,14 +96,15 @@ export class Hud {
       this._number(v); }
 
     // name of the moment, then distance or height beside it
-    if (v.mode === 'grind' || v.manual) { this.dist += v.speed * dt; if (this.manual && this.dist > 1.6) { this.say(this.manual, 9); this.manual = null; } if (this.liveOn && (v.mode === 'grind' || this.nameT > 1)) this.nameT = Math.max(this.nameT, 0.4); }
+    if (!this.towTold && g.sk?.near && v.speed > 3) { this.towTold = true; this.toast('Behind a car, rest your right thumb to grab on.', 'trick'); }
+    if (v.mode === 'grind' || v.manual || v.tow) { this.dist += v.speed * dt; if (this.manual && this.dist > 1.6) { this.say(this.manual, 9); this.manual = null; } if (this.liveOn && (v.mode === 'grind' || v.tow || this.nameT > 1)) this.nameT = Math.max(this.nameT, 0.4); }
     else if (v.mode === 'air' && this.liveOn && this.nameT > 0 && v.airT > 0.3 && v.height > 1.3) this.nameT = Math.max(this.nameT, 0.3);
     if (!this.liveOn && v.mode === 'air' && v.airT > 0.45 && v.height > 1.8) { this.say('Air', 0.4); }
     if (this.liveOn && (this.nameT -= dt) <= 0) { this.liveOn = false; play(this.live, [{ opacity: 1 }, { opacity: 0 }], 160); }
 
     if (this.items.length) { const k = Math.max(0, Math.min(1, g.combo.timer / 1.7)); if (Math.abs(k - (this.barK || 0)) > 0.004) { this.barK = k; this.bar.style.transform = `scaleX(${k.toFixed(3)})`; } }
   }
-  _number(v) { if (!this.liveOn) return; const n = v.mode === 'grind' || (v.manual && this.dist > 1.6) ? this.dist.toFixed(0) : v.mode === 'air' && v.height > 1 ? v.height.toFixed(1) : this.lastNum || ''; this.lastNum = n; text(this.liveNum, n); text(this.liveUnit, n ? 'm' : ''); }
+  _number(v) { if (!this.liveOn) return; const n = v.mode === 'grind' || v.tow || (v.manual && this.dist > 1.6) ? this.dist.toFixed(0) : v.mode === 'air' && v.height > 1 ? v.height.toFixed(1) : this.lastNum || ''; this.lastNum = n; text(this.liveNum, n); text(this.liveUnit, n ? 'm' : ''); }
 }
 
 /** Side views of the pocket ramps. */

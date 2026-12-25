@@ -23,6 +23,7 @@ Needs WebGL 2: Safari on iOS 15 or newer, or any current desktop browser. On an 
 | Right thumb, rest on the ground | manual |
 | Right thumb, hold in the air | grab |
 | Right thumb, hold near an edge | choose the grind |
+| Right thumb, rest behind a moving car | hold on to it; lean out and let go to be flung past |
 
 The game shows all of this in a short tutorial and in the trick book in the pause menu. Keyboard and gamepads work too; the menu lists the keys.
 

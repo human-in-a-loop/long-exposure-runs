@@ -153,3 +153,23 @@ test('a flip the ground cuts short is snatched down with help on, and only a sla
   for (let t = 0.5; t < 0.95; t += 0.03) { const a = go(1, t), b = go(0, t); if (b.has('bail').some((e) => e.why === 'trick')) { slammed++; if (!a.has('bail').length) { helped++; const l = a.has('land')[0]; assert.ok(l, 'still a landing'); } } }
   assert.ok(slammed >= 2, `the set-up should cut some flips short without help, got ${slammed}`); assert.ok(helped >= slammed - 1, `help saved ${helped} of ${slammed}`);
 });
+
+// a car that drives along +Z, moved once per picture like the real ones
+const withCar = (o = {}) => { const { w } = makeWorld(ground), c = { x: 0, y: 0.75, z: 5, hx: 0.9, hy: 0.75, hz: 2.1, yaw: 0, vx: 0, vz: 10, kind: 'car', ...o }; w.boxes.push(c); let n = 0; return { w, c, drive: (f) => (t, s, i) => { if (n++ % 2 === 0) { c.x += c.vx / 60; c.z += c.vz / 60; } f(t, s, i); } }; };
+const rest = (t, s, i) => { i.drive = 1; i.padOn = true; i.padX = i.padY = 0; i.padT = 1; };
+
+test('resting the thumb behind a car takes hold of it, and lifting it lets go with a tug', () => {
+  const { w, c, drive } = withCar({ yaw: 0 }), r = ride(at(w, 0.5, 0, 1.6, 0, 8), 3, drive(rest)); assert.equal(r.has('towOn').length, 1); assert.ok(r.sk.tow, 'still holding'); assert.ok(Math.abs(r.sk.speed - 10) < 0.3, `speed ${r.sk.speed}`); assert.ok(Math.abs(c.z - 2.72 - r.sk.p[2]) < 0.25, `gap ${c.z - r.sk.p[2]}`); assert.equal(c.tow, true);
+  const q = ride(r.sk, 0.5, drive((t, s, i) => { i.drive = 0; i.padOn = false; })); assert.equal(q.has('towOff').length, 1); assert.ok(q.has('towOff')[0].dist > 25); assert.equal(c.tow, false); assert.equal(q.has('bail').length, 0);
+});
+test('swing out to the side, let go, and the tug takes you past the car', () => {
+  const { w, c, drive } = withCar(), r = ride(at(w, 0, 0, 1.8, 0, 9), 1.5, drive((t, s, i) => { rest(t, s, i); i.steer = 1; })), x = r.sk.p[0], held = !!r.sk.tow, q = ride(r.sk, 2.5, drive((t, s, i) => { i.drive = 1; i.steer = 0; i.padOn = false; }));
+  assert.ok(held && x < -1.2, `x ${x}`); assert.equal(q.has('bail').length, 0); assert.ok(q.sk.p[2] > c.z - 1, `skater ${q.sk.p[2].toFixed(1)}, car ${c.z.toFixed(1)}`);
+});
+test('a towed skater slides across the bumper with the steering, follows a turning car and can pop off', () => {
+  const { w, c, drive } = withCar(), r = ride(at(w, 0, 0, 1.8, 0, 9), 1.5, drive((t, s, i) => { rest(t, s, i); i.steer = 1; })); assert.ok(r.sk.p[0] < -0.5, `x ${r.sk.p[0]}`);
+  const q = ride(r.sk, 2, drive((t, s, i) => { rest(t, s, i); i.steer = 0; c.yaw += 0.6 / 120; c.vx = Math.sin(c.yaw) * 8; c.vz = Math.cos(c.yaw) * 8; })); assert.ok(q.sk.tow, 'holds on round the bend'); assert.equal(q.has('bail').length, 0); assert.ok(Math.abs(Math.atan2(q.sk.f[0], q.sk.f[2]) - c.yaw) < 0.35);
+  const o = ride(q.sk, 0.2, drive((t, s, i) => { rest(t, s, i); if (t < 0.02) i.flick = { load: 'D', dir: 'UL', power: 0.8 }; })); assert.equal(o.sk.mode, 'air'); assert.equal(o.has('towOff').length, 1); assert.equal(o.has('trick')[0].id, 'kickflip');
+});
+test('no towing by trains, by parked cars or from too far away', () => { for (const [o, z] of [[{ kind: 'train' }, 1.8], [{ vz: 0 }, 1.8], [{}, -2]]) { const { w, drive } = withCar(o); assert.equal(ride(at(w, 0, 0, z, 0, 8), 0.3, drive(rest)).has('towOn').length, 0); } });
+test('a long tow is worth points, a short one is not', () => { const c = new Combo(); c.onEvent({ type: 'towOff', name: 'Skitch', dist: 3 }); assert.equal(c.items.length, 0); c.onEvent({ type: 'towOff', name: 'Skitch', dist: 50 }); assert.equal(c.items[0].pts, 360); });

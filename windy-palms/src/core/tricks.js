@@ -119,6 +119,7 @@ export class Combo {
       if (parts.length && (pts > 45 || e.popped)) this.add((e.sw ? 'Switch ' : '') + parts.join(' + ').replace(/^((?:FS |BS )?\d+) \+ /, '$1 '), pts);
       else if (big && e.airTime > 0.9) this.add(e.vert ? 'Big Air' : 'Send', 80 * e.height, 'air');
     } else if (e.type === 'grindOff') { if (e.dist > 0.6) { this.add(`${e.side} ${e.name}`, e.pts + e.dist * 45, 'grind'); s.longGrind = Math.max(s.longGrind, e.dist); } }
+    else if (e.type === 'towOff') { if (e.dist > 6) this.add(e.name, 60 + Math.min(250, e.dist) * 6, 'grind'); s.longTow = Math.max(s.longTow || 0, e.dist); }
     else if (e.type === 'manualOff') { if (e.dist > 2) this.add(e.name, 60 + e.dist * 28, 'manual'); }
     else if (e.type === 'slideOff') { if (e.dist > 3) this.add('Powerslide', 40 + e.dist * 10, 'slide'); }
     else if (e.type === 'wallrideOff') { if (e.dist > 1.5) this.add('Wallride', 120 + e.dist * 60, 'grind'); }

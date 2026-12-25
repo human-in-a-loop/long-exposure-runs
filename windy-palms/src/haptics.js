@@ -9,9 +9,9 @@ export function buzz(kind) {
 /** Which game events are worth feeling. */
 export function feel(e) {
   switch (e.type) {
-    case 'pop': case 'catch': case 'manualOn': return buzz('light');
+    case 'pop': case 'catch': case 'manualOn': case 'towOff': return buzz('light');
     case 'land': return e.speed > 3 && buzz(e.speed > 8 ? 'heavy' : 'medium');
-    case 'grindOn': case 'dropin': case 'bonk': case 'wall': return buzz('medium');
+    case 'grindOn': case 'towOn': case 'dropin': case 'bonk': case 'wall': return buzz('medium');
     case 'bail': case 'splash': return buzz('bad');
     case 'gap': case 'dare': return buzz('good');
   }

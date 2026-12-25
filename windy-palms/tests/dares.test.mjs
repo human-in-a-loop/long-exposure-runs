@@ -23,6 +23,7 @@ test('a loop counts once the wheels have stayed on all the way round', () => {
   const p = PLOTS.loop, c = [(p.x0 + p.x1) / 2, 3, (p.z0 + p.z1) / 2], go = (list) => { const d = new Dares({}); let won = []; for (const q of list) won.push(...(q.type ? d.event(q, at(c)) : d.tick(at(c, { up: [0, q[0], 0], mode: q[1] || 'ground' })))); return won.map((e) => e.id); };
   assert.deepEqual(go([[1], [0], [-0.9], [0], [0.99]]), ['loop']); assert.deepEqual(go([[1], [0.2], [-0.4], [0.2], [1]]), []); assert.deepEqual(go([[1], [-0.9], { type: 'launch' }, [0, 'air'], [1]]), []); assert.deepEqual(go([[1], [-0.9], { type: 'bail', impact: 5 }, [1]]), []);
 });
+test('holding on to a car counts from 100 m', () => { const d = new Dares({}); assert.deepEqual(d.tick(at([0, 0, 0], { mode: 'ground', tow: 1, towD: 90 })), []); assert.deepEqual(d.tick(at([0, 0, 0], { mode: 'ground', tow: 1, towD: 101 })).map((e) => e.id), ['skitch']); });
 test('landings and combos', () => {
   const d = new Dares({}), v = at([0, 0, 0]), ids = (e, w = v) => d.event(e, w).map((x) => x.id); assert.deepEqual(ids(landing({ spin: 540 })), []); assert.deepEqual(ids(landing({ spin: -720 })), ['spin']); assert.deepEqual(ids(landing({ height: 11 })), ['air']);
   assert.deepEqual(ids(landing({ sw: true, tricks: [{ name: 'Kickflip' }] })), ['switch']); assert.deepEqual(ids({ type: 'bank', value: 20000 }), ['combo']); assert.deepEqual(ids({ type: 'splash' }), []);

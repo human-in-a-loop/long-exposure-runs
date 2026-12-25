@@ -38,6 +38,8 @@ const GRIND = layer({ hx: 0.02, hh: 0.74, hpitch: 0.24, cpitch: 0.24, cyaw: 0.3,
 const SLIDE = layer({ hx: 0.045, hh: 0.68, hpitch: 0.3, cpitch: 0.26, cyaw: 0.0, lpitch: 0.18, lo: 0.88, lu: -0.05, lf: 0.35, ro: 0.95, ru: -0.3, rf: 0.0, flare: 0.6, leanz: -0.34, lcurl: 0.2, rcurl: 0.15 });
 const BRAKE = layer({ hx: -0.05, hh: 0.86, hz: 0.04, hyaw: -0.7, hpitch: 0.1, cyaw: 0.2, cpitch: 0.18, lx: -0.012, lz: 0.17, lyw: -0.7, rx: -0.185, ry: -0.113, rz: 0.03, ryw: -0.42, rpt: -0.2, lo: 0.66, lu: -0.45, lf: 0.45, ro: 0.72, ru: -0.4, rf: -0.15, leanz: -0.1, flare: 0.4 });
 const PUSH = layer({ hx: -0.055, hh: 0.88, hz: 0.09, hyaw: -0.42, hpitch: 0.22, cyaw: -0.05, cpitch: 0.26, lx: 0.004, lz: 0.215, lyw: -0.3, lo: 0.36, lu: -0.62, ro: 0.36, ru: -0.62, le: 0.5, re: 0.5, flare: 0.1 });
+// holding on to a bumper: front arm out, everything else hanging off it
+const TOW = layer({ hx: 0.04, hh: 0.72, hz: -0.1, hyaw: -0.82, hpitch: 0.24, cpitch: 0.26, cyaw: 0.42, croll: 0.05, lpitch: 0.02, lz: 0.22, rz: -0.25, lo: 0.02, lu: -0.36, lf: 0.93, le: 0.12, lcurl: 1.1, ro: 0.72, ru: -0.42, rf: -0.3, re: 0.45, rcurl: 0.3, leanz: -0.17, flare: 0.3 });
 // back foot through one push: p, across, height, along, toes, heel lift
 const STRIDE = [[0, -0.1, 0.12, -0.13, -0.8, 0.2], [0.13, -0.175, 0.03, 0.13, -0.32, -0.15], [0.25, -0.195, -0.112, 0.235, -0.22, -0.16], [0.32, -0.2, -0.113, 0.16, -0.18, 0], [0.55, -0.2, -0.113, -0.13, -0.15, 0.1], [0.72, -0.195, -0.112, -0.37, -0.12, 0.62], [0.85, -0.16, 0.04, -0.4, -0.3, 0.75], [1, -0.1, 0.12, -0.13, -0.8, 0.2]];
 
@@ -63,7 +65,7 @@ const clearance = (f) => DECK.half * Math.abs(Math.sin(f)) + 0.1 * (1 - Math.cos
 export class Poser {
   constructor() {
     this.T = new Float64Array(N); this.X = new Float64Array(N); this.V = new Float64Array(N); this.G = new Float64Array(N);
-    this.w = { push: 0, slide: 0, brake: 0, manual: 0, nose: 0, grind: 0, air: 0, still: 0, grab: 0, load: 0, fly: 0 }; this.acc = [0, 0, 0]; this.vp = [0, 0, 0]; this.qp = [0, 0, 0, 1];
+    this.w = { push: 0, slide: 0, brake: 0, manual: 0, nose: 0, grind: 0, tow: 0, air: 0, still: 0, grab: 0, load: 0, fly: 0 }; this.acc = [0, 0, 0]; this.vp = [0, 0, 0]; this.qp = [0, 0, 0, 1];
     this.hand = 0; this.handAt = [0, 0]; this.gk = 0; this.wild = 0; this.flip = 0; this.shove = 0; this.fresh = true; this.dir = 1; this.reset();
   }
   reset() { this.fresh = true; this.gk = this.wild = this.sd = this.pp = this.restF = this.restS = 0; this.mn = 1; this.gp = null; this.gid = 'C'; for (const k in this.w) this.w[k] = 0; }
@@ -108,6 +110,7 @@ export class Poser {
       const n = this.mn, b = Math.sin(t * 5.3) * 0.5 + Math.sin(t * 8.9 + 1) * 0.35; this.mix(MANUAL, mt); T[C.bpitch] += n * (0.215 + b * 0.028) * mt; T[C.pz] += -n * DECK.truck * mt; T[C.py] += (DECK.wheel - T[C.py]) * mt; T[C.hz] += (-n * 0.165 + b * 0.02) * mt; T[C.croll] += n * -0.05 * mt + b * 0.06 * mt; T[C.hroll] += b * 0.05 * mt;
       T[C.lu] += b * 0.2 * mt; T[C.ru] -= b * 0.2 * mt; if (n < 0) { T[C.lz] += 0.09 * mt; T[C.rz] += 0.09 * mt; T[C.cpitch] += 0.08 * mt; T[C.hyaw] += 0.15 * mt; }
     }
+    const tw = go('tow', v.tow ? 1 : 0, 13, 9); if (v.tow) this.tside = v.towX * m; if (tw > 0.002) { this.mix(TOW, tw); const b = Math.sin(t * 7.3) * 0.5 + Math.sin(t * 12.1 + 1) * 0.3; T[C.hz] += b * 0.012 * tw; T[C.ru] += b * 0.1 * tw; T[C.lo] -= clamp(this.tside || 0, -1.5, 1.5) * 0.24 * tw; T[C.hyaw] -= clamp(this.tside || 0, -1.5, 1.5) * 0.12 * tw; }
     const gd = go('grind', gr ? 1 : 0, 22, 14); if (gr) { this.gid = v.grind; this.gside = v.grindSide * m; } if (gd > 0.002) this._grind(gd, v, gr, t);
     const ar = go('air', air ? 1 : 0, 26, 12); if (ar > 0.002) this._air(ar, v, spin, big, dt); else this.gk = this.wild = 0;
 

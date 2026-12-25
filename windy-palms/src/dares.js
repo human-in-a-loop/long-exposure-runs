@@ -41,6 +41,7 @@ export const DARES = [
   { id: 'chrome', place: 'Chrome Plaza', text: 'The whole line: the dozen, the bearing and the seven.', ...chain('The Whole Dozen', 'Loose Bearing', 'Lucky Seven') },
   { id: 'rail', place: 'Up on the L', text: 'Grind 30 m of railway track.', event: (m, e, v) => e.type === 'grindOff' && e.dist >= 30 && v.p[1] > 6 && Math.abs(v.p[0]) < 130 && Math.abs(v.p[2]) < 130 },
   { id: 'ditch', place: 'The Ditch', text: 'Dam to lake: 500 m of ditch in one run.', ...run([150, -9, 287, 380, 60, 387], [-380, -9, 287, -270, 6, 387]) },
+  { id: 'skitch', place: 'In traffic', text: 'Hold on behind a car for 100 metres.', tick: (m, v) => v.tow && v.towD >= 100 },
   { id: 'spin', place: 'Anywhere', text: 'Land a 720.', ...land((e) => Math.abs(e.spin) >= 700) },
   { id: 'air', place: 'Anywhere', text: 'Get 10 m off the ground and ride away.', ...land((e) => e.height >= 10) },
   { id: 'manual', place: 'Anywhere', text: 'Hold a manual for 40 m.', ...over('manualOff', 'dist', 40) },

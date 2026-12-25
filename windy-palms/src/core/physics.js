@@ -44,7 +44,8 @@ export class Skater {
     this.airT = 0; this.groundT = 0; this.popped = false; this.vertAir = null; this.pred = null; this.predT = 0;
     this.spinV = 0; this.spin = 0; this.trick = null; this.done = []; this.grabs = []; this.grab = null; this.trickQueue = null;
     this.crouch = 0; this.loadT = 0; this.wind = 0; this.pushT = 0; this.pushing = false; this.brake = 0; this.slide = 0; this.slideD = 0;
-    this.manual = null; this.gr = null; this.noGrind = 0; this.lastLine = -1; this.steerT = 0; this.lipPop = 0;
+    if (this.tow) this.tow.b.tow = false;
+    this.tow = null; this.near = null; this.manual = null; this.gr = null; this.noGrind = 0; this.lastLine = -1; this.steerT = 0; this.lipPop = 0;
     this.squash = 0; this.squashV = 0; this.y0 = this.p[1]; this.peak = this.p[1]; this.lowY = this.p[1]; this.highY = this.p[1];
     this.bailT = 0; this.wet = 0; this.liftT = 0; this.wallride = 0; this.aim = null; this.startP = v3(...this.p); this.nollie = false; this.sketch = 0;
     this.ownAir = false; this.stillT = 0;
@@ -96,7 +97,7 @@ export class Skater {
   // ------------------------------------------------------------------------------------------------ ground
   _ground(dt, inp) {
     const { p, v, up, f, n } = this, info = SURF_INFO[this.surf] || SURF_INFO[0], hit = _hit;
-    this.groundT += dt;
+    this.groundT += dt; if (this.tow || inp.padOn) this._reach(inp);
     addS(v, v, n, -dot(v, n));
     const l = cross(_l, n, f);
     let vf = dot(v, f), vl = dot(v, l);
@@ -105,13 +106,13 @@ export class Skater {
 
     // steering: the wheels carry the velocity round with the board
     this.steer += (clamp(inp.steer, -1, 1) - this.steer) * damp(13, dt);
-    const slow = this.manual ? 0.55 : this.crouch > 0.3 ? 0.8 : 1;
+    const slow = this.tow ? 0.12 : this.manual ? 0.55 : this.crouch > 0.3 ? 0.8 : 1;
     let w = -this.steer * Math.min(2.7, 15 / Math.max(sp0, 1)) * slow;
     if (this.slide) w *= 1.5;
     if (sp0 < 1.2 && n[1] < 0.985 && Math.abs(inp.steer) < 0.2) {        // stalled on a slope: let the board swing to the fall line
       set(_a, 0, -1, 0); reject(_a, _a, n); if (len(_a) > 0.1) { norm(_a); let a = signedAngle(f, _a, n); if (Math.abs(a) > Math.PI / 2) a -= Math.sign(a) * Math.PI; w += clamp(a * 3, -1.6, 1.6) * (1 - sp0 / 1.2); }
     }
-    if (this.assist && sp0 > 2.5) w += this._guide(sp0, vf, w);
+    if (this.assist && sp0 > 2.5 && !this.tow) w += this._guide(sp0, vf, w);
     rotAxis(f, f, n, w * dt); reject(f, f, n); norm(f); cross(l, n, f);
 
     // forces along and across the board
@@ -130,7 +131,7 @@ export class Skater {
     const s = Math.abs(vf); vf = Math.sign(vf) * Math.max(0, s - drag * dt);
 
     // push, pump, brake
-    const wantPush = inp.drive > 0.3 && this.crouch < 0.3 && !this.manual && !this.slide;
+    const wantPush = inp.drive > 0.3 && this.crouch < 0.3 && !this.manual && !this.slide && !this.tow;
     this.pushT = Math.max(0, this.pushT - dt);
     if (wantPush && n[1] > 0.8 && s < PUSH_TOP - 0.5 && this.pushT <= 0) {
       if (s < 0.8 && vf < 0.8 && gf > -1.5) { this.dir = 1; if (vf < 0) vf = 0; }
@@ -154,11 +155,12 @@ export class Skater {
 
     // manual: thumb resting on the pad
     const near = this.groundT > 0.03 && flat && Math.abs(vf) > 1.2 && !this.slide;
-    const wantM = inp.padOn && inp.padT > 0.1 && this.crouch < 0.25 && inp.padY > -0.3;
+    const wantM = inp.padOn && inp.padT > 0.1 && this.crouch < 0.25 && inp.padY > -0.3 && !this.tow;
     if (wantM && near && !this.manual) { this.manual = { nose: inp.padY > 0.35, d: 0, t: 0 }; this.emit('manualOn', { name: this.manual.nose ? 'Nose Manual' : 'Manual' }); }
     if (this.manual) { this.manual.d += Math.abs(vf) * dt; this.manual.t += dt; if (!wantM || !flat || Math.abs(vf) < 0.8) this._endManual(); }
 
     scale(v, f, vf); addS(v, v, l, vl);
+    if (this.tow) this._pull(dt, inp);
     const sp = len(v), hx = _d; if (sp > 1e-3) scale(hx, v, 1 / sp); else copy(hx, f);
 
     // obstacles ahead: curbs are climbed, walls are not
@@ -253,9 +255,38 @@ export class Skater {
   _faceAlong(d) { const { f, n } = this; if (len(d) < 0.4) return; let a = signedAngle(f, norm(_e, d), n); if (Math.abs(a) > Math.PI / 2) a -= Math.sign(a) * Math.PI; if (Math.abs(a) > 0.02) this._snap(() => { rotAxis(f, f, n, a); reject(f, f, n); norm(f); }); }
   _endManual() { const m = this.manual; this.manual = null; this.emit('manualOff', { name: m.nose ? 'Nose Manual' : 'Manual', dist: m.d, time: m.t }); }
 
+  // ------------------------------------------------------------------------------------------------ holding on to cars
+  /** The back of a moving vehicle within arm's reach, if any. Kept in this.near, so the screen can offer it. */
+  _bumper() {
+    const { p, v } = this; let best = 2; this.near = null;
+    for (const b of this.w.boxes) {
+      const dx = p[0] - b.x, dz = p[2] - b.z; if (b.kind === 'train' || b.kind === 'boat' || b.vx * b.vx + b.vz * b.vz < 5 || dx * dx + dz * dz > (b.hz + 3) ** 2 || Math.abs(p[1] + 0.5 - b.y) > b.hy + 0.6) continue;
+      const c = Math.cos(b.yaw), s = Math.sin(b.yaw), lx = dx * c - dz * s, back = -(dx * s + dz * c) - b.hz; if (back < -0.6 || Math.hypot(v[0] - b.vx, v[2] - b.vz) > 7.5) continue;
+      const d = Math.hypot(Math.max(0, back - 0.5), Math.max(0, Math.abs(lx) - b.hx) * 1.6); if (d < best) { best = d; this.near = b; this.nearX = lx; }
+    }
+    return this.near;
+  }
+  /** Thumb resting on the pad behind a car: take hold. Thumb off, brakes, or a car that stops: let go. */
+  _reach(inp) {
+    const t = this.tow; if (t) { const b = t.b; if (!inp.padOn || inp.drive < -0.35) this._letGo(Math.abs(t.x) > b.hx + 0.3 ? 2.5 : 0); else if (b.vx * b.vx + b.vz * b.vz < 1 || !this.w.boxes.includes(b)) this._letGo(0); return; }
+    if (inp.padT < 0.05 || inp.padY < -0.3 || inp.drive < -0.35 || this.slide || this.n[1] < 0.9 || this.groundT < 0.05) return; const b = this._bumper(); if (!b) return; if (this.manual) this._endManual();
+    this.tow = { b, name: b.kind === 'bus' ? 'Bus Skitch' : 'Skitch', x: clamp(this.nearX, 0.25 - b.hx, b.hx - 0.25), d: 0, t: 0, bx: b.x, bz: b.z, age: 0 }; b.tow = true; this.emit('towOn', { name: this.tow.name, kind: b.kind });
+  }
+  /** boost: the last tug past the car in m/s, for those who swung out beside it first. */
+  _letGo(boost = 0) { const t = this.tow; if (!t) return; this.tow = null; t.b.tow = false; if (boost) addS(this.v, this.v, this.f, boost * this.dir); this.emit('towOff', { name: t.name, kind: t.b.kind, dist: t.d, time: t.t, speed: this.speed }); }
+  /** The car leads us to a spot behind its bumper, further left or right with the steering. */
+  _pull(dt, inp) {
+    const { p, v, f, n } = this, t = this.tow, b = t.b, c = Math.cos(b.yaw), s = Math.sin(b.yaw), lz = -b.hz - 0.62;
+    if (b.x !== t.bx || b.z !== t.bz) { t.bx = b.x; t.bz = b.z; t.age = 0; } else t.age = Math.min(0.05, t.age + dt);      // cars move once per picture, the board more often
+    t.x = clamp(t.x - inp.steer * 2.2 * dt, -b.hx - 0.5, b.hx + 0.5); const ex = b.x + b.vx * t.age + c * t.x + s * lz - p[0], ez = b.z + b.vz * t.age - s * t.x + c * lz - p[2]; if (ex * ex + ez * ez > 12) return this._letGo(0);
+    set(_a, b.vx + ex * 5 - v[0], 0, b.vz + ez * 5 - v[2]); reject(_a, _a, n); const l = len(_a); if (l > 1e-4) addS(v, v, _a, Math.min(l, 26 * dt) / l);
+    // the board points along the car, and carves across when there is some way to go sideways
+    const side = clamp((ex * c - ez * s) * 3, -5, 5), go = Math.max(4, Math.hypot(b.vx, b.vz)); set(_b, (s * go + c * side) * this.dir, 0, (c * go - s * side) * this.dir); reject(_b, _b, n); norm(_b); rotAxis(f, f, n, clamp(signedAngle(f, _b, n) * 9, -4, 4) * dt); reject(f, f, n); norm(f); t.d += len(v) * dt; t.t += dt;
+  }
+
   // ------------------------------------------------------------------------------------------------ leaving the ground
   _launch(popped, info) {
-    const { p, v, n } = this;
+    const { p, v, n } = this; if (this.tow) this._letGo(0);
     if (this.mode === 'ground' && this.w.raycast(p[0] + n[0] * 0.3, p[1] + n[1] * 0.3, p[2] + n[2] * 0.3, -n[0], -n[1], -n[2], 0.3, _hit2)) set(p, _hit2.x + _hit2.nx * 0.004, _hit2.y + _hit2.ny * 0.004, _hit2.z + _hit2.nz * 0.004);
     if (this.manual) this._endManual();
     if (this.slide) { this.emit('slideOff', { dist: this.slideD }); this.slide = 0; }
@@ -551,6 +582,7 @@ export class Skater {
 
   // ------------------------------------------------------------------------------------------------ slams, water, lifts
   _bail(why, impact) {
+    if (this.tow) this._letGo(0);
     if (this.manual) this.manual = null; if (this.wallride) this.wallride = 0; this.slide = 0; this.gr = null;
     this.mode = 'bail'; this.bailT = 0; this.trick = null; this.grab = null; this.crouch = 0; this.pushing = false; this.bailV = v3(...this.v);
     this.emit('bail', { why, impact, speed: this.speed, p: v3(...this.p), v: v3(...this.v) });
@@ -571,6 +603,7 @@ export class Skater {
       else if (rel > 3.8 || b.kind === 'train') { v[0] = v[0] * 0.3 + b.vx * 0.9; v[2] = v[2] * 0.3 + b.vz * 0.9; v[1] += 2 + Math.min(5, rel * 0.25); this._bail('traffic', rel); }
       else { const dx = p[0] - b.x, dz = p[2] - b.z, l = Math.hypot(dx, dz) || 1; v[0] = b.vx + dx / l * 2; v[2] = b.vz + dz / l * 2; p[0] += dx / l * 0.12; p[2] += dz / l * 0.12; }
     }
+    if (this.tow || this.mode !== 'ground' || !w.boxes.length) this.near = null; else this._bumper();
     if (this.mode === 'ground') {
       let on = null; for (const l of this.lifts) if (Math.abs(p[1] - l.p[1]) < 1.2 && Math.hypot(p[0] - l.p[0], p[2] - l.p[2]) < l.r) on = l;
       this.liftT = on ? this.liftT + dt : 0; this.lift = on;
@@ -590,7 +623,7 @@ export class Skater {
     o.grab = this.grab ? this.grab.id : null; o.grabK = this.grab ? smooth(this.grab.k) : 0;
     o.manual = this.manual ? (this.manual.nose ? -1 : 1) : 0; o.manualT = this.manual ? this.manual.t : 0;
     const g = this.gr; o.grind = g ? g.id : null; o.grindKind = g ? g.kind : null; o.grindSide = g ? g.left : 0; o.grindBack = g ? g.back : 1; o.grindT = g ? g.time : 0;
-    o.bailT = this.bailT; o.wet = this.wet; o.wallride = this.wallride > 0; o.liftT = this.liftT; return o;
+    o.tow = this.tow ? 1 : 0; o.towD = this.tow ? this.tow.d : 0; o.towX = this.tow ? clamp(this.tow.x / this.tow.b.hx, -1.5, 1.5) : 0; o.bailT = this.bailT; o.wet = this.wet; o.wallride = this.wallride > 0; o.liftT = this.liftT; return o;
   }
 }
 

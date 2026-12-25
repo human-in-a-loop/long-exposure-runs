@@ -91,6 +91,8 @@ export class Sfx {
       case 'slideOn': this.hit('scrape', { g: 0.35, rate: 1.25 }); break;
       case 'grindOn': if (metal(e.surf) || e.kind === 'coping') this.hit('grindOnMetal', { g: 0.62, rate: j * (e.kind === 'coping' ? 0.82 : 1) }); else this.hit('grindOnStone', { g: 0.62, rate: j }); break;
       case 'grindOff': this.hit('clack', { g: 0.22, rate: j * 1.2 }); break;
+      case 'towOn': this.hit('slap', { g: 0.5, rate: 0.8 }); this.hit('clack', { g: 0.4, rate: 0.7, at: 0.03 }); this.hit('honk', { g: 0.12, at: 0.45, rate: e.kind === 'bus' ? 0.72 : 1.05 }); break;
+      case 'towOff': this.hit('catch', { g: 0.35, rate: 0.9 }); if (e.dist > 6) this.hit('whoosh', { g: 0.16, rate: 1.1 }); break;
       case 'stall': this.hit('clink', { g: 0.55, rate: j }); break;
       case 'dropin': this.hit('kerb', { g: 0.5, rate: 0.9 }); this.hit('clink', { g: 0.2, rate: 1.1 }); break;
       case 'wallrideOn': this.hit('kerb', { g: 0.4, rate: 1.1 }); break;
