@@ -18,11 +18,11 @@ export class FollowCamera {
 
   /** v: Skater.snapshot() output (interpolated), dt: seconds. focus overrides the point looked at (used for bails). */
   update(dt, v, { focus, portrait = false } = {}) {
-    this.time += dt; dt = Math.min(dt, 0.05); const P = focus || v.p, sp = v.speed, air = v.mode === 'air', bail = v.mode === 'bail', foot = v.mode === 'foot';
+    this.time += dt; dt = Math.min(dt, 0.05); const P = focus || v.p, sp = v.speed, air = v.mode === 'air', bail = v.mode === 'bail', foot = v.mode === 'foot', rides = foot && !!v.mount, swims = foot && !!v.swim;
     // which way are we going? Ignore the wall's direction while hanging over a coping.
     const vx = v.v[0], vz = v.v[2], vh = Math.hypot(vx, vz), steep = 1 - clamp01(v.up[1]);
     if (foot) {                                              // walking: dragging turns the picture for good, otherwise it drifts round behind you
-      this.yaw = wrapPi(this.yaw + this.orbit); this.orbit = 0; const d = wrapPi(Math.atan2(vx, vz) - this.yaw); if (vh > 0.8 && this.orbitT <= 0 && Math.abs(d) < 2.5) this.yaw = wrapPi(this.yaw + clamp(d * 0.95, -1.05, 1.05) * clamp01(vh / 5) * dt);
+      this.yaw = wrapPi(this.yaw + this.orbit); this.orbit = 0; const d = wrapPi(Math.atan2(vx, vz) - this.yaw); if (vh > 0.8 && this.orbitT <= 0 && Math.abs(d) < 2.5) this.yaw = wrapPi(this.yaw + clamp(d * (rides ? 1.7 : 0.95), rides ? -1.9 : -1.05, rides ? 1.9 : 1.05) * clamp01(vh / (swims ? 2.6 : 5)) * dt);
     } else if (vh > 1.1 && !bail) {
       const want = Math.atan2(vx, vz), d = wrapPi(want - this.yaw), flip = Math.abs(d) > 2.2;
       let rate = lerp(1.6, 4.6, clamp01(vh / 9)) * (air ? 0.35 : 1) * (v.vert ? 0.12 : 1) * lerp(1, 0.4, steep);
@@ -33,21 +33,21 @@ export class FollowCamera {
 
     const fall = clamp01(-v.v[1] / 22), rise = clamp01(v.v[1] / 12), big = clamp01((v.height || 0) / 7), fast = clamp01((sp - 6) / 22);
     const slope = clamp(-Math.atan2(v.v[1], Math.max(vh, 3)), -0.6, 1.0) * (foot ? 0.3 : air ? 0.35 : 0.62) * (v.vert ? 0 : 1);
-    const wantD = (portrait ? 5 : 4.25) * (foot ? 0.88 : 1) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + this.lift, -0.25, 1.35);
+    const wantD = (portrait ? 5 : 4.25) * (rides ? 1.42 : swims ? 1.02 : foot ? 0.88 : 1) + big * 3.4 + fast * 0.5 + (bail ? 1.4 : 0) + steep * 1.3, wantP = clamp((portrait ? 0.3 : 0.21) + slope + (air ? 0.12 + fall * 0.22 : 0) + steep * 0.22 + this.lift, -0.25, 1.35);
     this.dist += (wantD - this.dist) * damp(3, dt); this.pitch += (wantP - this.pitch) * damp(air ? 2.2 : 3.4, dt);
-    const U = v.mode === 'ground' ? v.up : UP, ty = P[1] + (bail ? 0.4 : 0.95 * U[1]) + (air ? rise * 0.2 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = damp(air ? 12 : 16, dt), lead = 0.075 * clamp01(0.3 + 0.7 * U[1]);      // upside down in a loop, the skater's middle hangs below the wheels
+    const U = v.mode === 'ground' ? v.up : UP, ty = P[1] + (bail ? 0.4 : rides ? 1.75 : swims ? 1.5 : 0.95 * U[1]) + (air ? rise * 0.2 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = damp(air ? 12 : 16, dt), lead = 0.075 * clamp01(0.3 + 0.7 * U[1]);      // upside down in a loop, the skater's middle hangs below the wheels
     const tx = P[0] + (bail ? 0 : vx * lead + 0.95 * U[0]), tz = P[2] + (bail ? 0 : vz * lead + 0.95 * U[2]);
     if (!k) { this.t[0] = tx; this.t[1] = ty; this.t[2] = tz; this.dist = wantD; this.pitch = wantP; } else { this.t[0] += (tx - this.t[0]) * sx; this.t[1] += (ty - this.t[1]) * sy; this.t[2] += (tz - this.t[2]) * sx; }
     const cam = this.cam, T = this.t, yaw = this.yaw + this.orbit;
     // the point we look at runs ahead of the skater: never let it slip through a tight wall
-    if (!bail) { const u = v.up, bx = P[0] + u[0] * 0.5, by = P[1] + u[1] * 0.5, bz = P[2] + u[2] * 0.5, qx = T[0] - bx, qy = T[1] - by, qz = T[2] - bz, ql = Math.hypot(qx, qy, qz); if (ql > 0.05 && this.w.raycast(bx, by, bz, qx / ql, qy / ql, qz / ql, ql + 0.15, hit)) { const s = Math.max(0, hit.t - 0.15) / ql; T[0] = bx + qx * s; T[1] = by + qy * s; T[2] = bz + qz * s; } }
+    if (!bail && !swims) { const u = v.up, bx = P[0] + u[0] * 0.5, by = P[1] + u[1] * 0.5, bz = P[2] + u[2] * 0.5, qx = T[0] - bx, qy = T[1] - by, qz = T[2] - bz, ql = Math.hypot(qx, qy, qz); if (ql > 0.05 && this.w.raycast(bx, by, bz, qx / ql, qy / ql, qz / ql, ql + 0.15, hit)) { const s = Math.max(0, hit.t - 0.15) / ql; T[0] = bx + qx * s; T[1] = by + qy * s; T[2] = bz + qz * s; } }
 
     // keep out of walls and above the ground; rather look over what stands behind us than be pushed into the skater's back
     let climb = 0, room = this._room(yaw, this.pitch); if (room < this.dist * 0.75) { let best = room / this.dist; for (const e of [0.2, 0.42, 0.7]) { const s = this._room(yaw, this.pitch + e) / this.dist - e * 0.35; if (s > best + 0.05) { best = s; climb = e; } } }
     this.climb = k ? this.climb + (climb - this.climb) * damp(climb > this.climb ? 6 : 1.4, dt) : climb; const pitch = Math.min(v.mode === 'ground' && v.up[1] < 0.35 && v.v[1] < 0 ? 1.5 : 1.4, this.pitch + this.climb), cp = Math.cos(pitch), dx = -Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = -Math.cos(yaw) * cp;
     let D = this.climb > 0.01 ? this._room(yaw, pitch) : room;
     this.clear = k ? (D < this.clear ? D : Math.min(D, this.clear + dt * 5)) : D; D = Math.min(D, this.clear);
-    let x = T[0] + dx * D, y = T[1] + dy * D, z = T[2] + dz * D; const free = this.w.raycast(x, y, z, 0, 1, 0, 1.2, hit) ? Math.max(0, hit.t - 0.1) : 1.2; if (this.w.raycast(x, y + free, z, 0, -1, 0, free + 0.35, hit)) y = Math.max(y, hit.y + 0.35);
+    let x = T[0] + dx * D, y = T[1] + dy * D, z = T[2] + dz * D; const free = this.w.raycast(x, y, z, 0, 1, 0, 1.2, hit) ? Math.max(0, hit.t - 0.1) : 1.2; if (this.w.raycast(x, y + free, z, 0, -1, 0, free + 0.35, hit)) y = Math.max(y, hit.y + 0.35); y = Math.max(y, this.w.waterAt(x, z) + 0.4);
     this.ready = true; this.p[0] = x; this.p[1] = y; this.p[2] = z;
     this.shake *= Math.exp(-6 * dt); const soft = this.soft ? 0 : 1, q = this.shake * 0.09 + fast * fast * 0.008 * soft, a = this.time * 34; x += Math.sin(a) * q; y += Math.sin(a * 1.31 + 2) * q;
     this.fov += ((portrait ? 74 : 60) + fast * (soft ? 17 : 6) + big * (soft ? 5 : 2) - this.fov) * damp(4, dt); this.roll += (clamp(-(v.steer || 0) * fast * 0.05, -0.05, 0.05) * soft - this.roll) * damp(4, dt);

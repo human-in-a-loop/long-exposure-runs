@@ -55,6 +55,16 @@ export function bowling(F, o) {
   for (const s of [-1, 1]) F.m.grid({ rows: 4, seg: 5, open: true, ao: false, at: (i, k, q) => { const u = k / 4, v = i / 3, uu = s > 0 ? u : 1 - u, a = FRONT + s * lerp(0.95, 0.12, uu), p = on(F, t, a, lerp(y - 0.012, y - 0.05 - 0.05 * uu, 1 - v), lerp(0.016, 0.006, v) + (i === 0 || i === 3 ? 0 : 0.004)); q[0] = p[0]; q[1] = p[1]; q[2] = p[2] + 0.004; }, skin: (p) => F.trunk(p[1]), paint: () => cs });
   if (o.badge) pin(F, t, FRONT + -0.62, F.j.chest[1] + 0.055, o.badge); F.bareArm(0.1); return t;
 }
+/** Long-sleeved holiday shirt, worn untucked: white buttons, an open collar and a tail that dips front and back. */
+export function holiday(F, { under, tuck } = {}) {
+  const { m, j } = F, y = j.neck[1], y0 = under ? j.hips[1] - 0.02 : tuck ? j.hips[1] + 0.045 : j.hips[1] - 0.125, P = S(0xffffff, FAB.PRINT, 0.7), inn = S(0x7e1220, FAB.CLOTH, 0.2), edge = S(0xe9d9d2, FAB.PRINT, 0.2);
+  const t = top(F, { c: 0xffffff, m: FAB.PRINT, f: 0.75, hem: y0, loose: under ? 0.8 : 1.04, slim: 1.04, neck: 0.066, shape: (p, th) => { const k = under || tuck ? 0 : step(y0 + 0.13, y0, p[1]); p[1] += k * (0.066 * abs(cos(th)) ** 1.6 - 0.012); } }); if (under) return t;
+  patch(F, t, FRONT - 0.085, FRONT + 0.085, tuck ? j.chest[1] + 0.03 : j.hips[1] - 0.115, y - 0.075, edge, { push: 0.0035, cols: 3, rows: 10, edge: 0.001 }); buttons(F, t, [0, 1, 2, 3, 4].map((i) => j.hips[1] - 0.075 + i * 0.083).filter((h) => !tuck || h > j.chest[1] + 0.05), 0xfbf6ea, 0.0082);
+  collar(F, y - 0.03, y + 0.02, 0.086, 0.074, P, -0.012, inn);
+  for (const s of [-1, 1]) m.grid({ rows: 5, seg: 6, open: true, ao: false, at: (i, k, q) => {      // the collar's two wings, folded down over the shoulders with their points towards the chest
+    const u = k / 5, v = i / 4, uu = s > 0 ? u : 1 - u, a = FRONT + s * lerp(1.25, 0.1 + 0.22 * (1 - v), uu), p = on(F, t, a, lerp(y - 0.004, y - 0.045 - 0.07 * uu, 1 - v), lerp(0.02, 0.009, v) + (i === 0 || i === 4 ? 0 : 0.005)); q[0] = p[0]; q[1] = p[1]; q[2] = p[2] + 0.004; }, skin: (p) => F.trunk(p[1]), paint: (i, k) => (i === 0 || k === 0 || k === 4 ? S(0x8a1420, FAB.CLOTH, 0) : P), uv: (i, k) => [k * 0.022 + (s > 0 ? 0.31 : 0.07), i * 0.02 + 0.2] });
+  return t;
+}
 /** Little bowling pin sewn on the chest. */
 function pin(F, t, th, y, c) { const p = on(F, t, th, y, 0.006); F.m.loft({ seg: 7, sub: 1, capA: 0.004, capB: 0.006, keys: [[-0.026, 0.009], [-0.008, 0.012], [0.01, 0.006], [0.02, 0.0075]].map(([h, r]) => ({ p: [p[0], p[1] + h, p[2]], rx: r, rz: 0.005, c: S(c, FAB.CLOTH, 0) })), skin: (q) => F.trunk(q[1]), ao: false }); }
 export function puffer(F, o) {

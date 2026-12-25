@@ -3,7 +3,7 @@ import { h, num, play, text, slide, ICON } from './dom.js';
 import { drawMap, toMap, spread, ASPECT } from './map.js';
 import { flips, grabs, grinds } from './book.js';
 import { KEY_HELP, PAD_HELP } from './keys.js';
-import { LOOKS } from '../skater/index.js';
+import { LOOKS, TOPS } from '../skater/index.js';
 import * as sound from '../audio/index.js';
 import { canBuzz } from '../haptics.js';
 
@@ -33,11 +33,11 @@ export class Menu {
     const go = (s) => () => this.ui.travel(s), yaw = Math.atan2(g.view.f[0], g.view.f[2]), [px, py] = toMap(p[0], p[2]), pins = spread(spots.map((s) => toMap(s.p[0], s.p[2])), 9.8);
     this.sheet = h('div', { class: 'sheet', style: `aspect-ratio:${ASPECT.toFixed(4)}` }, this.canvas,
       spots.map((s, i) => { const [x, y] = pins[i]; return h('button', { type: 'button', class: `pin${seen[s.id] ? ' seen' : ''}`, style: `left:${x}%;top:${y}%`, 'aria-label': `Travel to ${s.name}`, on: { click: go(s) } }, h('b', {}, String(i + 1))); }),
-      g.marker && h('div', { class: 'mflag', style: `left:${toMap(g.marker.p[0])[0]}%;top:${toMap(0, g.marker.p[2])[1]}%`, svg: ICON.flag }), this.me = h('div', { class: 'me', style: `left:${px}%;top:${py}%`, 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: '<svg viewBox="0 0 24 24"><path d="M12 1l8 20-8-5-8 5z" fill="#ff4f8b" stroke="#26222e" stroke-width="2.500" stroke-linejoin="round"/></svg>' })));
+      (g.horses?.list || []).map((q) => h('div', { class: 'steed', style: `left:${toMap(q.p[0], 0)[0]}%;top:${toMap(0, q.p[2])[1]}%`, 'aria-hidden': 'true', svg: ICON.horse })), g.marker && h('div', { class: 'mflag', style: `left:${toMap(g.marker.p[0])[0]}%;top:${toMap(0, g.marker.p[2])[1]}%`, svg: ICON.flag }), this.me = h('div', { class: 'me', style: `left:${px}%;top:${py}%`, 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: '<svg viewBox="0 0 24 24"><path d="M12 1l8 20-8-5-8 5z" fill="#ff4f8b" stroke="#26222e" stroke-width="2.500" stroke-linejoin="round"/></svg>' })));
     this.wrap = h('div', { class: 'mapwrap' }, this.sheet); const zoomB = h('button', { type: 'button', class: 'zoom', 'aria-label': 'Zoom the map', svg: ICON[this.zoom > 1 ? 'minus' : 'plus'], on: { click: () => { this.zoom = this.zoom > 1 ? 1 : 2.1; zoomB.innerHTML = ICON[this.zoom > 1 ? 'minus' : 'plus']; this._centre(); } } });
     const found = spots.filter((s) => seen[s.id]).length;
     return [h('div', { class: 'mapbox' }, this.wrap, zoomB),
-      h('div', { class: 'places' }, h('header', {}, h('h2', {}, 'Where to?'), h('p', {}, `${found} of ${spots.length} found`)), h('div', { class: 'row' }, btn('Set marker', () => { g.setMarker(); this.ui.resume(); }, '', 'flag'), g.marker && btn('To marker', () => { this.ui.resume(); this.ui.retry(); }, '', 'back')),
+      h('div', { class: 'places' }, h('header', {}, h('h2', {}, 'Where to?'), h('p', {}, `${found} of ${spots.length} found`)), h('div', { class: 'row' }, btn('Set marker', () => { g.setMarker(); this.ui.resume(); }, '', 'flag'), g.marker && btn('To marker', () => { this.ui.resume(); this.ui.retry(); }, '', 'back')), h('div', { class: 'row' }, btn('Ride a horse', () => this.ui.toHorse(), '', 'horse'), btn('Go for a swim', () => this.ui.toWater(), '', 'wave')),
         h('ol', {}, spots.map((s, i) => h('li', {}, h('button', { type: 'button', class: `place${seen[s.id] ? ' seen' : ''}`, on: { click: go(s) } }, h('b', { class: 'n' }, String(i + 1)), h('span', {}, h('strong', {}, s.name), s.desc && h('small', {}, s.desc)), !seen[s.id] && h('em', {}, 'New'))))))];
   }
   _centre() { const z = this.zoom, s = this.sheet, w = this.wrap; if (!s) return; s.style.setProperty('--z', z); const k = [parseFloat(this.me.style.left) / 100, parseFloat(this.me.style.top) / 100]; w.scrollLeft = s.offsetWidth * k[0] - w.clientWidth / 2; w.scrollTop = s.offsetHeight * k[1] - w.clientHeight / 2; }
@@ -57,7 +57,7 @@ export class Menu {
     const list = { flips, grabs, grinds }[this.book], help = (t, rows) => h('div', { class: 'help' }, h('h3', {}, t), h('dl', {}, rows.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))));
     const hand = side === 'right' ? ['Left thumb', 'Right thumb'] : ['Right thumb', 'Left thumb'];
     return [this._seg(kinds, this.book, (v) => { this.book = v; this.open('tricks', true); }, 'Trick kinds'), say[this.book] && h('p', { class: 'lead' }, say[this.book]), list ? h('ul', { class: 'moves' }, list()) :
-      h('div', { class: 'helps' }, help('Thumbs', [[hand[0], 'up to push, sides to steer or spin, down to brake'], [hand[1], 'pull down to crouch, flick up to pop'], ['Rest it on the ground', 'manual (lean up for the nose)'], ['Hold it in the air', 'grab'], ['Rest it behind a car', 'hold on, lean out, let go'], ['Drag up top', 'look around'], ['Walk button, when you stand still', 'get off: walk, look with the other thumb, tap it to jump; walk into a ledge to climb'], ['Flag button', 'tap to go back, hold to set']]), help('Keyboard', KEY_HELP), help('Gamepad', PAD_HELP))].filter(Boolean);
+      h('div', { class: 'helps' }, help('Thumbs', [[hand[0], 'up to push, sides to steer or spin, down to brake'], [hand[1], 'pull down to crouch, flick up to pop'], ['Rest it on the ground', 'manual (lean up for the nose)'], ['Hold it in the air', 'grab'], ['Rest it behind a car', 'hold on, lean out, let go'], ['Drag up top', 'look around'], ['Walk button, when you stand still', 'get off: walk, look with the other thumb, tap it to jump; walk into a ledge to climb'], ['Horse button, next to a horse', 'climb on: steer with one thumb, tap the other side to jump'], ['Walk or roll into water', 'swim; push into the bank to climb out, tap for a big stroke'], ['Flag button', 'tap to go back, hold to set']]), help('Keyboard', KEY_HELP), help('Gamepad', PAD_HELP))].filter(Boolean);
   }
   _seg(opts, val, fn, label) { return h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label }, opts.map(([v, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === val), on: { click: (e) => { this.ui.sound('tap'); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); fn(v); } } }, t))); }
 
@@ -65,7 +65,7 @@ export class Menu {
   skater() {
     const g = this.ui.g, now = g.settings.look || LOOKS[0]?.id;
     return [h('h2', {}, 'Who is riding?'), h('div', { class: 'looks', role: 'radiogroup', 'aria-label': 'Skater' }, LOOKS.map((l) => h('button', { type: 'button', class: 'look', role: 'radio', 'aria-checked': String(l.id === now), on: { click: (e) => { this.ui.sound('tap'); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); g.set('look', l.id); } } }, h('strong', {}, l.name), l.tag && h('small', {}, l.tag)))),
-      h('h3', {}, 'Stance'), this._seg([[false, 'Regular'], [true, 'Goofy']], !!g.settings.goofy, (v) => g.set('goofy', v), 'Stance'), h('p', { class: 'lead' }, 'Regular leads with the left foot, goofy with the right.')];
+      h('h3', {}, 'Shirt'), this._seg(TOPS.map((t) => [t.id, t.name]), g.settings.top, (v) => g.set('top', v), 'Shirt'), h('h3', {}, 'Stance'), this._seg([[false, 'Regular'], [true, 'Goofy']], !!g.settings.goofy, (v) => g.set('goofy', v), 'Stance'), h('p', { class: 'lead' }, 'Regular leads with the left foot, goofy with the right.')];
   }
 
   // ------------------------------------------------------------------ settings

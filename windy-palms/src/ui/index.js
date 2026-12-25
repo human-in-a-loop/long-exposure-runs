@@ -32,7 +32,7 @@ export class UI {
     inp.steer = strongest(s.steer, k.steer, q.steer); inp.drive = s.drive || k.drive || q.drive;
     this._carry(p, air, dt); if (this.carry) this._pad(inp, false); else if (p.on) this._pad(inp, true, p.x, p.y, p.held); else if (k.on) this._pad(inp, true, k.x, k.y, k.held); else this._pad(inp, q.on, q.x, q.y, q.held);
     const a = T.pad.take(), f = a || K.take() || P.take(); if (f) { inp.flick = f; T.lit(f); }
-    if (this.hop || K.hop || P.hop) inp.hop = true; if (T.jump || K.jump || P.jump) inp.jump = true; this.hop = K.hop = P.hop = T.jump = K.jump = P.jump = false;
+    if (this.hop || K.hop || P.hop) inp.hop = true; if (this.ride || K.ride || P.ride) inp.ride = true; if (T.jump || K.jump || P.jump) inp.jump = true; this.ride = K.ride = P.ride = this.hop = K.hop = P.hop = T.jump = K.jump = P.jump = false;
     if (view.mode === 'foot') { this._pad(inp, false); const n = Math.hypot(s.nx, s.ny) > 0.12, z = Math.hypot(q.mx || 0, q.my || 0) > 0.12; inp.mx = n ? s.nx : z ? q.mx : k.steer; inp.my = n ? s.ny : z ? q.my : k.drive; }
   }
   /** Rolling off a lip with the thumb still pulled down is not asking for a tailgrab, unless it settles somewhere new or stays there. A flick on its way through is not a grab either. */
@@ -58,6 +58,8 @@ export class UI {
   resume() { this.g.audio.unlock(); this.sound('close'); this.g.resume(); }
   retry() { if (!this.g.marker) { this.g.setMarker(); return; } this.g.place({ marker: true }); }
   travel(s) { this.g.place({ spawn: s.id }); this.resume(); this.sound('travel'); this.hud.skipArea = s.name; this.hud.banner('area', s.name, '', 1900); }
+  toHorse() { const h = this.g.toHorse(); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, 'Tap the horse button to climb on.', 2600); this.hud.skipArea = ''; }
+  toWater() { this.g.toWater(); this.resume(); this.sound('travel'); this.hud.banner('area', 'Water', 'Walk in and swim.', 2200); }
   tryDare(d) { this.g.toDare(d.id); this.resume(); this.sound('travel'); this.hud.skipArea = d.place; this.hud.banner('area', d.place, d.text, 4200); }
   replayNow() { if (!this.g.canReplay || this.g.startReplay() === false) this.hud.toast('Skate a little first, then watch it back', 'replay'); else this._sync(); }
   menuKey(c, e) {

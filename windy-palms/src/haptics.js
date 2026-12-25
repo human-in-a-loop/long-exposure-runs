@@ -11,7 +11,7 @@ export function feel(e) {
   switch (e.type) {
     case 'pop': case 'catch': case 'manualOn': case 'towOff': return buzz('light');
     case 'land': return e.speed > 3 && buzz(e.speed > 8 ? 'heavy' : 'medium');
-    case 'footLand': return e.speed > 6 && buzz('medium'); case 'hopOn': case 'climb': return buzz('light');
+    case 'footLand': return e.speed > 6 && buzz('medium'); case 'hopOn': case 'climb': case 'mount': case 'dismount': case 'horseJump': case 'swimOut': return buzz('light'); case 'dive': case 'horseLand': case 'whoa': return buzz('medium');
     case 'grindOn': case 'towOn': case 'dropin': case 'bonk': case 'wall': return buzz('medium');
     case 'bail': case 'splash': return buzz('bad');
     case 'gap': case 'dare': return buzz('good');

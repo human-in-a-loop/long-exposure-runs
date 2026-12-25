@@ -1,0 +1,71 @@
+// On a horse: it goes where the thumb points, turns the way horses do (slowly when fast), takes low steps in its stride and jumps.
+//
+// `p` is the ground under the saddle. A steed is a plain object the game owns: { id, name, p: [x, y, z], yaw }.
+import { v3, set, copy, clamp, clamp01, lerp, damp, smoothstep, wrapPi } from './math.js';
+import { aim, solid, afoot } from './foot.js';
+
+export const GALLOP = 13.5, LEAP = 7.4, REACH = 3.3;             // m/s flat out, m/s straight up, and how near you have to be to get on
+const G = 13, STEP_UP = 0.62, FALL = 17, FLOAT = 1.28, R = 0.42, BODY = [STEP_UP + R, 1.5], RIDER = [STEP_UP + R, 1.6, 2.2];
+
+/** What the back does at this moment of the stride: bob up and down (m), rock nose up (rad). Shared by the horse's shader, the rider's hips and nobody else. */
+export function gait(speed, phase) { const run = smoothstep(4.5, 8.5, speed), on = smoothstep(0.2, 1.4, speed), a = phase * Math.PI * 2; return { run, on, bob: on * lerp(0.022 * Math.sin(a * 2), 0.075 * Math.sin(a), run), rock: on * run * 0.085 * Math.cos(a + 0.5) }; }
+/** Metres per stride. */
+const strideOf = (sp) => lerp(1.7, 5.4, clamp01((sp - 1.2) / 11));
+
+/** The horse you could climb onto from here, or null. */
+export function steedNear(s) {
+  if (!s.steeds.length || s.mode !== 'ground' && s.mode !== 'foot' || s.speed > 6 || s.foot && (s.foot.horse || s.foot.climb)) return null; let best = null, d = REACH * REACH;
+  for (const h of s.steeds) { const q = (h.p[0] - s.p[0]) ** 2 + (h.p[2] - s.p[2]) ** 2; if (q < d && Math.abs(h.p[1] - s.p[1]) < 1.6) { d = q; best = h; } } return best;
+}
+export function mount(s) {
+  const h = steedNear(s); if (!h) return false; const board = !s.foot; if (board) s._quit(); s.emit('mount', { id: h.id, name: h.name, board, from: [...h.p, h.yaw] });
+  s._snap(() => { s.mode = 'foot'; s.dir = 1; copy(s.p, h.p); set(s.f, Math.sin(h.yaw), 0, Math.cos(h.yaw)); set(s.up, 0, 1, 0); }); set(s.v, 0, 0, 0); set(s.n, 0, 1, 0); s.foot = Object.assign(afoot(), { horse: h, sp: 0, yaw: h.yaw, tilt: 0, slip: 0 }); s.squashV -= 1.5; return true;
+}
+/** Down on whichever side has room. */
+export function dismount(s) {
+  const o = s.foot, h = o?.horse; if (!h) return false; const { p, w, v } = s, sn = Math.sin(o.yaw), cs = Math.cos(o.yaw), wy = w.waterAt(p[0], p[2]), wet = p[1] < wy - 0.9; let to = null;
+  for (const [x, z] of [[1, 0], [-1, 0], [1, -0.7], [-1, -0.7], [0, -1.7], [0, 1.9]]) { const X = p[0] + cs * x + sn * z, Z = p[2] - sn * x + cs * z; if (w.sphere(X, p[1] + 1.1, Z, 0.3, _s) || w.raycast(p[0], p[1] + 1.4, p[2], (X - p[0]), 0, (Z - p[2]), 1, _h)) continue; if (wet) { to = [X, p[1], Z]; break; } if (w.raycast(X, p[1] + 1, Z, 0, -1, 0, 2.2, _h) && _h.ny > 0.7) { to = [X, _h.y, Z]; break; } }
+  settle(s); if (!to) to = [...p]; s._snap(() => { copy(p, to); set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); }); const k = o.sp > 1 ? 0.35 : 0; v[0] *= k; v[2] *= k; s.foot = afoot(); set(s.n, 0, 1, 0); if (o.air > 0) { s.foot.air = 1e-3; s.foot.jumped = true; } else v[1] = 0; if (wet) { s.foot.swim = 1; s.foot.wy = wy; s.foot.burst = 0; } s.emit('dismount', { id: h.id, at: [...h.p, h.yaw] }); return true;
+}
+/** Leave the horse standing where it is, on the ground below if it was in the air. */
+export function settle(s) { const o = s.foot, h = o?.horse; if (!h) return; copy(h.p, s.p); h.yaw = wrapPi(o.yaw); if (o.air > 0 && s.w.raycast(s.p[0], s.p[1] + 0.5, s.p[2], 0, -1, 0, 60, _h)) h.p[1] = _h.y; }
+
+/** The rider is gone, by falling or by magic: the horse stays, and everybody is told where. */
+export function leave(s) { const h = s.foot?.horse; if (!h) return; settle(s); s.emit('dismount', { id: h.id, at: [...h.p, h.yaw], fell: true }); }
+/** Nobody rolls or walks through a horse, but you may fly over one. */
+export function round(s) {
+  const { p, v } = s, on = s.foot?.horse; for (const h of s.steeds) {
+    const x = p[0] - h.p[0], z = p[2] - h.p[2], y = p[1] - h.p[1]; if (h === on || x * x + z * z > 6 || y > 1.5 || y < -1.4) continue; const sn = Math.sin(h.yaw), cs = Math.cos(h.yaw), a = clamp(x * sn + z * cs, -0.8, 1), dx = x - sn * a, dz = z - cs * a, d = Math.hypot(dx, dz), r = on ? 1.1 : 0.66; if (d >= r || d < 1e-4) continue;
+    const nx = dx / d, nz = dz / d, k = Math.min(0.1, r - d), into = v[0] * nx + v[2] * nz; p[0] += nx * k; p[2] += nz * k; if (into < 0) { v[0] -= nx * into; v[2] -= nz * into; }
+  }
+}
+
+/** One step in the saddle. */
+export function ride(s, dt, inp) {
+  const { p, v, w, f, n } = s, o = s.foot, h = o.horse; o.t += dt; s.groundT += dt; if (inp.jump) { o.tap = 0.16; inp.jump = false; } else o.tap -= dt;
+  const { x: dx, z: dz, m, go } = aim(inp), free = o.air > 0, turn = go ? wrapPi(Math.atan2(dx, dz) - o.yaw) : 0, at = Math.abs(turn), wy = w.waterAt(p[0], p[2]), deep = clamp01((wy - p[1]) / FLOAT), sp0 = o.sp;
+  // the thumb asks, the horse decides: round first, then on
+  let want = go ? lerp(1.7, GALLOP, smoothstep(0.34, 0.97, m)) : 0; want = at > 2.1 ? Math.min(want, 1.4) : want * (1 - 0.5 * clamp01((at - 0.5) / 1.4)); want = Math.min(want, lerp(GALLOP, 3.8, deep)); const up = clamp(-(n[0] * f[0] + n[2] * f[2]) / Math.max(0.3, n[1]), -0.8, 1.5); if (!free) want *= 1 - 0.38 * clamp01(up);
+  const rate = free ? 0.7 : lerp(3.8, 1.75, clamp01(o.sp / GALLOP)); o.yaw = wrapPi(o.yaw + clamp(turn * 6, -rate, rate) * dt); const dv = want - o.sp; if (!free) o.sp += clamp(dv, -(go ? 13 : 10) * dt, lerp(8.5, 4.5, clamp01(o.sp / GALLOP)) * dt);
+  const sn = Math.sin(o.yaw), cs = Math.cos(o.yaw); v[0] = sn * o.sp; v[2] = cs * o.sp; if (o.slip > 0) { o.slip = Math.max(0, o.slip - dt * 9); v[0] += o.sx * o.slip; v[2] += o.sz * o.slip; } p[0] += v[0] * dt; p[2] += v[2] * dt; const B = s.bounds; p[0] = clamp(p[0], B[0] + 4, B[2] - 4); p[2] = clamp(p[2], B[1] + 4, B[3] - 4);
+  // chest and nose first, then the rider
+  solid(s, R, BODY, dx, dz, sn * 0.72, cs * 0.72); solid(s, R, BODY, dx, dz, -sn * 0.6, -cs * 0.6); solid(s, 0.3, RIDER, dx, dz); const along = v[0] * sn + v[2] * cs; if (o.slip <= 0) o.sp = clamp(along, 0, o.sp); if (sp0 - o.sp > 5 && !free) { s.emit('whoa', { speed: sp0 }); s.squashV -= 3; }
+
+  if (o.tap > 0 && o.air < 0.12 && !o.jumped) { const wet = deep > 0.6; v[1] = wet ? 9.4 : LEAP; o.air = Math.max(o.air, 1e-3); o.jumped = true; o.tap = 0; o.peak = p[1]; s.squashV += 2.2; s.emit('horseJump', { speed: o.sp, wet }); if (o.sp < 2.4 && go) o.sp = 2.4; }
+  if (o.air > 0) {
+    o.air += dt; v[1] -= G * dt; const y0 = p[1]; p[1] += v[1] * dt; o.peak = Math.max(o.peak ?? y0, p[1]); if (v[1] > 0 && w.raycast(p[0], p[1] + 1, p[2], 0, 1, 0, 1.6, _h)) { v[1] = 0; p[1] = Math.min(p[1], _h.y - 2.6); }
+    if (v[1] <= 0.5 && w.raycast(p[0], y0 + 0.9, p[2], 0, -1, 0, 0.9 + (y0 - p[1]) + 0.01, _h)) {
+      const hard = Math.max(0, -(v[0] * _h.nx + v[1] * _h.ny + v[2] * _h.nz)); p[1] = _h.y; set(n, _h.nx, _h.ny, _h.nz); s.surf = _h.surf; const t = o.air; o.air = 0; o.jumped = false; v[1] = 0; s.squashV -= Math.min(5, hard * 0.4); if (hard > FALL) { leave(s); s.foot = null; s._bail('fall', hard); return; }
+      if (t > 0.12) s.emit('horseLand', { speed: hard, surf: s.surf, height: Math.max(0, (o.peak ?? p[1]) - p[1]), dist: o.sp * t }); o.peak = undefined;
+    } else if (p[1] < wy - FLOAT && v[1] < 0) { if (v[1] < -3) s.emit('dive', { speed: -v[1], p: v3(p[0], wy, p[2]), v: v3(...v), horse: true }); o.air = 0; o.jumped = false; }
+  } else if (w.raycast(p[0], p[1] + STEP_UP + 0.2, p[2], 0, -1, 0, STEP_UP + 0.85, _h) && _h.y > wy - FLOAT) {
+    const d = _h.y - p[1]; if (d < -0.34 && o.sp > 3) { o.air = 1e-3; o.jumped = false; v[1] = Math.min(0, v[1]); o.peak = p[1]; } else { if (Math.abs(d) > 0.02 + o.sp * dt * 1.2) s.off[1] -= d; p[1] = _h.y; set(n, _h.nx, _h.ny, _h.nz); s.surf = _h.surf; v[1] = -(n[0] * v[0] + n[2] * v[2]) / Math.max(0.3, n[1]); }
+    if (n[1] < 0.66) { const l = Math.hypot(n[0], n[2]) || 1; o.sx = n[0] / l; o.sz = n[2] / l; o.slip = Math.min(5, o.slip + 34 * dt); o.sp = Math.max(0, o.sp - 30 * dt * clamp01(up)); }      // too steep for hooves
+  } else if (p[1] < wy + 0.3 && wy > -1e3) { const rest = wy - FLOAT; p[1] += (rest - p[1]) * damp(7, dt); v[1] = 0; set(n, 0, 1, 0); o.jumped = false; } else { o.air = 1e-3; o.jumped = false; v[1] = Math.min(0, v[1]); o.peak = p[1]; }
+
+  // the body follows the hill, and rears a little into a jump
+  const slope = o.air > 0 ? clamp(v[1] * 0.05, -0.32, 0.38) : Math.atan(clamp(-(n[0] * sn + n[2] * cs) / Math.max(0.3, n[1]), -0.8, 0.8)); o.tilt += (slope - o.tilt) * damp(o.air > 0 ? 6 : 9, dt); const c = Math.cos(o.tilt), t = Math.sin(o.tilt); set(f, sn * c, t, cs * c); set(s.up, -sn * t, c, -cs * t);
+  const a = o.phase; if (o.air <= 0) { if (o.sp > 0.25) { o.phase = (a + o.sp * dt / strideOf(o.sp)) % 1; const run = o.sp > 6.5; for (const b of run ? BEATS.gallop : BEATS.walk) if (a < b && o.phase >= b || o.phase < a && (b > a || b <= o.phase)) s.emit('hoof', { speed: o.sp, surf: s.surf, run, first: b === 0.02, deep: deep > 0.05 }); } }
+  s.airT = o.air; copy(h.p, p); h.yaw = o.yaw; if (o.air <= 0 && n[1] > 0.97 && deep <= 0 && (s.safeT += dt) > 0.6 && !w.boxHit(p[0], p[1] + 0.5, p[2], 1.5)) { set(_f, sn, 0, cs); s.keep(p, _f, true); }
+}
+const BEATS = { walk: [0.02, 0.27, 0.52, 0.77], gallop: [0.02, 0.17, 0.32] }, _h = {}, _s = {}, _f = [0, 0, 1];

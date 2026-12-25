@@ -125,6 +125,6 @@ export class Combo {
     else if (e.type === 'wallrideOff') { if (e.dist > 1.5) this.add('Wallride', 120 + e.dist * 60, 'grind'); }
     else if (e.type === 'bonk') this.add('Bonk', 90);
     else if (e.type === 'gap') { this.add(e.name, e.pts, 'gap'); s.gaps[e.name] = (s.gaps[e.name] || 0) + 1; }
-    else if (e.type === 'bail' || e.type === 'splash' && !e.after) { this.lose(); s.bails++; }
+    else if (e.type === 'dive') this.lose(); else if (e.type === 'bail' || e.type === 'splash' && !e.after) { this.lose(); s.bails++; }
   }
 }

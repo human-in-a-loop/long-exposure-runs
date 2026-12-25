@@ -11,7 +11,7 @@ export const vec = V;
 export const mixHex = (a, b, t) => { let o = 0; for (const s of [16, 8, 0]) o |= Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * t) << s; return o; };
 
 /** Fabric ids read by the skater shader. */
-export const FAB = { SKIN: 0, CLOTH: 1, RIB: 2, DENIM: 3, RUBBER: 4, METAL: 5, HAIR: 6, NYLON: 7, EYE: 8, FLAT: 9, FOOD: 10 };
+export const FAB = { SKIN: 0, CLOTH: 1, RIB: 2, DENIM: 3, RUBBER: 4, METAL: 5, HAIR: 6, NYLON: 7, EYE: 8, FLAT: 9, FOOD: 10, PRINT: 11 };
 
 const catmull = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 

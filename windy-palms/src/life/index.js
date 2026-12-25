@@ -81,7 +81,7 @@ export class Life {
       if (face > 0.05) for (let o = -1; o <= 1; o += 2) halo(c.x + s * h[2] + q * h[0] * o, c.y + h[1], c.z + q * h[2] - s * h[0] * o, 0xffe9c0, 0.5 + face * 1.1); else if (face < -0.05) for (let o = -1; o <= 1; o += 2) halo(c.x + s * t[2] + q * t[0] * o, c.y + t[1], c.z + q * t[2] - s * t[0] * o, 0xff2c20, 0.4 + c.brake * 0.55);
     }
     for (const k of this.fleet) k.batch.flush(k.count);
-    this.rig.show(seen(WHEEL.x, WHEEL.z, WHEEL.r), this.boats.seen(seen), this.sky.seen(seen)); this.trains.draw(seen); this.birds.draw(seen, e, this._shadow); this.crowd.draw(seen, e, this._shadow); this.boats.decals(this._shadow, seen); D.flush(D.at);
+    this.rig.show(seen(WHEEL.x, WHEEL.z, WHEEL.r), this.boats.seen(seen), this.sky.seen(seen)); this.trains.draw(seen); this.birds.draw(seen, e, this._shadow); this.crowd.draw(seen, e, this._shadow); this.boats.decals(this._shadow, seen); this.stable?.draw(seen, e, this._shadow); D.flush(D.at);
     if (dark) { this.wheel.glows(halo); this.boats.glows(halo); this.sky.glows(halo, this.t); for (const t of this.trains.trains) { const c = t.cars[0], s = Math.sin(c.yaw), q = Math.cos(c.yaw); if (-(c.x - e.x) * s - (c.z - e.z) * q > 0) for (let o = -1; o <= 1; o += 2) halo(c.x + s * 5.4 + q * 0.78 * o, c.y + 0.98, c.z + q * 5.4 - s * 0.78 * o, 0xffe9c0, 1.5); if (t.flash > 0) halo(t.sx, c.y + 0.2, t.sz, 0x9fd4ff, 5); } }
     this._signals(halo, e, dark); this.halos.mesh.visible = this.nGlow > 0; if (this.nGlow) { this.halos.mesh.geometry.instanceCount = this.nGlow; this.halos.flush(); }
   }

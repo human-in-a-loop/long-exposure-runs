@@ -26,6 +26,11 @@ export class Replay {
   event(e) { this.events.push({ i: this.n, e }); if (this.events.length > 600) this.events.splice(0, 200); }
 
   // ------------------------------------------------------------------ playback
+  /** Where a horse stood at the moment on screen, or nothing when it stands there still. */
+  steed(h) {
+    let last = null, next = null; for (const { i, e } of this.events) { if (e.id !== h.id || e.type !== 'mount' && e.type !== 'dismount') continue; if (i <= this.i) last = e; else { next = e; break; } }
+    const q = last?.type === 'dismount' ? last.at : !last && next?.type === 'mount' ? next.from : null; return q && { p: q, yaw: q[3] };
+  }
   /** out: { reset(), event(e, view) } called when playback jumps or passes a recorded event. */
   start(out) { this.out = out; this.at = this._first; this.end = this.n - 1; const s = this.state; s.length = this.length; s.t = 0; s.playing = true; s.speed = 1; this.camT = 0; this._seek(0); }
   set(o) { const s = this.state; if (o.cam && o.cam !== s.cam) { s.cam = o.cam; this.fresh = true; } if (o.speed) s.speed = clamp(o.speed, 0.1, 2); if (o.playing !== undefined) { s.playing = o.playing; if (s.playing && s.t >= s.length - 0.02 && o.t === undefined) this._seek(0); } if (o.t !== undefined) this._seek(o.t); }

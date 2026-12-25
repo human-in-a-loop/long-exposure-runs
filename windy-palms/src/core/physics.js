@@ -9,6 +9,8 @@ import {
 import { SURF, SURF_INFO } from '../world/materials.js';
 import { TRICKS, GRABS, GRINDS, pickTrick, dir8 } from './tricks.js';
 import { hopOff, hopOn, walk } from './foot.js';
+import { enter, swim } from './swim.js';
+import { mount, dismount, ride, leave, round, steedNear } from './ride.js';
 
 export const G = 13;              // slightly heavy gravity: snappy pops, honest drops
 export const STEP = 1 / 120;
@@ -16,18 +18,18 @@ const H = 0.55;                   // contact ray starts this far above the wheel
 const PUSH_TOP = 9.6;             // fastest you can get by pushing on the flat (m/s)
 const Y = [0, 1, 0];
 
-export const emptyInput = () => ({ steer: 0, drive: 0, padOn: false, padX: 0, padY: 0, padT: 0, flick: null, mx: 0, my: 0, yaw: 0, jump: false, hop: false });
+export const emptyInput = () => ({ steer: 0, drive: 0, padOn: false, padX: 0, padY: 0, padT: 0, flick: null, mx: 0, my: 0, yaw: 0, jump: false, hop: false, ride: false });
 
 export class Skater {
   /**
    * @param {import('./collision.js').CollisionWorld} world
-   * @param {{lifts?:Array, gaps?:Array, bounds?:number[], assist?:number, goofy?:boolean}} opts
+   * @param {{lifts?:Array, gaps?:Array, bounds?:number[], assist?:number, goofy?:boolean, swims?:boolean, steeds?:Array}} opts  swims: water is somewhere to go, not the end of the ride; steeds: horses to get on
    */
   constructor(world, opts = {}) {
     this.w = world; this.lifts = opts.lifts || []; this.gaps = opts.gaps || [];
     this.bounds = opts.bounds || [-1e4, -1e4, 1e4, 1e4];
     this.assist = opts.assist ?? 1;       // 1 = forgiving landings, 0 = you land what you land
-    this.goofy = !!opts.goofy;
+    this.goofy = !!opts.goofy; this.swims = !!opts.swims; this.steeds = opts.steeds || []; this.steed = null;
     this.p = v3(); this.v = v3(); this.up = v3(0, 1, 0); this.f = v3(0, 0, 1); this.n = v3(0, 1, 0);
     this.events = [];
     this.off = v3(); this.qoff = [0, 0, 0, 1];           // decaying visual offsets that hide position / rotation snaps
@@ -39,6 +41,7 @@ export class Skater {
 
   /** Put the skater down at a point facing yaw (radians). */
   reset(p, yaw = 0, speed = 0) {
+    if (this.foot?.horse) leave(this);
     copy(this.p, p); set(this.f, Math.sin(yaw), 0, Math.cos(yaw)); set(this.up, 0, 1, 0); set(this.n, 0, 1, 0); scale(this.v, this.f, speed);
     const h = _hit; if (this.w.raycast(p[0], p[1] + 1.2, p[2], 0, -1, 0, 6, h)) { this.p[1] = h.y; set(this.n, h.nx, h.ny, h.nz); this.surf = h.surf; alignUp(this.up, this.f, this.n); }
     this.mode = 'ground'; this.surf ??= 0; this.dir = 1; this.steer = 0; this.kappa = 0;
@@ -72,8 +75,10 @@ export class Skater {
     this.sketch = Math.max(0, this.sketch - dt * 1.4);
     if (this.noGrind > 0) this.noGrind -= dt;
     if (this.mode === 'bail') { this.bailT += dt; return; }
-    if (inp.hop) { inp.hop = false; if (this.foot) hopOn(this); else hopOff(this); }
-    if (this.foot) { const n = clamp(Math.ceil(this.speed * dt / 0.12), 1, 4); for (let i = 0; i < n && this.foot; i++) walk(this, dt / n, inp); this._world(dt); return; }
+    if (inp.ride) { inp.ride = false; if (this.foot?.horse) dismount(this); else mount(this); }
+    if (inp.hop) { inp.hop = false; const o = this.foot; if (!o) hopOff(this); else if (o.horse) dismount(this); else if (o.swim || this.swims && !o.climb && this.w.waterAt(this.p[0], this.p[2]) > this.p[1] + 0.03) { this.wet = 1; this.respawn('here'); return; } else hopOn(this); }
+    this.steed = this.steeds.length ? steedNear(this) : null;
+    if (this.foot) { const n = clamp(Math.ceil(this.speed * dt / 0.12), 1, 4); for (let i = 0; i < n && this.foot; i++) { const o = this.foot; (o.horse ? ride : o.swim ? swim : walk)(this, dt / n, inp); } this._world(dt); return; }
 
     const load = inp.padOn && (this.mode !== 'air') && inp.padY < -0.3 ? clamp01((-inp.padY - 0.2) / 0.6) : 0;
     this.crouch += (load - this.crouch) * damp(load > this.crouch ? 16 : 10, dt);
@@ -591,8 +596,13 @@ export class Skater {
   _grindOut(id, vp, inp) { this._offGrind(vp, -clamp(inp.steer, -1, 1) * 1.8); this._launchTrick(id, 0.7); }
 
   // ------------------------------------------------------------------------------------------------ slams, water, lifts
+  /** Drop everything that needs a board under the feet. */
+  _quit() {
+    if (this.tow) this._letGo(0); this.trick = this.grab = this.manual = this.gr = this.near = this.trickQueue = this.vertAir = this.pred = null;
+    this.wallride = this.slide = this.crouch = this.brake = this.steer = this.loadT = this.wind = this.pushT = this.sketch = this.airT = this.groundT = this.spinV = 0; this.pushing = this.popped = false;
+  }
   _bail(why, impact) {
-    if (this.tow) this._letGo(0);
+    if (this.tow) this._letGo(0); if (this.foot?.horse) leave(this);
     if (this.manual) this.manual = null; if (this.wallride) this.wallride = 0; this.slide = 0; this.gr = null;
     this.mode = 'bail'; this.foot = null; this.bailT = 0; this.trick = null; this.grab = null; this.crouch = 0; this.pushing = false; this.bailV = v3(...this.v);
     this.emit('bail', { why, impact, speed: this.speed, p: v3(...this.p), v: v3(...this.v) });
@@ -615,8 +625,9 @@ export class Skater {
   }
   _world(dt) {
     const { p, v, w } = this; if (this.mode === 'bail') return;
-    const wy = w.waterAt(p[0], p[2]); if (p[1] < wy + 0.05) { this.emit('splash', { speed: this.speed, p: v3(...p), v: v3(...v) }); this.mode = 'bail'; this.foot = null; this.bailT = 0; this.wet = 1; this.trick = null; this.grab = null; this.gr = null; this.manual = null; return; }
+    const wy = w.waterAt(p[0], p[2]); if (this.swims) { if (p[1] < wy + 0.05 && enter(this, wy) || this.foot?.swim) return; } else if (p[1] < wy + 0.05) { this.emit('splash', { speed: this.speed, p: v3(...p), v: v3(...v) }); this.mode = 'bail'; this.foot = null; this.bailT = 0; this.wet = 1; this.trick = null; this.grab = null; this.gr = null; this.manual = null; return; }
     if (p[1] < -70 || p[0] < this.bounds[0] || p[2] < this.bounds[1] || p[0] > this.bounds[2] || p[2] > this.bounds[3]) { this.emit('lost', {}); this.wet = 1; this.respawn(); return; }
+    if (this.steeds.length) round(this);
     const b = w.boxes.length ? w.boxHit(p[0], p[1] + 0.45, p[2], 0.3) : null;
     if (b) {
       const top = b.y + b.hy, rvx = v[0] - b.vx, rvz = v[2] - b.vz, rel = Math.hypot(rvx, rvz);
@@ -625,7 +636,7 @@ export class Skater {
       else { const dx = p[0] - b.x, dz = p[2] - b.z, l = Math.hypot(dx, dz) || 1; v[0] = b.vx + dx / l * 2; v[2] = b.vz + dz / l * 2; p[0] += dx / l * 0.12; p[2] += dz / l * 0.12; }
     }
     if (this.tow || this.mode !== 'ground' || !w.boxes.length) this.near = null; else this._bumper();
-    if (this.mode === 'ground' || this.foot && !this.foot.air && !this.foot.climb) {
+    if (this.mode === 'ground' || this.foot && !this.foot.air && !this.foot.climb && !this.foot.horse) {
       let on = null; for (const l of this.lifts) if (Math.abs(p[1] - l.p[1]) < 1.2 && Math.hypot(p[0] - l.p[0], p[2] - l.p[2]) < l.r) on = l;
       this.liftT = on ? this.liftT + dt : 0; this.lift = on;
       if (on && this.liftT > 0.3) { const yaw = on.yaw * Math.PI / 180, to = v3(...on.to), walks = !!this.foot; this.reset(to, yaw, 0); if (walks) { hopOff(this); this.events.pop(); } this.emit('lift', { label: on.label }); }
@@ -645,7 +656,8 @@ export class Skater {
     o.manual = this.manual ? (this.manual.nose ? -1 : 1) : 0; o.manualT = this.manual ? this.manual.t : 0;
     const g = this.gr; o.grind = g ? g.id : null; o.grindKind = g ? g.kind : null; o.grindSide = g ? g.left : 0; o.grindBack = g ? g.back : 1; o.grindT = g ? g.time : 0;
     o.tow = this.tow ? 1 : 0; o.towD = this.tow ? this.tow.d : 0; o.towX = this.tow ? clamp(this.tow.x / this.tow.b.hx, -1.5, 1.5) : 0; o.bailT = this.bailT; o.wet = this.wet; o.wallride = this.wallride > 0; o.liftT = this.liftT;
-    const w = this.foot; o.walk = w ? w.phase : 0; o.footAir = w ? w.air : 0; o.skid = w && w.skid > 0.05 ? 1 : 0; o.climb = w && w.climb ? w.climb.t / w.climb.dur : 0; o.climbH = w && w.climb ? w.climb.h : 0; return o;
+    const w = this.foot; o.walk = w ? w.phase : 0; o.footAir = w ? w.air : 0; o.skid = w && w.skid > 0.05 ? 1 : 0; o.climb = w && w.climb ? w.climb.t / w.climb.dur : 0; o.climbH = w && w.climb ? w.climb.h : 0;
+    o.swim = w && w.swim ? 1 : 0; o.burst = w && w.swim ? w.burst : 0; o.mount = w && w.horse ? w.horse.id : null; o.pace = w && w.horse ? w.sp : 0; o.near = this.steed ? this.steed.id : null; return o;
   }
 }
 

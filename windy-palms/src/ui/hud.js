@@ -13,7 +13,7 @@ export class Hud {
       this.tools = h('div', { class: 'tools' }, tool('pause', 'Pause and menu', () => g.pause()), this.flag = tool('flag', 'Set a marker here', () => (g.marker ? ui.retry() : g.setMarker()), () => g.setMarker()), this.rampB = tool('ramp', 'Pocket ramps', () => this.drawer()), this.repB = tool('replay', 'Instant replay', () => ui.replayNow())),
       this.top = h('div', { class: 'top' }, this.stage = h('div', { class: 'stage', role: 'status' }), this.toastBox = h('div', { class: 'toasts', role: 'status' })),
       this.combo = h('div', { class: 'combo' }, this.live = h('div', { class: 'live' }, this.liveName = h('b', { class: 'ol' }), this.liveNum = h('i', { class: 'ol' }), this.liveUnit = h('u', { class: 'ol' }, 'm')), this.chain = h('div', { class: 'chain' }, this.names = h('div', { class: 'names ol' }), this.sum = h('div', { class: 'sum' }, this.pts = h('b', { class: 'ol' }), this.mul = h('i')), h('div', { class: 'bar' }, this.bar = h('i')))),
-      this.slam = h('div', { class: 'slam' }), this.bill = h('div', { class: 'billbox' }), this.tray = h('div', { class: 'tray', hidden: true }), this.hopB = h('button', { class: 'tool hop', type: 'button', hidden: true })); onTap(this.hopB, () => { ui.hop = true; }); this.calmT = 0; this.afoot = null;
+      this.slam = h('div', { class: 'slam' }), this.bill = h('div', { class: 'billbox' }), this.tray = h('div', { class: 'tray', hidden: true }), this.hopB = h('button', { class: 'tool hop', type: 'button', hidden: true })); onTap(this.hopB, () => { ui.hop = true; }); this.root.append(this.rideB = h('button', { class: 'tool ride', type: 'button', hidden: true, 'aria-label': 'Ride the horse', svg: ICON.horse })); onTap(this.rideB, () => { ui.ride = true; }); this.calmT = 0; this.afoot = null; this.told = {};
     this.queue = []; this.shown = 0; this.lastSpeed = -1; this.speedT = 0; this.scoreV = 0; this.dist = 0; this.tier = 0; this.tierT = 0; this.nameT = 0; this.items = [];
   }
   ready() { const g = this.ui.g; this.rampB.hidden = !g.drop || !g.drops?.length; this.repB.hidden = !g.startReplay; this.scoreV = g.combo.total; text(this.score, num(this.scoreV)); this.score.hidden = !this.scoreV; }
@@ -58,6 +58,8 @@ export class Hud {
       case 'area': if (this.skipArea !== e.name) this.banner('area', e.name, e.sub, 2400, 0); this.skipArea = ''; break;
       case 'lift': this.toast(e.label || 'Going up', 'ramp'); this.nameT = 0; break; case 'lost': this.toast('That is the edge of the map. Nice try.', 'map'); break;
       case 'hopOff': if (!this.walked) { this.walked = true; this.toast({ keys: 'W A S D to walk, Space to jump, F to get back on', pad: 'A jumps, LB puts you back on the board' }[this.ui.root.dataset.input] || `Drag on the ${g.settings.swap ? 'left' : 'right'} to look, tap there to jump`, 'walk', 'long'); } break;
+      case 'mount': this.rode = e.name; if (!this._once('mount', { keys: `This is ${e.name}. W A S D to ride, Space to jump, F to get off`, pad: `This is ${e.name}. Left stick to ride, A jumps, LB gets off` }, `This is ${e.name}. ${this._hand()} thumb to gallop, tap the other side to jump`, 'horse')) this.toast(e.name, 'horse'); break;
+      case 'dive': if (!e.horse) this._once('dive', { keys: 'W A S D to swim, Space for a big stroke. Push into the bank to climb out', pad: 'Left stick to swim, A for a big stroke. Push into the bank to climb out' }, `${this._hand()} thumb to swim. Push into the bank to climb out`, 'wave'); break;
       case 'marker': this.toast(e.dare ? 'Tap the flag to start it again.' : 'Marker set. Tap the flag to come back, hold it to move it.'); break;
       case 'bail': case 'splash': if (e.after) this._soak(); else this._bill(e); break;
       case 'placed': this.queue = []; this.shown = Math.min(this.shown, 0.01); // falls through
@@ -65,6 +67,9 @@ export class Hud {
     }
     if (e.type === 'marker') { this.flag.setAttribute('aria-label', 'Go back to the marker (hold to move it here)'); this.flag.classList.add('set'); }
   }
+  _hand() { return this.ui.g.settings.swap ? 'Right' : 'Left'; }
+  /** A tip that is given one time only, in the words of whatever is being held. */
+  _once(id, by, touch, icon) { if (this.told[id]) return false; this.told[id] = true; this.toast(by[this.ui.root.dataset.input] || touch, icon, 'long'); return true; }
   _bill(e) {
     this.nameT = 0; const g = this.ui.g, bill = billFor(e), s = g.combo.stats; s.bill += bill.total; g.records.bill = (g.records.bill || 0) + bill.total; this.billAt = 0.55; this.pending = bill; clearTimeout(this.billT);
   }
@@ -99,7 +104,8 @@ export class Hud {
 
     // getting off and on again: offered beside the right thumb once you have come to rest
     const foot = v.mode === 'foot', rest = v.mode === 'ground' && v.speed < 2.2 && v.up[1] > 0.85 && !v.tow && !this.ui.tutor.step?.side; this.calmT = rest ? this.calmT + dt : 0; const offer = foot || this.calmT > 0.6; if (this.hopB.hidden === offer) this.hopB.hidden = !offer;
-    if (foot !== this.afoot) { this.afoot = foot; this.ui.root.classList.toggle('foot', foot); this.hopB.innerHTML = ICON[foot ? 'board' : 'walk']; this.hopB.setAttribute('aria-label', foot ? 'Back on the board' : 'Get off and walk'); }
+    const how = !foot ? '' : v.mount ? 'ride' : v.swim ? 'swim' : 'walk'; if (how !== this.afoot) { this.afoot = how; const c = this.ui.root.classList; c.toggle('foot', foot); c.toggle('swims', how === 'swim'); this.hopB.innerHTML = ICON[how === 'ride' ? 'walk' : foot ? 'board' : 'walk']; this.hopB.setAttribute('aria-label', { ride: 'Get off the horse', swim: 'Back to land', walk: 'Back on the board' }[how] || 'Get off and walk'); }
+    const near = !!v.near && !this.ui.tutor.wait; if (this.rideB.hidden === near) { this.rideB.hidden = !near; if (near) { play(this.rideB, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 300); this._once('near', { keys: 'Press H to ride the horse', pad: 'RB to ride the horse' }, 'Tap the horse button to ride', 'horse'); } }
 
     // name of the moment, then distance or height beside it
     if (!this.towTold && g.sk?.near && v.speed > 3) { this.towTold = true; this.toast({ keys: 'Behind a car, hold E to grab on.', pad: 'Behind a car, hold B to grab on.' }[this.ui.root.dataset.input] || `Behind a car, rest your ${g.settings.swap ? 'left' : 'right'} thumb to grab on.`, 'trick'); }

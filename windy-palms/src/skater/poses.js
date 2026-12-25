@@ -6,6 +6,8 @@ import { clamp, clamp01, lerp, smooth, smoothstep as ss, damp, wrapPi } from '..
 import { TRICKS, GRINDS } from '../core/tricks.js';
 import { DECK, deckY } from './board.js';
 import { stride } from '../core/foot.js';
+import { gait } from '../core/ride.js';
+import { DEPTH } from '../core/swim.js';
 
 const names = [
   'hx', 'hh', 'hz', 'hyaw', 'hpitch', 'hroll', 'cyaw', 'cpitch', 'croll', 'lyaw', 'lpitch', 'lroll', 'leanx', 'leanz',      // hips (hh: height in leg lengths), chest over hips, gaze, whole-body lean
@@ -71,10 +73,10 @@ const clearance = (f) => DECK.half * Math.abs(Math.sin(f)) + 0.1 * (1 - Math.cos
 export class Poser {
   constructor() {
     this.T = new Float64Array(N); this.X = new Float64Array(N); this.V = new Float64Array(N); this.G = new Float64Array(N);
-    this.carry = 0; this.w = { foot: 0, push: 0, slide: 0, brake: 0, manual: 0, nose: 0, grind: 0, tow: 0, air: 0, still: 0, grab: 0, load: 0, fly: 0 }; this.acc = [0, 0, 0]; this.vp = [0, 0, 0]; this.qp = [0, 0, 0, 1];
+    this.carry = this.back = 0; this.leg = 0.9; this.w = { foot: 0, push: 0, slide: 0, brake: 0, manual: 0, nose: 0, grind: 0, tow: 0, air: 0, still: 0, grab: 0, load: 0, fly: 0 }; this.acc = [0, 0, 0]; this.vp = [0, 0, 0]; this.qp = [0, 0, 0, 1];
     this.hand = 0; this.handAt = [0, 0]; this.gk = 0; this.wild = 0; this.flip = 0; this.shove = 0; this.fresh = true; this.dir = 1; this.reset();
   }
-  reset() { this.fresh = true; this.carry = 0; this.gk = this.wild = this.sd = this.pp = this.restF = this.restS = 0; this.mn = 1; this.gp = null; this.gid = 'C'; for (const k in this.w) this.w[k] = 0; }
+  reset() { this.fresh = true; this.carry = this.back = 0; this.wet = this.sit = 0; this.gk = this.wild = this.sd = this.pp = this.restF = this.restS = 0; this.mn = 1; this.gp = null; this.gid = 'C'; for (const k in this.w) this.w[k] = 0; }
   /** The feet stop the board: remember how far it still had to go. */
   caught(id) { const d = TRICKS[id]; if (!d) return; const odd = d.shove % 2 ? -1 : 1; this.restF = d.flip ? (this.flip + d.flip * Math.PI * 2) * odd : 0; this.restS = d.shove ? this.shove + d.shove * Math.PI : 0; if (Math.abs(this.restF) > 3) this.restF = 0; if (Math.abs(this.restS) > 3) this.restS = 0; }
   /** Same picture, described from the other end of the board. */
@@ -120,7 +122,7 @@ export class Poser {
     const gd = go('grind', gr ? 1 : 0, 22, 14); if (gr) { this.gid = v.grind; this.gside = v.grindSide * m; } if (gd > 0.002) this._grind(gd, v, gr, t);
     const ar = go('air', air ? 1 : 0, 26, 12); if (ar > 0.002) this._air(ar, v, spin, big, dt); else this.gk = this.wild = 0;
 
-    const on = v.mode === 'foot', ft = go('foot', on ? 1 : 0, 15, 11); this.carry = this.fresh ? +on : clamp01(this.carry + (on ? dt / 0.34 : -dt / 0.2)); if (ft > 0.002) this._foot(ft, v);
+    const on = v.mode === 'foot', ft = go('foot', on ? 1 : 0, 15, 11); this.carry = this.fresh ? +on : clamp01(this.carry + (on ? dt / 0.34 : -dt / 0.2)); const pack = on && (v.swim || v.mount); this.back = this.fresh ? +!!pack : clamp01(this.back + (pack ? dt / 0.35 : -dt / 0.3)); if (ft > 0.002) this._foot(ft, v);
 
     // landings press the whole body down, sketchy ones shake it
     const sq = v.squash; T[C.hh] += clamp(sq, -0.33, 0.12) * (ground ? 1.05 : 0.5); if (sq < 0) { T[C.cpitch] -= sq * 0.9; T[C.hx] -= sq * 0.16; T[C.lu] += sq * 0.9; T[C.ru] += sq * 0.9; T[C.lpitch] -= sq * 0.5; }
@@ -178,15 +180,39 @@ export class Poser {
       G[C.hh] = lerp(G[C.hh], lerp(0.888, 0.838 + 0.03 * Math.cos((ph - 0.43) * Math.PI * 4), run), mv); G[C.hyaw] -= c * lerp(0.13, 0.2, run) * mv; G[C.cyaw] += c * lerp(0.2, 0.36, run) * mv; G[C.hroll] += Math.sin(ph * Math.PI * 2) * 0.05 * mv; G[C.hx] += Math.sin(ph * Math.PI * 2) * 0.018 * (1 - run) * mv; G[C.hpitch] += 0.17 * run; G[C.cpitch] += 0.1 * run; G[C.lpitch] -= 0.04 * run;
       G[C.lf] = lerp(G[C.lf], lerp(0.05 - 0.34 * c, 0.26 - 0.5 * c, run), mv); G[C.lu] = lerp(G[C.lu], lerp(-0.92, -0.6 + 0.12 * Math.max(0, -c), run), mv); G[C.lo] = lerp(G[C.lo], lerp(0.17, 0.3, run), mv); G[C.lcurl] = lerp(G[C.lcurl], lerp(0.5, 1, run), mv); G[C.rf] += c * lerp(0.07, 0.12, run) * mv; G[C.ro] += 0.03 * run;
     }
-    this.T = G; const air = live && v.footAir > 0; this.leap = this.fresh ? +air : (this.leap || 0) + (air - (this.leap || 0)) * 0.25; if (this.leap > 0.01) { this.mix(LEAP, this.leap * ss(-2, 1.5, v.v[1])); this.mix(DROP, this.leap * (1 - ss(-4, 0.5, v.v[1]))); const w = this.leap * clamp01((-v.v[1] - 7) / 4); G[C.lu] += w * 0.6 * Math.sin(t * 13); G[C.lf] += w * 0.6 * Math.cos(t * 13); }
+    this.T = G; const air = live && v.footAir > 0 && !v.mount; this.leap = this.fresh ? +air : (this.leap || 0) + (air - (this.leap || 0)) * 0.25; if (this.leap > 0.01) { this.mix(LEAP, this.leap * ss(-2, 1.5, v.v[1])); this.mix(DROP, this.leap * (1 - ss(-4, 0.5, v.v[1]))); const w = this.leap * clamp01((-v.v[1] - 7) / 4); G[C.lu] += w * 0.6 * Math.sin(t * 13); G[C.lf] += w * 0.6 * Math.cos(t * 13); }
     this.slip = this.fresh ? v.skid : (this.slip || 0) + ((live ? v.skid : 0) - (this.slip || 0)) * 0.2; if (this.slip > 0.01) { this.mix(SKID, this.slip); G[C.lu] += Math.sin(t * 11) * 0.12 * this.slip; }
     if (live && v.climb > 0) {                              // hands on the edge, one knee up, press, stand
       const u = v.climb, e = Math.min(1, u * 6) * (1 - ss(0.8, 1, u)), y = v.climbH * (1 - smooth(u / 0.72)), up = clamp((y - 1.2) / 0.47, -0.95, 1.1), kn = ss(0.2, 0.55, u); G[C.hh] = lerp(G[C.hh], 0.74, e); G[C.hpitch] = lerp(G[C.hpitch], 0.15 + 0.5 * kn, e); G[C.cpitch] = lerp(G[C.cpitch], 0.35, e); G[C.lpitch] = lerp(G[C.lpitch], -0.2, e);
       for (const a of ['l', 'r']) { G[C[a + 'u']] = lerp(G[C[a + 'u']], a === 'l' ? up : Math.max(-0.85, up - 0.25), e); G[C[a + 'f']] = lerp(G[C[a + 'f']], 0.62 * (1 - 0.6 * kn), e); G[C[a + 'o']] = lerp(G[C[a + 'o']], 0.2, e); } G[C.lcurl] = lerp(G[C.lcurl], 0.7, e); G[C.ly] = lerp(G[C.ly], FLOOR + 0.42 * kn, e); G[C.lz] = lerp(G[C.lz], 0.08 + 0.2 * kn, e); G[C.ry] = lerp(G[C.ry], FLOOR + 0.05, e); G[C.rz] = lerp(G[C.rz], -0.1, e); G[C.rpt] = lerp(G[C.rpt], 0.6, e); G[C.lpt] = lerp(G[C.lpt], 0, e);
-    } else if (live && !air) {                              // soles follow the slope
+    } else if (live && !air && !v.swim && !v.mount) {       // soles follow the slope
       const sz = -(n[0] * f[0] + n[2] * f[2]) / Math.max(0.35, n[1]), sx = -(n[0] * f[2] - n[2] * f[0]) / Math.max(0.35, n[1]) * m; for (const i of [C.lx, C.rx]) { G[i + 1] += clamp(sz * G[i + 2] + sx * G[i], -0.24, 0.24); G[i + 4] -= clamp(Math.atan(sz), -0.6, 0.6) * (1 - this.slip) * 0.8; } G[C.hpitch] += clamp(sz, -0.5, 0.7) * 0.22; G[C.hh] -= Math.abs(clamp(sz, -0.6, 0.6)) * 0.05;
     }
+    const step = (n, on, r) => (this[n] = this.fresh ? +on : (this[n] || 0) + (on - (this[n] || 0)) * r); if (step('wet', live && v.swim && !v.climb ? 1 : 0, 0.13) > 0.01) this._swim(this.wet, v, sp, ph, t); if (step('sit', live && v.mount ? 1 : 0, 0.2) > 0.01) this._ride(this.sit, v, t);
     this.T = T; for (let i = 0; i < N; i++) T[i] += (G[i] - T[i]) * k;
+  }
+  /** Arms are posed from the shoulders' own tilt: this asks for a hand by the world's up and forward instead. */
+  _hand(G, a, o, up, fw, tilt) { const c = Math.cos(tilt), s = Math.sin(tilt); G[C[a + 'o']] = o; G[C[a + 'u']] = up * c + fw * s; G[C[a + 'f']] = fw * c - up * s; }
+  /** Treading water when still, front crawl when going somewhere. */
+  _swim(k, v, sp, ph, t) {
+    const H = _w; H.set(this.G); const go = Math.max(ss(0.5, 1.9, sp), clamp01(v.burst * 1.6)), w = ph * Math.PI * 2, top = DEPTH - DECK.top, tr = t * 3.4;
+    // upright: sculling hands, bicycle legs
+    const A = {}, F = {}; A.hh = (top - 0.6 + 0.02 * Math.sin(tr)) / this.leg; A.hz = -0.04; A.hpitch = 0.12; A.cpitch = 0.08; A.lpitch = -0.12; A.hyaw = 0; A.cyaw = 0.06 * Math.sin(tr * 0.5); A.croll = 0; A.lyaw = 0.4 * Math.sin(t * 0.5);
+    // prone: hips just under the surface
+    F.hh = (top - 0.2) / this.leg; F.hz = -0.3; F.hpitch = 1.32; F.cpitch = 0.1; F.lpitch = 0.42; F.hyaw = 0; F.cyaw = -0.42 * Math.sin(w); F.croll = 0; F.lyaw = 0;
+    for (const n in A) H[C[n]] = lerp(A[n], F[n], go); H[C.hroll] = 0;
+    for (const [a, s, q] of [['l', 1, w], ['r', -1, w + Math.PI]]) {
+      const c = Math.cos(tr + s), d = Math.sin(tr + s), y = Math.sin(q), up = y > 0 ? -0.62 * y : -0.5 * y, tilt = 0.45 * lerp(0.2, 1.42, go); this._hand(H, a, lerp(0.72 + 0.16 * c, y > 0 ? 0.1 : 0.12 - 0.3 * y, go), lerp(-0.36 + 0.07 * d, up, go), lerp(0.34 + 0.2 * d, 0.9 * Math.cos(q) + 0.05, go), tilt); H[C[a + 'e']] = lerp(0.3, 0.5, go); H[C[a + 'curl']] = 0.12;
+      const e = tr * 0.9 + (s > 0 ? 0 : Math.PI), kick = Math.sin(w * 3 + (s > 0 ? 0 : Math.PI)); H[C[a + 'x']] = s * lerp(0.13, 0.075, go); H[C[a + 'y']] = lerp(-0.12 + 0.13 * Math.max(-0.4, Math.sin(e)), top - 0.3 + 0.1 * kick, go); H[C[a + 'z']] = lerp(0.02 + 0.17 * Math.cos(e), -1.02, go); H[C[a + 'yw']] = s * 0.1; H[C[a + 'pt']] = lerp(0.35, 1.25 + 0.2 * kick, go); H[C[a + 'rl']] = 0;
+    }
+    H[C.flare] = 0.1; const { G } = this; for (let i = 0; i < N; i++) G[i] += (H[i] - G[i]) * k;
+  }
+  /** In the saddle: seat follows the back, stirrups follow the ribs, hands stay at the reins. */
+  _ride(k, v, t) {
+    const H = _w, { G } = this; H.set(G); const live = !!v.mount; if (live) { this.gp0 = v.pace; this.gp1 = v.walk; } const g = gait(this.gp0 || 0, this.gp1 || 0), fly = live && v.footAir > 0.04 ? 1 : 0; this.jmp = this.fresh ? fly : (this.jmp || 0) + (fly - (this.jmp || 0)) * 0.16; const j = this.jmp, bob = g.bob * (1 - fly), rock = g.rock * (1 - fly), lean = lerp(0.03, 0.5, g.run) + 0.32 * j, breathe = Math.sin(t * 1.9);
+    H[C.hx] = 0; H[C.hh] = (1.605 - DECK.top + bob + 0.055 * g.run + 0.1 * j) / this.leg; H[C.hz] = -0.13 - 0.5 * rock - 0.06 * g.run; H[C.hyaw] = 0; H[C.hpitch] = lean * 0.8 - rock * 0.5; H[C.hroll] = 0; H[C.cyaw] = 0; H[C.cpitch] = 0.06 + lean * 0.35 + breathe * 0.012; H[C.croll] = 0; H[C.lyaw] = (1 - g.on) * Math.sin(t * 0.43) * 0.5; H[C.lpitch] = 0.05; H[C.lroll] = 0; H[C.leanx] = H[C.leanz] = 0;
+    for (const [a, s] of [['l', 1], ['r', -1]]) { H[C[a + 'x']] = s * 0.345; H[C[a + 'y']] = 0.835 - DECK.top + bob; H[C[a + 'z']] = 0.06; H[C[a + 'yw']] = s * 0.32; H[C[a + 'pt']] = -0.12; H[C[a + 'rl']] = 0; this._hand(H, a, -0.13, -0.5 - 0.1 * lean, 0.62 - 0.38 * lean, 0.45 * (H[C.hpitch] + H[C.cpitch])); H[C[a + 'e']] = 0.35; H[C[a + 'curl']] = 1.15; } H[C.flare] = 0;
+    for (let i = 0; i < N; i++) G[i] += (H[i] - G[i]) * k;
   }
 
   _grind(k, v, live, t) {
@@ -234,4 +260,4 @@ export class Poser {
     this.tx = lx / h; const body = T[C.hyaw] + T[C.cyaw], rel = clamp(wrapPi(Math.atan2(lx, lz) - body), -1.25, 1.25); T[C.lyaw] = body + rel;
   }
 }
-const _s = new Float64Array(N);
+const _s = new Float64Array(N), _w = new Float64Array(N);

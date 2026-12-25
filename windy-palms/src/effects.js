@@ -33,6 +33,11 @@ export class Effects {
     const b = this.p, p = v.p;
     if (e.type === 'land' && !e.onGrind && e.speed > 2) b.burst(v.surf === SURF.SAND ? 'sand' : 'dust', p, [v.v[0] * 0.25, 0.2, v.v[2] * 0.25], Math.min(16, 3 + e.speed * 1.4), { spread: 1.6, up: 0.7 });
     else if (e.type === 'footLand' && e.speed > 5 || e.type === 'hopOn') b.burst(v.surf === SURF.SAND ? 'sand' : 'dust', p, [0, 0.2, 0], 5, { spread: 1, up: 0.5, size: 0.8 }); else if (e.type === 'step' && e.surf === SURF.SAND) b.burst('sand', p, [0, 0.4, 0], 2, { spread: 0.6 });
+    else if (e.type === 'dive') { const k = clamp01(((e.drop || 0) + e.speed * 0.4) / 14) * (e.horse ? 1.3 : 1), n = 10 + 40 * k; b.burst('splash', e.p, [e.v[0] * 0.15, 1.6 + 2.2 * k, e.v[2] * 0.15], n, { spread: 1.4 + 1.8 * k, up: 1.8 + 3 * k, size: 0.9 + 0.8 * k }); if (k > 0.3) b.burst('smoke', e.p, [0, 1, 0], 8 * k, { spread: 1.4, color: 0xe8f6fc }); }
+    else if (e.type === 'stroke') b.burst('splash', e.p, [v.v[0] * 0.2, e.big ? 1.6 : 0.9, v.v[2] * 0.2], e.big ? 14 : 4, { spread: e.big ? 1.4 : 0.6, up: e.big ? 1.5 : 0.9, size: 0.6 });
+    else if (e.type === 'swimOut') b.burst('splash', e.p, [0, 1.4, 0], 14, { spread: 1, up: 1.4, size: 0.7 }); else if (e.type === 'step' && e.wet) b.burst('splash', [p[0], p[1] + 0.25, p[2]], [v.v[0] * 0.3, 0.9, v.v[2] * 0.3], 3, { spread: 0.7, up: 0.8, size: 0.5 });
+    else if (e.type === 'hoof') { if (e.deep) b.burst('splash', [p[0], p[1] + 0.4, p[2]], [v.v[0] * 0.4, 1.4, v.v[2] * 0.4], 5, { spread: 1.2, up: 1.2, size: 0.8 }); else if (e.run || e.surf === SURF.SAND) b.burst(e.surf === SURF.SAND ? 'sand' : 'dust', p, [v.v[0] * 0.1, 0.4, v.v[2] * 0.1], e.surf === SURF.SAND ? 3 : 1, { spread: 0.9, up: 0.5, size: 0.8 }); }
+    else if (e.type === 'horseLand' || e.type === 'whoa' || e.type === 'dismount' && !e.fell) b.burst(v.surf === SURF.SAND ? 'sand' : 'dust', p, [0, 0.4, 0], e.type === 'horseLand' ? 12 : 6, { spread: 1.7, up: 0.8 });
     else if (e.type === 'pop') b.burst('dust', p, [0, 0.1, 0], 3, { spread: 0.6, up: 0.3, size: 0.7 });
     else if (e.type === 'bail') { b.burst('dust', p, [v.v[0] * 0.3, 0.6, v.v[2] * 0.3], 14, { spread: 2.4, up: 1.6 }); b.burst('star', [p[0], p[1] + 0.8, p[2]], [0, 1.5, 0], 7, { spread: 2.2, up: 1.6 }); if (e.impact > 9) b.burst('chip', p, [0, 2, 0], 9, { spread: 2.5, up: 2.5 }); }
     else if (e.type === 'splash') { b.burst('splash', e.p || p, [v.v[0] * 0.15, 3.2, v.v[2] * 0.15], 46, { spread: 2.8, up: 4.2, size: 1.5 }); b.burst('smoke', e.p || p, [0, 1, 0], 8, { spread: 1.6, color: 0xe8f6fc }); }
@@ -43,6 +48,7 @@ export class Effects {
   update(dt, v) {
     this.wind.update(v, this.cam); if (!dt) return; this.t += dt; if (this.t < 0.03) return; const n = Math.round(this.t / 0.03); this.t = 0; const p = v.p, b = this.p;
     if (v.mode === 'grind') { if (v.surf === SURF.METAL || v.grindKind === 'coping') b.burst('spark', p, [v.v[0] * 0.35, 0.5, v.v[2] * 0.35], n, { spread: 1.1, up: 1.3 }); else b.burst('dust', p, [0, 0.1, 0], n, { spread: 0.5, size: 0.6 }); }
+    else if (v.mode === 'foot' && v.swim && v.speed > 1.2) { const f = v.f; b.burst('splash', [p[0] - f[0] * 0.9, p[1] + 1.2, p[2] - f[2] * 0.9], [0, 1, 0], Math.random() < 0.5 * n ? 1 + (v.burst > 0.3 ? 2 : 0) : 0, { spread: 0.5, up: 0.8, size: 0.5 }); }
     else if (v.mode === 'ground' && v.speed > 2) { if (v.slide) b.burst('smoke', p, [v.v[0] * 0.2, 0.3, v.v[2] * 0.2], n, { spread: 0.7 }); else if (v.surf === SURF.SAND) b.burst('sand', p, [0, 0.8, 0], n, { spread: 0.8 }); else if (v.surf === SURF.GRASS || v.surf === SURF.ROCK) { if (Math.random() < 0.5) b.burst('dust', p, [0, 0.3, 0], n, { spread: 0.7 }); } }
   }
 }

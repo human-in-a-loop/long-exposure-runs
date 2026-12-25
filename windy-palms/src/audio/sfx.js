@@ -83,7 +83,16 @@ export class Sfx {
       }
       case 'settle': this.hit(LANDS[e.surf ?? s] || 'land', { g: 0.1 + 0.07 * e.speed, rate: j * 1.15 }); break;
       case 'push': this.hit('push', { g: 0.32, rate: j * (0.9 + 0.03 * (e.speed || 0)), pan: v?.goofy ? 0.15 : -0.15 }); break;
-      case 'step': { const w = clamp(e.speed / 5.6), soft = e.surf === SURF.SAND || e.surf === SURF.GRASS; this.hit(soft ? 'landSoft' : 'step', { g: (soft ? 0.13 : 0.16) + 0.16 * w, rate: j * (soft ? 1.7 : 0.92 + 0.12 * w), pan: 0.1 * e.side }); if (e.surf === SURF.WOOD || e.surf === SURF.METAL) this.hit(e.surf === SURF.WOOD ? 'landWood' : 'landMetal', { g: 0.05 + 0.05 * w, rate: j * 1.5 }); break; }
+      case 'dive': { const k = ramp(1, 13, (e.drop || 0) + e.speed * 0.5); this.hit('splash', { g: 0.24 + 0.6 * k, rate: j * (1.25 - 0.3 * k) }); break; }
+      case 'stroke': this.hit('stroke', { g: e.big ? 0.4 : 0.2, rate: j * (e.big ? 0.8 : 1), pan: 0.25 * (e.side || 0) }); break;
+      case 'swimOut': this.hit('stroke', { g: 0.35, rate: j * 0.75 }); this.hit('slap', { g: 0.3, rate: j * 0.8, at: 0.12 }); this.hit('stroke', { g: 0.2, rate: j * 1.3, at: 0.4 }); break;
+      case 'mount': this.hit('push', { g: 0.24, rate: j * 0.8 }); this.hit('snort', { g: 0.32, rate: j, at: 0.25 }); this.hit('neigh', { g: 0.34, rate: j, at: 0.6 }); break;
+      case 'dismount': this.hit('step', { g: 0.36, rate: j * 0.85, at: 0.1 }); this.hit(e.fell ? 'neigh' : 'snort', { g: 0.3, rate: j, at: 0.3 }); break;
+      case 'hoof': { const soft = e.surf === SURF.SAND || e.surf === SURF.GRASS || e.surf === SURF.ROCK, w = clamp(e.speed / 13.5); if (e.deep) this.hit('stroke', { g: 0.16 + 0.12 * w, rate: j * 1.2 }); else if (soft) this.hit('thud', { g: 0.1 + 0.14 * w, rate: j * 1.6 }); else this.hit('hoof', { g: (e.first ? 0.28 : 0.2) + 0.2 * w, rate: j * (e.surf === SURF.WOOD ? 0.75 : 1) * (e.first ? 0.92 : 1.04), pan: rnd(-0.15, 0.15) }); break; }
+      case 'horseJump': this.hit('snort', { g: 0.2, rate: j * 1.2 }); this.hit('whoosh', { g: 0.12, rate: 1.1, at: 0.05 }); break;
+      case 'horseLand': for (const at of [0, 0.06, 0.13, 0.17]) this.hit('hoof', { g: clamp(0.25 + 0.03 * e.speed, 0, 0.6), rate: rnd(0.8, 1), at }); this.hit('thud', { g: clamp(0.045 * e.speed, 0, 0.6), rate: 0.95 }); break;
+      case 'whoa': this.hit('neigh', { g: 0.4, rate: j * 1.1 }); this.hit('thud', { g: 0.3 }); break;
+      case 'step': { if (e.wet) { this.hit('stroke', { g: 0.16, rate: j * 1.5, pan: 0.1 * e.side }); break; } const w = clamp(e.speed / 5.6), soft = e.surf === SURF.SAND || e.surf === SURF.GRASS; this.hit(soft ? 'landSoft' : 'step', { g: (soft ? 0.13 : 0.16) + 0.16 * w, rate: j * (soft ? 1.7 : 0.92 + 0.12 * w), pan: 0.1 * e.side }); if (e.surf === SURF.WOOD || e.surf === SURF.METAL) this.hit(e.surf === SURF.WOOD ? 'landWood' : 'landMetal', { g: 0.05 + 0.05 * w, rate: j * 1.5 }); break; }
       case 'hopOff': this.hit('clack', { g: 0.3, rate: j * 0.9 }); this.hit('catch', { g: 0.4, rate: j, at: 0.16 }); break;
       case 'hopOn': this.hit(LANDS[s] || 'land', { g: 0.3, rate: j * 1.15 }); this.hit('push', { g: 0.2, rate: j, at: 0.05 }); break;
       case 'footJump': this.hit('push', { g: 0.2, rate: j * 1.25 }); break;

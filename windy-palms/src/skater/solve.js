@@ -46,13 +46,14 @@ export class Solver {
     }
     this._trunk();
     for (const s of SIDES) { this._leg(s); this._arm(s, X, gw > 0.002 && s.sign === -side ? gw : 0); }
-    if (ps.carry > 0) this._carry(X, ps.carry * ps.carry * (3 - 2 * ps.carry));
+    if (ps.carry > 0) this._carry(X, ps.carry * ps.carry * (3 - 2 * ps.carry), ps.back * ps.back * (3 - 2 * ps.back));
     this._loose(ps, dt, X);
   }
-  /** Off the board it goes under the right arm: wheels out, nose a little up, its lower edge in the hand. */
-  _carry(X, k) {
+  /** Off the board it goes under the right arm: wheels out, nose a little up, its lower edge in the hand. back: strapped across the back instead, to have both hands free. */
+  _carry(X, k, back) {
     const { P, q, t, fp, fq, rig } = this, h = rig.h, w = B.handR * 3; qYPR(q, 0, X[C.hyaw] + X[C.cyaw] * 0.5, -0.1 - X[C.rf] * 0.5 + X[C.hpitch] * 0.4, 0); qAxis(q, 4, 0, 0, 1, -Math.PI / 2 + 0.1); qMul(q, 0, q, 0, q, 4); qYPR(q, 4, X[C.hyaw] + X[C.cyaw] * 0.5, 0, 0); qRot(t, 0, q, 4, -0.062 * h, 0.03, 0.035);
-    for (let i = 0; i < 3; i++) fp[i] += (P[w + i] + t[i] - fp[i]) * k; fp[1] += Math.sin(k * Math.PI) * 0.12; qSlerp(fq, 0, fq, 0, q, 0, k);
+    for (let i = 0; i < 3; i++) t[i] += P[w + i]; if (back > 0) { const c = B.chest, Q = this.Q; qAxis(q, 4, 0, 0, 1, 0.42); q[8] = 0; q[9] = q[10] = Math.SQRT1_2; q[11] = 0; qMul(q, 4, q, 4, q, 8); qMul(q, 4, Q, c * 4, q, 4); qRot(t, 3, Q, c * 4, 0, 0.03 * h, -0.245 * h); for (let i = 0; i < 3; i++) t[i] += (P[c * 3 + i] + t[3 + i] - t[i]) * back; qSlerp(q, 0, q, 0, q, 4, back); }
+    for (let i = 0; i < 3; i++) fp[i] += (t[i] - fp[i]) * k; fp[1] += Math.sin(k * Math.PI) * 0.12; qSlerp(fq, 0, fq, 0, q, 0, k);
   }
   /** Fold the back so that a point at (ax,ay,az) from the spine moves towards (bx,by,bz). */
   _bend(ax, ay, az, bx, by, bz, a) {

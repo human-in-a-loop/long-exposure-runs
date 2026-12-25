@@ -11,6 +11,8 @@ import { calm } from './ui/dom.js';
 import { AudioEngine } from './audio/index.js';
 import { Life } from './life/index.js';
 import { Locals } from './locals.js';
+import { Horses } from './horses.js';
+import { hopOff } from './core/foot.js';
 import { Effects } from './effects.js';
 import { Drops, DROPS } from './world/drops.js';
 import { Replay, REPLAY_CAMS, blend } from './replay.js';
@@ -20,7 +22,7 @@ import { feel } from './haptics.js';
 import { BOUNDS, AREAS } from './world/layout.js';
 import { v3 } from './core/math.js';
 
-const DEFAULTS = { time: 'golden', look: null, goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, tips: true, buzz: true };
+const DEFAULTS = { time: 'golden', look: null, top: 'holiday', goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, tips: true, buzz: true };
 
 class Game {
   constructor() {
@@ -37,8 +39,8 @@ class Game {
     this.data = await buildWorld({ only: q.get('parts')?.split(','), onProgress: (k, label) => { this.ui.progress(k, label); return tick(); } });
     const d = this.data; this.world = d.world; this.spawns = d.spawns; this.r.setWorld(d); this.r.setTime(this.settings.time);
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
-    this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy });
-    this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.enable(this.settings.traffic); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r);
+    this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy, swims: true });
+    this.body = new SkaterView(this.r, this.world, { look: this.settings.look, top: this.settings.top }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.enable(this.settings.traffic); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r); this.horses = new Horses(this.world, this.life); this.sk.steeds = this.horses.list;
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
@@ -56,20 +58,24 @@ class Game {
   start() { this.audio.unlock(); this.state = 'play'; this.last = 0; }
   pause() { if (this.state === 'play') { this.state = 'pause'; this.ui.paused(true); this.audio.duck(true); } }
   resume() { if (this.state === 'pause') { this.audio.unlock(); this.state = 'play'; this.last = 0; this.ui.paused(false); this.audio.duck(false); } }
-  /** where: {spawn: id} | {p, yaw (radians), speed} | {marker: true} */
+  /** where: {spawn: id} | {p, yaw (radians), speed, foot} | {marker: true}. foot: arrive walking. */
   place(where) {
     let s = where; if (where.spawn) { const q = this.spawns.find((x) => x.id === where.spawn); if (!q) return; s = { p: q.p, yaw: q.yaw * Math.PI / 180 }; this.records.visited[q.id] = 1; } else if (where.marker) { if (!this.marker) return; s = this.marker; }
-    this.combo.bank(); this.sk.respawn({ p: v3(...s.p), yaw: s.yaw, speed: s.speed || 0 }); this.sk.drain(); this._jumped(); this.goals.event(PLACED, this.view); this.ui.event(PLACED);
+    this.combo.bank(); this.sk.respawn({ p: v3(...s.p), yaw: s.yaw, speed: s.speed || 0 }); if (s.foot) hopOff(this.sk); this.sk.drain(); this._jumped(); this.goals.event(PLACED, this.view); this.ui.event(PLACED);
   }
+  /** Next to the nearest horse, on foot, ready to climb on. */
+  toHorse() { const h = this.horses.nearest(this.view.p, this.view.mount); if (h) this.place({ ...this.horses.beside(h), foot: true }); return h; }
+  /** To the water's edge: the nearest good place to get in. */
+  toWater() { const p = this.view.p, d = (q) => Math.hypot(q[0] - p[0], q[2] - p[2]), q = SHORES.reduce((a, b) => (d(b) < d(a) ? b : a)); this.place({ p: q, yaw: q[3] * Math.PI / 180, foot: true }); }
   /** Go to where a dare starts. The flag then leads back there for another go. */
   toDare(id) {
     const at = this.goals.all.find((d) => d.id === id)?.at, q = typeof at === 'string' ? this.spawns.find((s) => s.id === at) : at && { p: at, yaw: at[3], speed: at[4] }; if (!q) return;
     this.marker = { p: v3(q.p[0], q.p[1], q.p[2]), yaw: q.yaw * Math.PI / 180, speed: q.speed }; if (q.id) this.records.visited[q.id] = 1; this.place({ marker: true }); this.ui.event(DARED);
   }
-  setMarker() { const k = this.sk, s = k.n[1] > 0 && (k.mode === 'ground' || k.mode === 'foot' && !k.foot.climb && k.foot.air <= 0) ? { p: k.p, f: k.f } : k.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event(MARKER); this.audio.event(MARKER, this.view); }
+  setMarker() { const k = this.sk, s = k.n[1] > 0 && (k.mode === 'ground' || k.mode === 'foot' && !k.foot.climb && !k.foot.swim && k.foot.air <= 0) && this.world.waterAt(k.p[0], k.p[2]) < k.p[1] ? { p: k.p, f: k.f } : k.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event(MARKER); this.audio.event(MARKER, this.view); }
   /** Change one setting and remember it. */
   set(k, v) {
-    this.still = 0; this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') { this.body.setLook(v); this.locals.me(v); } else if (k === 'quality') this.r.setQuality(v); else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); else if (k === 'locals') this.locals.enable(v); this.save();
+    this.still = 0; this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') { this.body.setLook(v); this.locals.me(v); } else if (k === 'top') this.body.setLook(this.body.look, v); else if (k === 'quality') this.r.setQuality(v); else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); else if (k === 'locals') this.locals.enable(v); this.save();
   }
   save() { const q = this.r?.pacer; if (q?.held > 20) this.sharp = { i: q.i, thin: q.thin }; this.disk.put({ settings: this.settings, records: this.records, sharp: this.sharp }); }
   /** A save that claude.ai kept: the better of each record, and the settings if this browser had none and nobody has touched them yet. */
@@ -85,7 +91,7 @@ class Game {
   get dropCount() { return this.pocket.count; }
   /** Put a ramp down ahead of the skater, or a little nearer or further if that spot is taken. */
   drop(id) {
-    const v = this.view, sp = Math.min(16, v.speed), yaw = v.speed > 1 ? Math.atan2(v.v[0], v.v[2]) : Math.atan2(v.f[0], v.f[2]); if (v.mode !== 'ground' && v.mode !== 'foot') return false;
+    const v = this.view, sp = Math.min(16, v.speed), yaw = v.speed > 1 ? Math.atan2(v.v[0], v.v[2]) : Math.atan2(v.f[0], v.f[2]); if (v.mode !== 'ground' && v.mode !== 'foot' || v.swim) return false;
     for (const gap of [4 + sp * 0.9, 3 + sp * 0.6, 7 + sp * 1.2, 11 + sp]) if (this.pocket.put(id, v.p, yaw, gap)) { this.ui.event({ type: 'dropped', id }); return true; } return false;
   }
   clearDrops() { this.pocket.clear(); }
@@ -110,7 +116,7 @@ class Game {
   }
   tick(dt) {
     if (this.state !== 'play') return; this.ui.input(this.inp, dt, this.view); this.inp.yaw = this.cam.heading; this.acc = Math.min(this.acc + dt * this.slow, 0.12); const sk = this.sk;
-    while (this.acc >= STEP) { this.acc -= STEP; const t = this.prev; this.prev = this.cur; this.cur = t; sk.step(STEP, this.inp); this.inp.flick = null; this.inp.jump = this.inp.hop = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); this.locals.step(sk); }
+    while (this.acc >= STEP) { this.acc -= STEP; const t = this.prev; this.prev = this.cur; this.cur = t; sk.step(STEP, this.inp); this.inp.flick = null; this.inp.jump = this.inp.hop = this.inp.ride = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); this.locals.step(sk); }
     this._blend(this.acc / STEP);
     this._plunge(); const v = this.view; if (v.mode === 'bail' && this.body.settled(v) && (v.bailT > 2.6 || (v.bailT > 0.7 && this.ui.wantsUp()))) this.stand();
     this.combo.tick(dt * this.slow, v.mode === 'grind' || v.manual || v.tow || v.slide || v.wallride || v.mode === 'air' || v.groundT < 0.15); this.records.topSpeed = Math.max(this.records.topSpeed, v.mode === 'bail' || v.mode === 'foot' ? 0 : v.speed);
@@ -140,18 +146,20 @@ class Game {
   }
   draw(dt) {
     if (this.state === 'replay') return this._drawReplay(dt);
-    const v = this.view, live = this.state === 'play' ? dt * this.slow : 0; this.body.update(live, v); this.life.update(this.state === 'pause' ? 0 : dt * this.slow, v); if (live > 0) this.life.note(this.rec.clock(this.acc / STEP)); this.locals.update(live, this.acc / STEP, v, this.r.camera); this.fx.update(live, v);
+    const v = this.view, live = this.state === 'play' ? dt * this.slow : 0; this.body.update(live, v); this.horses.update(live || (this.state === 'title' ? dt : 0), v); this.life.update(this.state === 'pause' ? 0 : dt * this.slow, v); if (live > 0) this.life.note(this.rec.clock(this.acc / STEP)); this.locals.update(live, this.acc / STEP, v, this.r.camera); this.fx.update(live, v);
     if (this.state === 'title' && !this.freeCam) this._attract(dt); else if (!this.freeCam) this.cam.update(this.state === 'pause' ? 0 : dt * this.slow, v, { focus: v.mode === 'bail' ? this.body.focus : null, portrait: this.portrait });
     this.audio.update(dt, v, this); this.ui.frame(dt, v); this.still = this.state === 'pause' && !this.freeCam ? this.still + 1 : 0;
     if (!(this.still > 3)) this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));      // the picture under the menu stays as it is, and the phone cool
   }
   _drawReplay(dt) {
-    const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; this.body.update(live, v); this.life.rewind(r.i); this.life.update(live, v); this.locals.drawReplay(dt, this.r.camera); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;
+    const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; this.body.update(live, v); this.horses.update(live, v, (h) => r.steed(h)); this.life.rewind(r.i); this.life.update(live, v); this.locals.drawReplay(dt, this.r.camera); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;
     r.camera(this.r.camera, this.cam, dt, focus, this.portrait); this.audio.update(dt, v, this); this.ui.frame(dt, v); this.r.render(dt, _p(focus || v.p));
   }
   /** Slow orbit round the skater behind the title. */
   _attract(dt) { this.t0 = (this.t0 || 0) + dt; const p = this.view.p, a = Math.atan2(this.view.f[0], this.view.f[2]) + 2.5 + Math.sin(this.t0 * 0.12) * 0.7, c = this.r.camera; c.position.set(p[0] + Math.sin(a) * 5.2, p[1] + 1.5, p[2] + Math.cos(a) * 5.2); c.up.set(0, 1, 0); c.lookAt(p[0], p[1] + 1.25, p[2]); if (c.fov !== 52) { c.fov = 52; c.updateProjectionMatrix(); } }
 }
+/** Good places to get wet: x, y, z, and the way to walk in. */
+const SHORES = [[-345, 0.3, 120, 270], [-345, 0.3, -90, 270], [100, -4.4, 25, 180], [-100, -4.4, -26, 0], [391, 51, 300, 90]];
 const PLACED = { type: 'placed' }, MARKER = { type: 'marker' }, DARED = { type: 'marker', dare: true };
 const _q = { x: 0, y: 0, z: 0 }, _p = (p) => { _q.x = p[0]; _q.y = p[1]; _q.z = p[2]; return _q; };
 

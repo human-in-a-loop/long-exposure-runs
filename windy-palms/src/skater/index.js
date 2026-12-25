@@ -2,7 +2,7 @@
 import { Group } from '../../vendor/three.min.js';
 import { TRICKS } from '../core/tricks.js';
 import { clamp, clamp01, damp } from '../core/math.js';
-import { LOOKS, figure } from './looks.js';
+import { LOOKS, TOPS, figure } from './looks.js';
 import { geometry, skinned, bodyMaterial, boardMaterial } from './mesh.js';
 import { boardMesh, boardTexture, BD, DECK } from './board.js';
 import { B, BONES, SWAP, qMul, qRot, qAxis } from './rig.js';
@@ -10,19 +10,19 @@ import { Poser, C } from './poses.js';
 import { Solver } from './solve.js';
 import { Ragdoll } from './ragdoll.js';
 
-export { LOOKS };
+export { LOOKS, TOPS };
 
 export class SkaterView {
-  constructor(renderer, world, { look } = {}) {
+  constructor(renderer, world, { look, top } = {}) {
     this.root = new Group(); renderer.actors.add(this.root); this.world = world; this.poser = new Poser(); this.doll = new Ragdoll(world); this.mat = bodyMaterial();
     this.focus = [0, 0, 0]; this.p = [0, 0, 0]; this.q = new Float64Array([0, 0, 0, 1]); this.t = new Float64Array(12); this.R = new Float64Array(BONES * 4); this.O = new Float64Array(BONES * 3); this.bp = [0, 0, 0]; this.bq = new Float64Array([0, 0, 0, 1]); this.s = new Float64Array(16); this.wheel = 0; this.turned = false; this.pv = [0, 0, 0];
-    this.setLook(look);
+    this.setLook(look, top);
   }
 
-  /** look: an entry of LOOKS or its id. */
-  setLook(look) {
-    const L = LOOKS.find((l) => l === look || l.id === look) || LOOKS[0]; if (this.look === L) return; this.look = L; if (this.body) { for (const m of [this.body, this.deck]) { this.root.remove(m); m.geometry.dispose(); m.skeleton.dispose(); } this.deck.material.uniforms.uMap.value?.dispose(); this.deck.material.dispose(); }
-    const f = figure(L); this.rig = f.rig; this.solver = new Solver(f.rig); this.doll.setRig(f.rig, this.solver.par); this.body = skinned(geometry(f.mesh), this.mat, BONES); this.deck = skinned(geometry(boardMesh(L.board)), boardMaterial(boardTexture(L.board)), BD.count); this.root.add(this.body, this.deck); this.reset();
+  /** look: an entry of LOOKS or its id. top: the id of one of TOPS, or nothing for their own clothes. */
+  setLook(look, top = this.top) {
+    const L = LOOKS.find((l) => l === look || l.id === look) || LOOKS[0]; if (this.look === L && this.top === top) return; this.look = L; this.top = top; if (this.body) { for (const m of [this.body, this.deck]) { this.root.remove(m); m.geometry.dispose(); m.skeleton.dispose(); } this.deck.material.uniforms.uMap.value?.dispose(); this.deck.material.dispose(); }
+    const f = figure(L, top); this.rig = f.rig; this.solver = new Solver(f.rig); this.poser.leg = f.rig.legLen; this.doll.setRig(f.rig, this.solver.par); this.body = skinned(geometry(f.mesh), this.mat, BONES); this.deck = skinned(geometry(boardMesh(L.board)), boardMaterial(boardTexture(L.board)), BD.count); this.root.add(this.body, this.deck); this.reset();
   }
   reset() { this.doll.on = false; this.turned = false; this.roll = 0; this.poser.reset(); this.solver.started = false; }
 

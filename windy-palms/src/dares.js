@@ -1,5 +1,5 @@
 // Dares: optional goals, judged from the same events and positions the HUD sees. Nothing is locked behind them.
-import { PLOTS, RIBBONS, DAM, EL } from './world/layout.js';
+import { PLOTS, RIBBONS, DAM, EL, RIVER } from './world/layout.js';
 
 const rect = (r, y0 = -20, y1 = 200) => [r.x0, y0, r.z0, r.x1, y1, r.z1];
 const inside = (p, b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5];
@@ -9,7 +9,7 @@ const onTracks = (p) => EL.pts.some((a, i) => { const b = EL.pts[(i + 1) % EL.pt
 const ends = (id) => { const l = RIBBONS[id].pts; return [l[Math.min(l.length - 1, 8)], l[l.length - 1]]; };
 
 // Each maker returns { event?(m, e, v), tick?(m, v) }; m is the dare's own scratch memory. Returning true completes it.
-const broke = (e) => e.type === 'bail' || e.type === 'splash' || e.type === 'placed' || e.type === 'respawn' || e.type === 'lift' || e.type === 'lost' || e.type === 'hopOff';
+const broke = (e) => e.type === 'bail' || e.type === 'splash' || e.type === 'placed' || e.type === 'respawn' || e.type === 'lift' || e.type === 'lost' || e.type === 'hopOff' || e.type === 'dive' || e.type === 'mount';
 /** A clean run from one box to another. */
 const run = (from, to) => ({ event(m, e) { if (broke(e)) m.on = false; return false; }, tick(m, v) { if (v.mode === 'foot') m.on = false; else if (inside(v.p, from)) m.on = true; return !!m.on && v.mode !== 'bail' && inside(v.p, to); } });
 const land = (ok, where) => ({ event: (m, e, v) => e.type === 'land' && (!where || inside(v.p, where)) && ok(e, v) });
@@ -27,6 +27,11 @@ const laps = (x, z, r0, r1, n, y = -99) => ({
   event(m, e) { if (broke(e)) m.sum = 0; return false; },
   tick(m, v) { const dx = v.p[0] - x, dz = v.p[2] - z, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx); if (d < r0 || d > r1 || v.p[1] < y || v.mode === 'foot') { m.sum = 0; m.a = undefined; return false; } if (m.a !== undefined) { let k = a - m.a; if (k > Math.PI) k -= Math.PI * 2; else if (k < -Math.PI) k += Math.PI * 2; m.sum = (m.sum || 0) + k; } m.a = a; return Math.abs(m.sum || 0) >= n * Math.PI * 2; },
 });
+
+/** Metres at a gallop without slowing to a walk. */
+const gallop = (n) => ({ tick(m, v) { if (!v.mount || v.mode !== 'foot' || v.pace < 6) { m.way = 0; m.p = null; return false; } if (m.p) m.way += Math.min(20, Math.hypot(v.p[0] - m.p[0], v.p[2] - m.p[2])); m.p = [...v.p]; return m.way >= n; } });
+/** In on one bank of the river, out on the other, under your own steam. */
+const across = () => ({ event(m, e) { const p = e.p, river = p && p[0] > RIVER.x0 && p[0] < RIVER.x1 && Math.abs(p[2]) < 24; if (e.type === 'dive' && river && !e.horse) m.side = Math.sign(p[2]); else if (e.type === 'swimOut') { const ok = river && m.side && Math.sign(p[2]) === -m.side; m.side = 0; return !!ok; } else if (e.type !== 'dive' && e.type !== 'splash' && broke(e)) m.side = 0; return false; } });
 
 const serpent = ends('serpent'), skyline = ends('skyline'), mid = (r) => [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2], flip = (e) => e.tricks.some((t) => /flip/i.test(t.name));
 const ON_THE_L = [-6, 7.25, -118.1, 270];
@@ -76,6 +81,8 @@ export const DARES = [
   { id: 'valet', at: [-271, 0.15, 248, 90], place: 'Park It Garage', text: 'Ride in from the beach road, up all four floors and out over the edge. One go.', ...run([-272, -0.5, 243, -266, 2.5, 253.5], [-254, 6, 254, -226, 13, 262]) },
   { id: 'cob', at: [-108, 0.15, -82, 90], place: 'The Twin Cobs', text: 'Get popped out of a cob.', ...gap('Kernel Panic') },
   { id: 'bean', at: 'pool', place: 'The Kidney Bean', text: 'Get 4 m of air out of the pool. Dry landing please.', ...land((e) => e.height >= 4, [149, -4, -171, 171, 20, -141]) },
+  { id: 'swim', at: [100, -4.4, 25, 180], place: 'The river', text: 'Swim from one bank to the other.', ...across() },
+  { id: 'horse', at: [-60, 104, -453, 0], place: 'On a horse', text: 'Gallop 300 metres without slowing down.', ...gallop(300) },
   { id: 'skitch', place: 'In traffic', text: 'Hold on behind a car for 100 metres.', tick: (m, v) => v.tow && v.towD >= 100 },
   { id: 'bus', place: 'In traffic', text: 'Hold on behind a bus for 250 metres.', event: (m, e) => e.type === 'towOff' && e.kind === 'bus' && e.dist >= 250 },
   { id: 'spin', place: 'Anywhere', text: 'Land a 720.', ...land((e) => Math.abs(e.spin) >= 700) },
