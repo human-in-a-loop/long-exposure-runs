@@ -40,7 +40,7 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 - **Pocket ramps**: put your own kicker, rail or quarter pipe down anywhere flat.
 - **Replay**: the last 12 seconds from five cameras, with slow motion.
 - **The traffic**: a loaf of bread on wheels, a marlin, a bus in sunglasses. Rest your right thumb behind one and it pulls you along; they stop for you if you fall.
-- **Dares**: 48 optional goals. Tap one in the pause menu and you stand where it starts. Nothing is locked behind them.
+- **Dares**: 52 optional goals. Tap one in the pause menu and you stand where it starts. Nothing is locked behind them.
 
 ## The iOS app
 
@@ -66,6 +66,7 @@ npm test                                    # physics, kit, replay, dares and th
 node tools/city.mjs --holes                 # whole-city check with random riders
 node tools/check.mjs parks/deepdish --plot deepDish
 node tools/lines.mjs                        # finds new lines for the other skaters; run it after changing the city
+node tools/preload.mjs                      # lists every script in index.html, so that they load side by side; run it after adding one
 node tools/shots.mjs --parts terrain,parks/deepdish --cam "200,30,120>200,0,160" --out /tmp/dish
 node tools/thumbs.mjs --at deepdish --plan "push 0-6; flick UL 3.4" --shots 3.6 --out /tmp/thumbs
 node tools/seat.mjs --port 7101 --out /tmp/me   # keeps the game open to be played move by move; the top of the file says how

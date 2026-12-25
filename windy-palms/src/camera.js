@@ -28,7 +28,7 @@ export class FollowCamera {
       let rate = lerp(1.6, 4.6, clamp01(vh / 9)) * (air ? 0.35 : 1) * (v.vert ? 0.12 : 1) * lerp(1, 0.4, steep);
       if (flip) { this.hang += dt; rate *= this.hang > (steep > 0.15 ? 0.75 : 0.3) ? 0.75 : 0.04; } else this.hang = Math.max(0, this.hang - dt * 2);
       this.yaw = wrapPi(this.yaw + d * damp(rate, dt));
-    } else if (v.mode === 'ground' && !bail && vh < 1.1) { const w = Math.atan2(v.f[0], v.f[2]) + (v.dir < 0 ? Math.PI : 0), d = wrapPi(w - this.yaw); if (Math.abs(d) < 2.4) this.yaw = wrapPi(this.yaw + d * damp(1.2, dt)); }
+    } else if (v.mode === 'ground' && !bail && vh < 1.1) { const sheer = v.up[1] < 0.35 && v.v[1] < 0, w = sheer ? Math.atan2(v.up[0], v.up[2]) : Math.atan2(v.f[0], v.f[2]) + (v.dir < 0 ? Math.PI : 0), d = wrapPi(w - this.yaw); if (Math.abs(d) < 2.4) this.yaw = wrapPi(this.yaw + d * damp(1.2, dt)); }
     if (this.orbitT > 0) this.orbitT -= dt; else { this.orbit *= Math.exp(-2.6 * dt); this.lift *= Math.exp((foot ? -0.35 : -2.6) * dt); }
 
     const fall = clamp01(-v.v[1] / 22), rise = clamp01(v.v[1] / 12), big = clamp01((v.height || 0) / 7), fast = clamp01((sp - 6) / 22);
@@ -44,7 +44,7 @@ export class FollowCamera {
 
     // keep out of walls and above the ground; rather look over what stands behind us than be pushed into the skater's back
     let climb = 0, room = this._room(yaw, this.pitch); if (room < this.dist * 0.75) { let best = room / this.dist; for (const e of [0.2, 0.42, 0.7]) { const s = this._room(yaw, this.pitch + e) / this.dist - e * 0.35; if (s > best + 0.05) { best = s; climb = e; } } }
-    this.climb = k ? this.climb + (climb - this.climb) * damp(climb > this.climb ? 6 : 1.4, dt) : climb; const pitch = Math.min(1.4, this.pitch + this.climb), cp = Math.cos(pitch), dx = -Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = -Math.cos(yaw) * cp;
+    this.climb = k ? this.climb + (climb - this.climb) * damp(climb > this.climb ? 6 : 1.4, dt) : climb; const pitch = Math.min(v.mode === 'ground' && v.up[1] < 0.35 && v.v[1] < 0 ? 1.5 : 1.4, this.pitch + this.climb), cp = Math.cos(pitch), dx = -Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = -Math.cos(yaw) * cp;
     let D = this.climb > 0.01 ? this._room(yaw, pitch) : room;
     this.clear = k ? (D < this.clear ? D : Math.min(D, this.clear + dt * 5)) : D; D = Math.min(D, this.clear);
     let x = T[0] + dx * D, y = T[1] + dy * D, z = T[2] + dz * D; const free = this.w.raycast(x, y, z, 0, 1, 0, 1.2, hit) ? Math.max(0, hit.t - 0.1) : 1.2; if (this.w.raycast(x, y + free, z, 0, -1, 0, free + 0.35, hit)) y = Math.max(y, hit.y + 0.35);

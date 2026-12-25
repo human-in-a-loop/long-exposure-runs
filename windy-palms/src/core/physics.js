@@ -404,7 +404,7 @@ export class Skater {
     // body against walls and ledges while flying
     if (this.airT > 0.08 && w.sphere(p[0] + up[0] * 0.9, p[1] + up[1] * 0.9, p[2] + up[2] * 0.9, 0.28, _sph)) {
       set(_a, _sph.x, _sph.y, _sph.z); const vi = -dot(v, _a);
-      if (vi > 0 && !(L && tl < 0.15 && dot(_a, L.n) > 0.5)) { if (vi > 7.5) return this._bail('wall', vi); addS(p, p, _a, _sph.depth); addS(v, v, _a, vi * 1.05); this.pred = null; if (vi > 2.5) this.emit('wall', { speed: vi }); }
+      if (vi > 0 && !(L && tl < 0.15 && dot(_a, L.n) > 0.5)) { if (vi > (_sph.surf === SURF.SOFT ? 16 : 7.5)) return this._bail('wall', vi); addS(p, p, _a, _sph.depth); addS(v, v, _a, vi * 1.05); this.pred = null; if (vi > 2.5) this.emit('wall', { speed: vi }); }
     }
   }
 
