@@ -89,6 +89,6 @@ export function buildDome(b) {
     b.at(0, 0, -18.5, () => { for (const s of [-1, 1]) lights(b, [s * 7.2, 7.6, 3], [s * 24.5, 6.6, 22], { n: 7, sag: 1.6 }); });
     for (const s of [-1, 1]) b.cyl(s * 24.5, 0, 3.5, 0.09, 6.7, 0.06, 6, { c: MINT2, mat: MAT.METAL, solid: false });
     b.spawn({ id: 'dome', name: 'The Dome', p: [0, 0.02, EDGE - 1], yaw: 0, desc: 'Top of the city. Push once and the red run does the rest.', icon: 'dome', order: 1 });
-    b.zone({ name: 'The Dome', sub: 'Observatory plaza', box: [-37, -3, -37, 37, 30, 36] });
+    b.zone({ name: 'The Dome', sub: 'Best view, worst brakes', box: [-37, -3, -37, 37, 30, 36] });
   });
 }

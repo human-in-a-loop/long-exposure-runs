@@ -143,7 +143,7 @@ export function hillY(x, z) {
 export const LANE = 3.3;
 /** Area names shown when you roll into them: first match wins. y0 / y1 optional. */
 export const AREAS = [
-  { name: 'Halsted Hills', box: [-430, 8, -556, 466, 400, -207] }, { name: 'The Loop', box: [-127, -2, -207, 127, 400, 47] }, { name: 'The Riverwalk', box: [-303, -7, -33, 193, -1, 33] },
-  { name: 'Pulaski Palms', box: [-287, -2, 113, 287, 60, 207] }, { name: 'Lakeshore', box: [-303, -7, -207, -193, 60, 287] }, { name: 'Sandbar Beach', box: [-430, -7, -207, -303, 40, 287] },
-  { name: 'Fairfax Flats', box: [113, -2, -207, 287, 90, 113] }, { name: 'The Ditch', box: [-380, -8, 287, 300, 40, 387] }, { name: 'Chrome District', box: [-207, -2, 33, 127, 120, 127] },
+  { name: 'Halsted Hills', sub: 'Downhill from here', box: [-430, 8, -556, 466, 400, -207] }, { name: 'The Loop', sub: 'You always end up back here', box: [-127, -2, -207, 127, 400, 47] }, { name: 'The Riverwalk', sub: 'Mind the wet bit', box: [-303, -7, -33, 193, -1, 33] },
+  { name: 'Pulaski Palms', sub: 'More ramps than parking', box: [-287, -2, 113, 287, 60, 207] }, { name: 'Lakeshore', sub: 'Lake effect, no snow', box: [-303, -7, -207, -193, 60, 287] }, { name: 'Sandbar Beach', sub: 'Technically a lake', box: [-430, -7, -207, -303, 40, 287] },
+  { name: 'Fairfax Flats', sub: 'Dry pools, warm nights', box: [113, -2, -207, 287, 90, 113] }, { name: 'The Ditch', sub: 'No swimming', box: [-380, -8, 287, 300, 40, 387] }, { name: 'Chrome District', sub: 'Shiny on purpose', box: [-207, -2, 33, 127, 120, 127] },
 ];

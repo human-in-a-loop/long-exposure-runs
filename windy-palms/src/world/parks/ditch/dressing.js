@@ -71,7 +71,7 @@ export function buildDressing(b) {
   const T = BOARD, a = T.yaw * Math.PI / 180, go = 1;           // on the first of the slope, so it rolls by itself
   b.spawn({ id: 'ditch', name: 'The Ditch', p: [T.x + Math.sin(a) * go, T.h - 0.1, T.z + Math.cos(a) * go], yaw: T.yaw, desc: 'A river of paint without the river.', icon: 'pipe', order: 11 });
   b.spawn({ id: 'nowhere', name: 'Exit to Nowhere', p: out, yaw: 180, desc: 'The freeway stops here. You do not have to.', icon: 'ramp', order: 13 });
-  b.zone({ name: 'The Spillway', sub: 'Mind the drop', box: [284, -7, 305, 386, 75, 369] }); b.zone({ name: 'Nowhere Ramp', sub: 'Exit only', box: [-255, 3, 340, -160, 45, 466] }); b.zone({ name: 'The Burrow', sub: 'Lights on', box: [-27, -7, 305.5, 61, -0.3, 312.5] }); b.zone({ name: 'The Ditch', sub: 'No swimming', box: [-395, -8, 287, 296, 12, 387] });
+  b.zone({ name: 'The Spillway', sub: 'Runs fastest dry', box: [284, -7, 305, 386, 75, 369] }); b.zone({ name: 'Nowhere Ramp', sub: 'Exit only', box: [-255, 3, 340, -160, 45, 466] }); b.zone({ name: 'The Burrow', sub: 'Lights on', box: [-27, -7, 305.5, 61, -0.3, 312.5] }); b.zone({ name: 'The Ditch', sub: 'No swimming', box: [-395, -8, 287, 296, 12, 387] });
   const g = (name, pts, a, c) => b.gap({ name, pts, a, b: c });
   g('No Lifeguard', 600, [2, -1, 317, 20, 2.5, 331], [-22, -6, 322, 10, -1.6, 348]);
   g('Monsoon Gap', 2500, [230, -5, 331, 236, 0, 343], [176, -7, 328, 213, 0, 346]); g('High Water Mark', 1200, [94, -6, 332, 101, 0, 342], [50, -4.6, 330, 88, 0, 344]);

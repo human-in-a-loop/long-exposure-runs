@@ -302,7 +302,7 @@ function lifts(b) {
   });
   // Whoever misses the pads rolls on between the posts. Soft lines keep him off them and bring him out on the south side, past the walls of the landing hills.
   L(b, ZB, () => { const out = [[23, 140], [25, 158]]; lane(b, [[0, 16], [0, 88.5], [13, 108.5], [15.5, 117], ...out], 7, 0.7); lane(b, [[15.5, 16], [15.5, 112], ...out], 6, 0.7); lane(b, [[-12, 16], [-12, 100]], 4, 0.6); });
-  b.zone({ name: 'Big Shoulders', sub: 'Mind the street', box: [127, -1, 207, 273, 90, 273] }); b.zone({ name: 'Big Shoulders', sub: 'Landing side', box: [-193, -1, 207, 113, 90, 273] });
+  b.zone({ name: 'Big Shoulders', sub: 'Look both ways. Then jump.', box: [127, -1, 207, 273, 90, 273] }); b.zone({ name: 'Big Shoulders', sub: 'Landing side', box: [-193, -1, 207, 113, 90, 273] });
 }
 
 function bleachers(b, w, rows, c) {
