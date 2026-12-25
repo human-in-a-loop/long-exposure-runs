@@ -12,7 +12,7 @@ export function blend(o, a, b, k) {
 }
 
 export class Replay {
-  constructor(skater, world) { this.sk = skater; this.w = world; this.ring = Array.from({ length: N }, () => skater.snapshot({})); this.view = skater.snapshot({}); this.events = []; this.clear(); this.state = { t: 0, length: 0, cam: 'chase', playing: true, speed: 1 }; }
+  constructor(skater, world, strict) { this.strict = strict; this.sk = skater; this.w = world; this.ring = Array.from({ length: N }, () => skater.snapshot({})); this.view = skater.snapshot({}); this.events = []; this.clear(); this.state = { t: 0, length: 0, cam: 'chase', playing: true, speed: 1 }; }
   clear() { this.n = 0; this.odd = 0; this.cuts = new Set(); this.events.length = 0; }
   get length() { return Math.max(0, Math.min(this.n, N) - 1) / RATE; }
   get _first() { return Math.max(0, this.n - N); }
@@ -31,7 +31,7 @@ export class Replay {
   set(o) { const s = this.state; if (o.cam && o.cam !== s.cam) { s.cam = o.cam; this.fresh = true; } if (o.speed) s.speed = clamp(o.speed, 0.1, 2); if (o.playing !== undefined) { s.playing = o.playing; if (s.playing && s.t >= s.length - 0.02 && o.t === undefined) this._seek(0); } if (o.t !== undefined) this._seek(o.t); }
   /** A tumble has to be played from its first moment, so a jump into one lands on its start. */
   _seek(t) {
-    let i = clamp(Math.round(t * RATE) + this.at, this.at, this.end); while (i > this.at && this.ring[i % N].mode === 'bail' && !this.cuts.has(i)) i--;
+    let i = clamp(Math.round(t * RATE) + this.at, this.at, this.end); while (!this.strict && i > this.at && this.ring[i % N].mode === 'bail' && !this.cuts.has(i)) i--;
     this.i = i; this.state.t = (i - this.at) / RATE; copyView(this.view, this.ring[i % N]); this.out.reset(); this.fresh = true;
   }
   /** Advance and return the view to draw. */

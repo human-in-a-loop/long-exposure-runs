@@ -14,18 +14,17 @@ import { Locals } from './locals.js';
 import { Effects } from './effects.js';
 import { Drops, DROPS } from './world/drops.js';
 import { Replay, REPLAY_CAMS, blend } from './replay.js';
+import { Save } from './save.js';
 import { Dares } from './dares.js';
 import { feel } from './haptics.js';
 import { BOUNDS, AREAS } from './world/layout.js';
 import { v3 } from './core/math.js';
 
-const KEY = 'windy-palms-v1';
 const DEFAULTS = { time: 'golden', look: null, goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, tips: true, buzz: true };
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 
 class Game {
   constructor() {
-    const s = load(); this.settings = { ...DEFAULTS, ...(s.settings || {}) }; this.records = { best: 0, bestAir: 0, topSpeed: 0, longGrind: 0, bill: 0, gaps: {}, visited: {}, dares: {}, total: 0, ...(s.records || {}) }; this.sharp = s.sharp; this.marker = null;
+    this.disk = new Save(); const s = this.disk.data; this.settings = { ...DEFAULTS, ...(s.settings || {}) }; this.records = { best: 0, bestAir: 0, topSpeed: 0, longGrind: 0, bill: 0, gaps: {}, visited: {}, dares: {}, total: 0, ...(s.records || {}) }; this.sharp = s.sharp; this.marker = null;
     /** 'loading' | 'title' | 'play' | 'pause' | 'replay' */
     this.state = 'loading'; this.still = 0; this.inp = emptyInput(); this.acc = 0; this.last = 0; this.slow = 1; this.area = ''; this.zoneT = 0; this.saveT = 0;
   }
@@ -39,7 +38,7 @@ class Game {
     const d = this.data; this.world = d.world; this.spawns = d.spawns; this.r.setWorld(d); this.r.setTime(this.settings.time);
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
     this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy });
-    this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r);
+    this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.enable(this.settings.traffic); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r);
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
@@ -49,6 +48,7 @@ class Game {
     document.addEventListener('visibilitychange', seen); if (globalThis.IntersectionObserver) (this.watch = new IntersectionObserver((l) => { const on = l[l.length - 1].isIntersecting; shown = shown || on; if (away !== (shown && !on)) { away = !away; seen(); } })).observe(canvas);      // the page around the game can put it out of sight without hiding the tab
     canvas.addEventListener('webglcontextrestored', () => { this.still = 0; });
     this.ui.progress(0.97, 'Tuning the sunset'); await tick(); await this.r.warm({ x: this.view.p[0], y: this.view.p[1], z: this.view.p[2] });
+    await Promise.race([this.disk.old.then((o) => { if (o) { this._restore(o); this.save(); } this.disk.open(); }).catch(() => {}), new Promise((ok) => setTimeout(ok, 2000))]);
     this.state = 'title'; this.ui.progress(1, 'Ready'); this.ui.ready(state); requestAnimationFrame((t) => this.frame(t));
   }
 
@@ -66,12 +66,17 @@ class Game {
     const at = this.goals.all.find((d) => d.id === id)?.at, q = typeof at === 'string' ? this.spawns.find((s) => s.id === at) : at && { p: at, yaw: at[3], speed: at[4] }; if (!q) return;
     this.marker = { p: v3(q.p[0], q.p[1], q.p[2]), yaw: q.yaw * Math.PI / 180, speed: q.speed }; if (q.id) this.records.visited[q.id] = 1; this.place({ marker: true }); this.ui.event(DARED);
   }
-  setMarker() { const s = this.sk.mode === 'ground' || this.sk.mode === 'foot' ? { p: this.sk.p, f: this.sk.f } : this.sk.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event(MARKER); this.audio.event(MARKER, this.view); }
+  setMarker() { const k = this.sk, s = k.n[1] > 0 && (k.mode === 'ground' || k.mode === 'foot' && !k.foot.climb && k.foot.air <= 0) ? { p: k.p, f: k.f } : k.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event(MARKER); this.audio.event(MARKER, this.view); }
   /** Change one setting and remember it. */
   set(k, v) {
     this.still = 0; this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') { this.body.setLook(v); this.locals.me(v); } else if (k === 'quality') this.r.setQuality(v); else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); else if (k === 'locals') this.locals.enable(v); this.save();
   }
-  save() { const q = this.r?.pacer; if (q?.held > 20) this.sharp = { i: q.i, thin: q.thin }; try { localStorage.setItem(KEY, JSON.stringify({ settings: this.settings, records: this.records, sharp: this.sharp })); } catch { /* private mode: play on without saving */ } }
+  save() { const q = this.r?.pacer; if (q?.held > 20) this.sharp = { i: q.i, thin: q.thin }; this.disk.put({ settings: this.settings, records: this.records, sharp: this.sharp }); }
+  /** A save that claude.ai kept: the better of each record, and the settings if this browser had none and nobody has touched them yet. */
+  _restore(o) {
+    const best = (a, b) => { for (const k in b) a[k] = typeof b[k] === 'number' ? Math.max(a[k] || 0, b[k]) : best(a[k] || {}, b[k]); return a; }; best(this.records, o.records); this.combo.best = this.records.best; this.goals._list();
+    if (!this.disk.had) for (const k in o.settings) if (k in DEFAULTS && this.settings[k] === DEFAULTS[k] && o.settings[k] !== DEFAULTS[k]) this.set(k, o.settings[k]); this.ui.touch?.swap();
+  }
   get times() { return TIMES; }
   resize() { this.still = 0; this.r.resize(); this.portrait = this.r.h > this.r.w; this.ui.resize(this.r.w, this.r.h); }
 
@@ -91,7 +96,7 @@ class Game {
     if (!this.canReplay || (this.state !== 'play' && this.state !== 'pause')) return false; this.back = this.state; this.state = 'replay';
     this.rec.start({ reset: () => this.body.reset(), event: (e, v) => { this.body.event(e, v); this.audio.event(e, v); this.fx.event(e, v); } }); this.locals.startReplay(); this.audio.duck(false); return true;
   }
-  replaySet(o) { if (this.state === 'replay') { this.rec.set(o); this.locals.replaySet(o); } }
+  replaySet(o) { if (this.state === 'replay') { this.rec.set(o); this.locals.replaySet(o.t === undefined ? o : { ...o, t: this.rec.state.t }); } }
   stopReplay() { if (this.state !== 'replay') return; this.state = this.back; this.last = 0; this.audio.duck(this.state === 'pause'); this.body.reset(); this.life.rewind(); this.locals.stopReplay(); if (this.cur.mode === 'bail') this.stand(); else { this._blend(1); this.cam.snap(this.view); } }
   get dares() { return this.goals ? this.goals.list : []; }
   _dares(list) { for (const e of list) { if (this.settings.buzz) feel(e); this.ui.event(e); this.audio.event(e, this.view); this.fx.party(this.view); this.save(); } }
@@ -100,14 +105,15 @@ class Game {
   // ------------------------------------------------------------------ loop
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); if (this.manual) return;
-    const ms = this.last ? now - this.last : 16.7; this.last = now; if (this.state !== 'pause' && !(self !== top && (this.state === 'title' || this.ui.wake))) this.r.pace(ms);      // an iPhone runs a frame nobody has touched yet at half speed: that says nothing about the phone this.tick(Math.min(ms / 1000, 0.1)); this.draw(Math.min(ms / 1000, 0.1));
+    const ms = this.last ? now - this.last : 16.7; this.last = now; if (this.state !== 'pause' && !(self !== top && (this.state === 'title' || this.ui.wake))) this.r.pace(ms);      // an iPhone runs a frame nobody has touched yet at half speed: that says nothing about the phone
+    this.tick(Math.min(ms / 1000, 0.1)); this.draw(Math.min(ms / 1000, 0.1));
   }
   tick(dt) {
     if (this.state !== 'play') return; this.ui.input(this.inp, dt, this.view); this.inp.yaw = this.cam.heading; this.acc = Math.min(this.acc + dt * this.slow, 0.12); const sk = this.sk;
-    while (this.acc >= STEP) { this.acc -= STEP; const t = this.prev; this.prev = this.cur; this.cur = t; sk.step(STEP, this.inp); this.inp.flick = null; this.inp.jump = this.inp.hop = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); if (this.locals.on) this.locals.step(sk); }
+    while (this.acc >= STEP) { this.acc -= STEP; const t = this.prev; this.prev = this.cur; this.cur = t; sk.step(STEP, this.inp); this.inp.flick = null; this.inp.jump = this.inp.hop = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); this.locals.step(sk); }
     this._blend(this.acc / STEP);
     this._plunge(); const v = this.view; if (v.mode === 'bail' && this.body.settled(v) && (v.bailT > 2.6 || (v.bailT > 0.7 && this.ui.wantsUp()))) this.stand();
-    this.combo.tick(dt, v.mode === 'grind' || v.manual || v.tow || v.slide || v.wallride || v.mode === 'air' || v.groundT < 0.15); this.records.topSpeed = Math.max(this.records.topSpeed, v.mode === 'bail' ? 0 : v.speed);
+    this.combo.tick(dt * this.slow, v.mode === 'grind' || v.manual || v.tow || v.slide || v.wallride || v.mode === 'air' || v.groundT < 0.15); this.records.topSpeed = Math.max(this.records.topSpeed, v.mode === 'bail' || v.mode === 'foot' ? 0 : v.speed);
     this._area(dt); if ((this.saveT += dt) > 15) { this.saveT = 0; this.save(); }
   }
   stand() { this.sk.respawn('here'); this._events(); this._jumped(); }

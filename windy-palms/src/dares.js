@@ -1,15 +1,17 @@
 // Dares: optional goals, judged from the same events and positions the HUD sees. Nothing is locked behind them.
-import { PLOTS, RIBBONS, DAM } from './world/layout.js';
+import { PLOTS, RIBBONS, DAM, EL } from './world/layout.js';
 
 const rect = (r, y0 = -20, y1 = 200) => [r.x0, y0, r.z0, r.x1, y1, r.z1];
 const inside = (p, b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5];
 const around = (p, r, h = 12) => [p[0] - r, p[1] - h, p[2] - r, p[0] + r, p[1] + h, p[2] + r];
+/** Close to the railway line, seen from above. */
+const onTracks = (p) => EL.pts.some((a, i) => { const b = EL.pts[(i + 1) % EL.pts.length], dx = b[0] - a[0], dz = b[2] - a[2], k = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[2] - a[2]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - a[0] - dx * k, p[2] - a[2] - dz * k) < 6; });
 const ends = (id) => { const l = RIBBONS[id].pts; return [l[Math.min(l.length - 1, 8)], l[l.length - 1]]; };
 
 // Each maker returns { event?(m, e, v), tick?(m, v) }; m is the dare's own scratch memory. Returning true completes it.
 const broke = (e) => e.type === 'bail' || e.type === 'splash' || e.type === 'placed' || e.type === 'respawn' || e.type === 'lift' || e.type === 'lost' || e.type === 'hopOff';
 /** A clean run from one box to another. */
-const run = (from, to) => ({ event(m, e) { if (broke(e)) m.on = false; return false; }, tick(m, v) { if (inside(v.p, from)) m.on = true; return !!m.on && v.mode !== 'bail' && inside(v.p, to); } });
+const run = (from, to) => ({ event(m, e) { if (broke(e)) m.on = false; return false; }, tick(m, v) { if (v.mode === 'foot') m.on = false; else if (inside(v.p, from)) m.on = true; return !!m.on && v.mode !== 'bail' && inside(v.p, to); } });
 const land = (ok, where) => ({ event: (m, e, v) => e.type === 'land' && (!where || inside(v.p, where)) && ok(e, v) });
 /** Any one of these named gaps. `gaps` lets the tests check that the names exist in the city. */
 const gap = (...names) => ({ gaps: names, event: (m, e) => e.type === 'gap' && names.includes(e.name) });
@@ -19,11 +21,11 @@ const over = (type, key, n, where) => ({ event: (m, e, v) => e.type === type && 
 /** Up one side of a loop, over the top with wheels on, and out again. */
 const looped = (where) => ({ event(m, e) { if (broke(e) || e.type === 'launch') m.top = false; return false; }, tick(m, v) { if (!inside(v.p, where) || v.mode !== 'ground') return false; if (v.up[1] < -0.75) m.top = true; return !!m.top && v.up[1] > 0.9; } });
 /** From a box to a named gap without a fall between. */
-const then = (from, name) => ({ gaps: [name], event(m, e) { if (broke(e)) m.on = false; return !!m.on && e.type === 'gap' && e.name === name; }, tick(m, v) { if (inside(v.p, from)) m.on = true; return false; } });
+const then = (from, name) => ({ gaps: [name], event(m, e) { if (broke(e)) m.on = false; return !!m.on && e.type === 'gap' && e.name === name; }, tick(m, v) { if (v.mode === 'foot') m.on = false; else if (inside(v.p, from)) m.on = true; return false; } });
 /** Laps round a centre without falling, counted by angle. y: not lower than this. */
 const laps = (x, z, r0, r1, n, y = -99) => ({
   event(m, e) { if (broke(e)) m.sum = 0; return false; },
-  tick(m, v) { const dx = v.p[0] - x, dz = v.p[2] - z, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx); if (d < r0 || d > r1 || v.p[1] < y) { m.sum = 0; m.a = undefined; return false; } if (m.a !== undefined) { let k = a - m.a; if (k > Math.PI) k -= Math.PI * 2; else if (k < -Math.PI) k += Math.PI * 2; m.sum = (m.sum || 0) + k; } m.a = a; return Math.abs(m.sum || 0) >= n * Math.PI * 2; },
+  tick(m, v) { const dx = v.p[0] - x, dz = v.p[2] - z, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx); if (d < r0 || d > r1 || v.p[1] < y || v.mode === 'foot') { m.sum = 0; m.a = undefined; return false; } if (m.a !== undefined) { let k = a - m.a; if (k > Math.PI) k -= Math.PI * 2; else if (k < -Math.PI) k += Math.PI * 2; m.sum = (m.sum || 0) + k; } m.a = a; return Math.abs(m.sum || 0) >= n * Math.PI * 2; },
 });
 
 const serpent = ends('serpent'), skyline = ends('skyline'), mid = (r) => [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2], flip = (e) => e.tricks.some((t) => /flip/i.test(t.name));
@@ -60,7 +62,7 @@ export const DARES = [
   { id: 'chrome', at: 'chrome', place: 'Chrome Plaza', text: 'The whole line: the dozen, the bearing and the seven.', ...chain('The Whole Dozen', 'Loose Bearing', 'Lucky Seven') },
   { id: 'commute', at: ON_THE_L, place: 'Up on the L', text: 'Take the L from State & Sunset to Chrome Plaza. On your board.', ...run([-27, 6.5, -128, 27, 12, -112], [-128, 6.5, 57, -112, 12, 103]) },
   { id: 'round', at: ON_THE_L, place: 'Up on the L', text: 'Ride the L all the way round. Mind the trains.', ...laps(0, 0, 105, 175, 1, 6) },
-  { id: 'rail', at: ON_THE_L, place: 'Up on the L', text: 'Grind 30 m of railway track.', event: (m, e, v) => e.type === 'grindOff' && e.dist >= 30 && v.p[1] > 6 && Math.abs(v.p[0]) < 130 && Math.abs(v.p[2]) < 130 },
+  { id: 'rail', at: ON_THE_L, place: 'Up on the L', text: 'Grind 30 m of railway track.', event: (m, e, v) => e.type === 'grindOff' && e.dist >= 30 && v.p[1] > 6 && v.p[1] < 10 && onTracks(v.p) },
   { id: 'slide', at: 'lstation', place: 'State & Sunset', text: 'Take the slide off the L and jump the bridge without falling.', ...then([-27, 6.5, -118, -19, 11, -111], 'Mind the Gap Bridge') },
   { id: 'bridge', at: [-40, 0.05, -60, 0], place: 'Melrose Street', text: 'Jump the half open bridge.', ...gap('Mind the Gap Bridge') },
   { id: 'drink', at: 'riverwalk', place: 'The Riverwalk', text: 'Jump the wet bit.', ...gap('The Long Drink') },

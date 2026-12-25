@@ -94,7 +94,7 @@ export class Hud {
     // speed: a number that swells, changed at most ten times a second
     this.speedT -= dt; if (this.speedT <= 0) { this.speedT = 0.1; const s = v.mode === 'bail' ? 0 : v.speed, r = Math.round(s); if (r !== this.lastSpeed) { this.lastSpeed = r; text(this.speed, String(r)); this.fast.style.transform = `scale(${(1 + Math.min(1, Math.max(0, r - 6) / 26) * 0.95).toFixed(3)})`; const c = r >= 24 ? 'hot' : r >= 15 ? 'warm' : ''; if (c !== this.fastC) { this.fastC = c; this.fast.className = `speed ${c}`; } }
       if (this.scoreV !== g.combo.total) { const d = g.combo.total - this.scoreV; this.scoreV = Math.abs(d) < 12 ? g.combo.total : this.scoreV + d * 0.4; text(this.score, num(this.scoreV)); this.score.hidden = !this.scoreV; }
-      const t = v.mode === 'bail' ? 0 : SPEEDS.findLastIndex ? SPEEDS.findLastIndex((x) => s >= x) + 1 : SPEEDS.filter((x) => s >= x).length; if (t > this.tier) { this.banner('fast', String(SPEEDS[t - 1]), `${SPEED_WORDS[t - 1]}. ${Math.round(SPEEDS[t - 1] * 3.6)} km/h on a plank.`, 1500, 2, 'm/s'); this.tier = t; this.tierT = 12; } else if (s < 12) { this.tierT -= 0.1; if (this.tierT <= 0) this.tier = 0; }
+      const t = v.mode === 'bail' || v.mode === 'foot' ? 0 : SPEEDS.findLastIndex ? SPEEDS.findLastIndex((x) => s >= x) + 1 : SPEEDS.filter((x) => s >= x).length; if (t > this.tier) { this.banner('fast', String(SPEEDS[t - 1]), `${SPEED_WORDS[t - 1]}. ${Math.round(SPEEDS[t - 1] * 3.6)} km/h on a plank.`, 1500, 2, 'm/s'); this.tier = t; this.tierT = 12; } else if (s < 12) { this.tierT -= 0.1; if (this.tierT <= 0) this.tier = 0; }
       this._number(v); }
 
     // getting off and on again: offered beside the right thumb once you have come to rest

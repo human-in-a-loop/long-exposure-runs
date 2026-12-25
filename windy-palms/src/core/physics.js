@@ -459,7 +459,7 @@ export class Skater {
   }
   _landInfo(vi, floor) {
     const fs = (this.goofy ? 1 : -1) * (this.spin > 0 ? 1 : -1) * (this.airDir ?? this.dir) < 0;
-    return { speed: vi, surf: this.surf, popped: this.popped, tricks: this.done, grabs: this.grabs, spin: floor ? 0 : this.spin * 180 / Math.PI, spinSide: fs ? 'FS' : 'BS', height: Math.max(0, this.peak - Math.min(this.y0, this.p[1])) - (this.p[1] < this.y0 ? (this.y0 - this.p[1]) * 0.6 : 0), drop: this.y0 - this.p[1], dropped: !this.ownAir, airTime: this.airT, vert: !!this.vertAir, sw: this.airSw, dist: Math.hypot(this.p[0] - this.startP[0], this.p[2] - this.startP[2]) };
+    return { speed: vi, surf: this.surf, popped: this.popped, tricks: floor ? [] : this.done, grabs: floor ? [] : this.grabs, spin: floor ? 0 : this.spin * 180 / Math.PI, spinSide: fs ? 'FS' : 'BS', height: Math.max(0, this.peak - Math.min(this.y0, this.p[1])) - (this.p[1] < this.y0 ? (this.y0 - this.p[1]) * 0.6 : 0), drop: this.y0 - this.p[1], dropped: !this.ownAir, airTime: this.airT, vert: !!this.vertAir, sw: this.airSw, dist: Math.hypot(this.p[0] - this.startP[0], this.p[2] - this.startP[2]) };
   }
   _gapCheck() { if (this.airT < 0.35) return; const a = this.startP, b = this.p; for (const g of this.gaps) if (inBox(a, g.a) && inBox(b, g.b)) this.emit('gap', { name: g.name, pts: g.pts }); }
 
@@ -561,7 +561,7 @@ export class Skater {
     const g = this.gr, { p, v, up, f } = this; let e = g.e; g.time += dt;
     g.s += -G * e.ey * g.sg * dt; g.s -= (g.kind === 'rail' ? 0.55 : g.kind === 'coping' ? 0.8 : 1.0) * dt; g.d += g.s * dt; g.t += g.s * g.sg * dt;
     while (g.t < 0 || g.t > e.len) {
-      const nx = g.t < 0 ? e.prev : e.next; if (nx < 0) return this._endGrind('end');
+      const nx = g.t < 0 ? e.prev : e.next; if (!this.w.edges[nx]) return this._endGrind('end');
       const e2 = this.w.edges[nx], over = g.t < 0 ? -g.t : g.t - e.len, dotE = e.ex * e2.ex + e.ey * e2.ey + e.ez * e2.ez;
       if (dotE < 0.7) return this._endGrind('end');
       g.t = g.sg > 0 ? over : e2.len - over; if (dotE < 0.995) this._snap(() => { set(_a, e.ex, e.ey, e.ez); set(_b, e2.ex, e2.ey, e2.ez); cross(_c, _a, _b); const s = len(_c); if (s > 1e-6) { scale(_c, _c, 1 / s); const a = Math.atan2(s, dotE); rotAxis(f, f, _c, a); } addS(up, Y, _b, -e2.ey); norm(up); reject(f, f, up); norm(f); });

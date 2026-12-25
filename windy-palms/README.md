@@ -21,7 +21,7 @@ Needs WebGL 2: Safari on iOS 15 or newer, or any current desktop browser. On an 
 | Left thumb | up pushes, down brakes and powerslides, sideways steers and spins in the air |
 | Right thumb, pull down and flick up | ollie; the direction you pull from and flick to picks the trick |
 | Right thumb, rest on the ground | manual |
-| Right thumb, hold in the air | grab |
+| Right thumb, put down in the air and hold | grab; lean it to pick which one |
 | Right thumb, hold near an edge | choose the grind |
 | Right thumb, rest behind a moving car | hold on to it; lean out and let go to be flung past |
 | Round button, when you stand still | get off the board: one thumb walks, the other looks around, a tap jumps, walking into a ledge climbs it |
@@ -30,7 +30,7 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 
 ### Things to find
 
-- **Big Shoulders**: a 56 m roll-in that throws you over a street.
+- **Big Shoulders**: a 58 m roll-in that throws you over a street.
 - **The Spillway**: 50 m of curved dam, then 600 m of flood channel to use the speed on.
 - **The Serpent, Gravity Ave and Skyline Drive**: three ways down from the hilltop observatory.
 - **The Elevator Shaft**: a vertical drop down the side of a building.
@@ -39,7 +39,8 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 - **On foot**: carry the board up stairs, over walls and onto roofs, then drop in from there. Hop on in mid-air if you like.
 - **Pocket ramps**: put your own kicker, rail or quarter pipe down anywhere flat.
 - **Replay**: the last 12 seconds from five cameras, with slow motion.
-- **Dares**: optional goals. Nothing is locked behind them.
+- **The traffic**: a loaf of bread on wheels, a marlin, a bus in sunglasses. Rest your right thumb behind one and it pulls you along; they stop for you if you fall.
+- **Dares**: 48 optional goals. Tap one in the pause menu and you stand where it starts. Nothing is locked behind them.
 
 ## The iOS app
 

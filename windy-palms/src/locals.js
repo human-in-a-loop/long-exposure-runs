@@ -36,11 +36,11 @@ export class Locals {
   }
   _make(look, i) {
     const rider = new Rider(this.w, { bounds: BOUNDS, goofy: i % 2 === 1 }), sk = rider.sk, body = new SkaterView({ actors: this.group }, this.w, { look: look.id }), shade = patch(); body.root.visible = false; this.group.add(shade);
-    return { look, i, rider, sk, body, shade, prev: sk.snapshot({}), cur: sk.snapshot({}), view: sk.snapshot({}), rec: new Replay(sk, this.w), state: 'gone', t: 0, wait: 0, pause: 0, line: null, last: null, hid: 0, grace: 0 };
+    return { look, i, rider, sk, body, shade, prev: sk.snapshot({}), cur: sk.snapshot({}), view: sk.snapshot({}), rec: new Replay(sk, this.w, true), state: 'gone', t: 0, wait: 0, pause: 0, line: null, last: null, hid: 0, grace: 0 };
   }
   /** You changed who you are: nobody meets themselves. */
   me(id) { this.mine = id; const l = this.list.find((q) => q.look.id === id); if (!l) return; l.look = LOOKS.find((q) => q.id !== id && !this.list.some((o) => o.look === q)); l.body.setLook(l.look.id); }
-  enable(on) { this.on = on; if (!on) for (const l of this.list) this._leave(l); this.at = null; }
+  enable(on) { this.on = on; if (!on) { for (const l of this.list) { this._leave(l); l.body.root.visible = l.shade.visible = false; } this.sun.flush(this.sun.at = 0); } this.at = null; }
 
   // ------------------------------------------------------------------ once per physics step
   step(me) {

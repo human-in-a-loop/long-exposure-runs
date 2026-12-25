@@ -15,7 +15,7 @@ export class UI {
   constructor(game, root) {
     this.g = game; this.root = root; root.textContent = ''; root.dataset.input = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; root.dataset.state = 'loading';
     this.touch = new Touch(this); this.keys = new Keys(this); this.pad = new Pad(this); this.hud = new Hud(this); this.tutor = new Tutor(this); this.menu = new Menu(this); this.bar = new ReplayBar(this); this.title = new Title(this);
-    this.probe = h('div', { class: 'probe' }); root.append(this.probe, this.touch.layer, this.tutor.thumb, this.hud.root, this.bar.root, this.menu.root, this.title.root); this.hud.top.prepend(this.tutor.root); this._guard(); this.w = innerWidth; this.h = innerHeight;
+    this.probe = h('div', { class: 'probe' }); root.append(this.probe, this.touch.layer, this.tutor.thumb, this.hud.root, this.bar.root, this.menu.root, this.title.root); this.hud.top.prepend(this.tutor.root); this._guard(); this.touch.swap(); this.w = innerWidth; this.h = innerHeight;
   }
   /** Keep the browser from zooming, selecting, scrolling or opening menus in the middle of a trick. */
   _guard() {

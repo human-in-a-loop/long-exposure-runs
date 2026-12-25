@@ -25,7 +25,7 @@ Each piece of the world is a module listed in `src/world/parts.js`. It exports `
 
 - `b.at(x, y, z, yaw, () => ...)` nests transforms, `b.with({ c, mat, ... }, () => ...)` nests styles.
 - Style: `{ c: hex, mat: MAT.x, surf: SURF.x, solid, vis, aux, ao, detail }`. `detail: true` for small dressing (hidden beyond about 170 m). Thin rails, coping, posts and tubes are fine detail by themselves; `detail: false` keeps one in sight for good. `solid: false` for anything thin, high up or purely decorative: it saves physics memory and avoids snags. `vis: false` for invisible collision helpers.
-- Ramps: `bank kicker quarter half spine loop funbox profile stairs bowl channel pipe`; grindables: `rail ledge coping edge`; `track()` draws long side profiles; `guide()` adds a soft steering line for loops, snake runs and long drops; it works up to 5 m above and below the line unless you give it `h`.
+- Ramps: `bank kicker quarter half spine loop funbox profile stairs bowl channel pipe`; grindables: `rail ledge coping edge`; `track()` draws long side profiles; `guide()` adds a soft steering line for loops, snake runs and long drops; it works up to 5 m above and below the line unless you give it `h`, and where two of them overlap the stronger one wins. Onlookers keep off guide lines, so one with `k: 0` keeps people out of a bowl.
 - `b.sign`, `b.glow`, `b.spawn`, `b.gap`, `b.zone`, `b.lift`, `b.waters.push`.
 - Shared plants and furniture are in `src/world/props.js`: `palm tree bush lamp bench planter bin hydrant cone fence lights flag post blob`.
 
@@ -51,6 +51,7 @@ City 60k · buildings 70k · dressing 60k · a big park 25k · a small park 15k 
 - `node tools/tour.mjs --out <scratch>/tour` photographs every start point; `--numbers` prints draw calls and triangles instead, `--spin` the worst of eight directions.
 - `node tools/city.mjs --riders 40 --holes --flicker --who` checks the whole city: start points, holes, random riders, and faces that overlap, with the source lines that made them.
 - `--extra src/dev/scratch-<yourname>.js` on `shots.mjs` adds a scratch scene (exports any of `build(b)`, `setup({ renderer, data })`, `step(dt, t)`). Delete it when you finish.
+- `tools/stage.mjs` boots the real game in Node with nothing drawn or heard: `boot`, `run`, `frame`. `tests/game.test.mjs` uses it to try everything in every state.
 - `tools/bot.mjs` has `makeWorld`, `ride`, `flickAt`, `masher` for scripted riders in Node. The way to prove a jump works is to ride it with a script.
 
 ## Simulation
@@ -74,12 +75,12 @@ class UI { constructor(game, root); progress(k, label); ready(state); input(inp,
 // src/audio/index.js
 class AudioEngine { constructor(game); unlock(); suspend(on); duck(on); volumes({ music, sfx }); station(i); event(e, view); combo(e); ui(kind); life(message); update(dt, view, game) }
 // src/life/index.js
-class Life { constructor(renderer, data); update(dt, view); enable(on); event(e, view) /* crowds react */; onEvent /* set it to hear about cheers, birds, trains */ }     // keeps data.world.boxes up to date
+class Life { constructor(renderer, data); update(dt, view); enable(on); event(e, view) /* crowds react */; onEvent /* set it to hear about cheers, birds, trains */; note(at); rewind(at) /* replay: cars and trains back to where they were at that moment; without one, the present */ }     // keeps data.world.boxes up to date
 ```
 
 `game` (see `src/main.js`): `state settings records marker spawns combo view cam r world data portrait times`, and `start() pause() resume() place({spawn}|{p,yaw}|{marker:true}) setMarker() set(key, value) stand()`. Settings keys: `time look goofy assist swap music sfx station quality traffic locals tips buzz`.
 
-A `splash` with `after: true` means the slammed body reached the water after the bail. `data.world.boxes` holds the moving cars and trains near the skater, each `{ x y z hx hy hz yaw vx vz kind horn }`; the physics reads it, the sound uses `horn` and the speeds.
+A `splash` with `after: true` means the slammed body reached the water after the bail. `data.world.boxes` holds the moving cars and trains near the skater, each `{ x y z hx hy hz yaw vx vz kind horn }` (`vx vz` of a towing car are those of its back bumper); the physics reads it, the sound uses `horn` and the speeds.
 
 Extras on `game` that the interface shows and `src/main.js` runs:
 
@@ -87,7 +88,8 @@ Extras on `game` that the interface shows and `src/main.js` runs:
 - **Replay** of the last 12 seconds: `game.canReplay`, `game.startReplay()`, `game.stopReplay()`; while running `game.state` is `'replay'` and `game.replay` is `{ t, length, cam, playing, speed }`, with `game.replaySet({ t?, cam?, playing?, speed? })` and `game.replayCams` `[{ id, name }]`. The skater view, sound and effects are fed the recorded snapshots and events again, so they must depend only on those.
 - **Walking** lives in `src/core/foot.js` and replaces the rolling part of the step while `sk.foot` is set. It needs slow, fairly level ground to start; a stride takes steps up to about 0.5 m, a ledge up to 1.2 m is climbed by walking into it (1.4 m above the feet out of a jump), and slopes steeper than about 53° slide. The board under the arm is only drawing (`_carry` in `src/skater/solve.js`).
 - **The Locals** (`src/locals.js`): three of the characters you are not playing ride recorded lines near you, with the same physics as you, driven by `src/core/rider.js`. The lines are in `src/world/lines.js`, written by `tools/lines.mjs`, which lets scripted riders loose in the parks and keeps the best. They are only good for the city they were found in: `tests/locals.test.mjs` fails when a change to the city breaks one, and running the tool again fixes that.
-- **Dares**: optional goals, judged in `src/dares.js` from events, positions and gap names, so renaming a gap can break one (`tests/dares.test.mjs` checks the names). `game.dares` is `[{ id, place, text, done }]`; finishing one sends the event `dare{text, place, left}`.
+- **What is remembered** (`src/save.js`): settings and records live in the browser's storage and, where the page is given `claude.use('db')` and `'user'`, in a private document of the player's as well, because Safari empties the storage of framed pages. Nothing is written there before the old copy has been read and merged.
+- **Dares**: optional goals, judged in `src/dares.js` from events, positions and gap names, so renaming a gap can break one (`tests/dares.test.mjs` checks the names, and rides the easy ones). `game.dares` is `[{ id, at, place, text, done }]`, where `at` is a start point's id or `[x, y, z, degrees, speed]`; `game.toDare(id)` goes there and sets the marker; finishing one sends the event `dare{text, place, left}`.
 
 Rendering (`src/render/index.js`): `renderer.scene` for moving things, `renderer.actors` for the skater (gets its own crisp shadow), `renderer.particles.burst(kind, p, v, n, opts)`, `litMaterial({...})` for anything that moves so it shares the city's sun, shadows, lamps and haze, `GlowSet` for halos on moving lights, `G` for the shared uniforms (`G.uNight.value` is 0 by day, 1 at night).
 

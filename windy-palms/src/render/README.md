@@ -5,7 +5,7 @@ One scene, one sun, no post-processing. Everything on screen shares the light de
 | File | What it does | What to tune there |
 |---|---|---|
 | `globals.js` | Shared uniforms and the four times of day | Sun, sky, ambient, haze and exposure per time of day (`TIMES`) |
-| `glsl.js` | Lighting functions used by every shader | `tone` (contrast, highlight roll-off), `finish` (haze), `lamps`, `footSpot`, shadow bias in `sunShade` |
+| `glsl.js` | Lighting functions used by every shader | `tone` (contrast, highlight roll-off), `paint` (keeps yellows golden in blue light), `finish` (haze), `lamps`, `footSpot`, shadow bias in `sunShade` |
 | `worldMaterial.js` | The city. `ground` draws all MAT ids without windows, `facade` the five with windows, `veil` chain-link and light beams | One `else if` per material |
 | `litMaterial.js` | Anything that moves | Rim and fill light |
 | `sky.js` | Dome, reflection cube map, water, lamp halos | Clouds are in `glsl.js` (`CLOUDS`) |
@@ -29,6 +29,7 @@ One scene, one sun, no post-processing. Everything on screen shares the light de
 - Fine detail sits behind `if (close > 0.)`; walls facing away from the sun skip shadows; lamp light is skipped by day.
 - Reflections are one fetch from the cube map (`envCol`), never a fresh sky calculation.
 - Every pattern fades to its average before it gets smaller than a pixel (`box`, `lineAt`, `far`). A new pattern that does not will shimmer.
+- Send new data to a texture or buffer before the first pass that reads it, and never into one the last frame may still be using: `Rack` in `src/skater/mesh.js` keeps three and takes turns.
 - Keep `smoothstep` edges in rising order: the other way round is undefined and some phones notice.
 
 `style` for `b.sign`: `bg fg border font('block' | 'sans' | 'script' | 'stencil') neon round art`, plus `stripes` (true, a colour or a list of colours) and `weather` (0-1). Icons: pizza donut palm wave train board arrow arrowleft star wheel sun taco coffee crown bolt gull.

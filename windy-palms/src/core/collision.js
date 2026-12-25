@@ -9,7 +9,7 @@ export class CollisionWorld {
     this.edges = [];        // [{ax,ay,az,bx,by,bz,ex,ey,ez,len,kind,mx,mz,prev,next,line,s0}]
     this.lines = [];        // polylines the segments belong to
     this.stamp = 0;
-    this.boxes = [];        // moving boxes (cars, trains): {x,y,z,hx,hy,hz,yaw,vx,vz,kind,ref}
+    this.boxes = [];        // moving boxes (cars, trains), each with x y z hx hy hz yaw vx vz kind ref
     this.waters = [];       // {x0,x1,z0,z1,y}
     this.hasGuides = false;
     this.extra = [];        // small add-on worlds (ramps the player has put down); same rays and spheres see them

@@ -35,7 +35,7 @@ export class Effects {
     else if (e.type === 'footLand' && e.speed > 5 || e.type === 'hopOn') b.burst(v.surf === SURF.SAND ? 'sand' : 'dust', p, [0, 0.2, 0], 5, { spread: 1, up: 0.5, size: 0.8 }); else if (e.type === 'step' && e.surf === SURF.SAND) b.burst('sand', p, [0, 0.4, 0], 2, { spread: 0.6 });
     else if (e.type === 'pop') b.burst('dust', p, [0, 0.1, 0], 3, { spread: 0.6, up: 0.3, size: 0.7 });
     else if (e.type === 'bail') { b.burst('dust', p, [v.v[0] * 0.3, 0.6, v.v[2] * 0.3], 14, { spread: 2.4, up: 1.6 }); b.burst('star', [p[0], p[1] + 0.8, p[2]], [0, 1.5, 0], 7, { spread: 2.2, up: 1.6 }); if (e.impact > 9) b.burst('chip', p, [0, 2, 0], 9, { spread: 2.5, up: 2.5 }); }
-    else if (e.type === 'splash') { b.burst('splash', p, [v.v[0] * 0.15, 3.2, v.v[2] * 0.15], 46, { spread: 2.8, up: 4.2, size: 1.5 }); b.burst('smoke', p, [0, 1, 0], 8, { spread: 1.6, color: 0xe8f6fc }); }
+    else if (e.type === 'splash') { b.burst('splash', e.p || p, [v.v[0] * 0.15, 3.2, v.v[2] * 0.15], 46, { spread: 2.8, up: 4.2, size: 1.5 }); b.burst('smoke', e.p || p, [0, 1, 0], 8, { spread: 1.6, color: 0xe8f6fc }); }
     else if (e.type === 'grindOn' && e.surf === SURF.METAL) b.burst('spark', p, [v.v[0] * 0.4, 0.8, v.v[2] * 0.4], 12, { spread: 1.5, up: 1.6 });
     else if (e.type === 'curb' && e.speed > 5) b.burst('dust', p, [0, 0.2, 0], 3, { spread: 0.6 }); else if (e.type === 'gap') this.party(v);
   }
