@@ -11,6 +11,8 @@ import { TRICKS, GRABS, GRINDS, pickTrick, dir8 } from './tricks.js';
 import { hopOff, hopOn, walk } from './foot.js';
 import { enter, swim } from './swim.js';
 import { mount, dismount, ride, leave, round, steedNear } from './ride.js';
+import { drive, bump } from './drive.js';
+import { fly } from './fly.js';
 
 export const G = 13;              // slightly heavy gravity: snappy pops, honest drops
 export const STEP = 1 / 120;
@@ -18,7 +20,7 @@ const H = 0.55;                   // contact ray starts this far above the wheel
 const PUSH_TOP = 9.6;             // fastest you can get by pushing on the flat (m/s)
 const Y = [0, 1, 0];
 
-export const emptyInput = () => ({ steer: 0, drive: 0, padOn: false, padX: 0, padY: 0, padT: 0, flick: null, mx: 0, my: 0, yaw: 0, jump: false, hop: false, ride: false });
+export const emptyInput = () => ({ steer: 0, drive: 0, padOn: false, padX: 0, padY: 0, padT: 0, flick: null, mx: 0, my: 0, lift: 0, yaw: 0, jump: false, hop: false, ride: false });
 
 export class Skater {
   /**
@@ -77,8 +79,8 @@ export class Skater {
     if (this.mode === 'bail') { this.bailT += dt; return; }
     if (inp.ride) { inp.ride = false; if (this.foot?.horse) dismount(this); else mount(this); }
     if (inp.hop) { inp.hop = false; const o = this.foot; if (!o) hopOff(this); else if (o.horse) dismount(this); else if (o.swim || this.swims && !o.climb && this.w.waterAt(this.p[0], this.p[2]) > this.p[1] + 0.03) { this.wet = 1; this.respawn('here'); return; } else hopOn(this); }
-    this.steed = this.steeds.length ? steedNear(this) : null;
-    if (this.foot) { const n = clamp(Math.ceil(this.speed * dt / 0.12), 1, 4); for (let i = 0; i < n && this.foot; i++) { const o = this.foot; (o.horse ? ride : o.swim ? swim : walk)(this, dt / n, inp); } this._world(dt); return; }
+    if (this.mode !== 'air') this.chute = false; for (const h of this.steeds) if (h.sky > 0) h.sky -= dt; this.steed = this.steeds.length ? steedNear(this) : null;
+    if (this.foot) { const n = clamp(Math.ceil(this.speed * dt / 0.12), 1, 4); for (let i = 0; i < n && this.foot; i++) { const o = this.foot; (o.horse ? RIDE[o.horse.kind] || ride : o.swim ? swim : walk)(this, dt / n, inp); } this._world(dt); return; }
 
     const load = inp.padOn && (this.mode !== 'air') && inp.padY < -0.3 ? clamp01((-inp.padY - 0.2) / 0.6) : 0;
     this.crouch += (load - this.crouch) * damp(load > this.crouch ? 16 : 10, dt);
@@ -371,7 +373,7 @@ export class Skater {
   _air(dt, inp) {
     const { p, v, up, f, w } = this, hit = _hit;
     if (this.vertAir && this.vertAir.e) this._followLip(dt);
-    this.airT += dt; v[1] -= G * dt; const sp = len(v); addS(v, v, v, -0.0011 * sp * dt);
+    this.airT += dt; v[1] -= G * dt; const sp = len(v); addS(v, v, v, -0.0011 * sp * dt); if (this.chute && v[1] < -GLIDE) v[1] += (-GLIDE - v[1]) * Math.min(1, 5 * dt);
     if (p[1] > this.peak) this.peak = p[1];
     this.predT -= dt; if (this.predT <= 0 || !this.pred) this._predict(); else this.pred.t -= dt;
     const L = this.pred, tl = L ? Math.max(0, L.t) : 9;
@@ -464,7 +466,7 @@ export class Skater {
   }
   _landInfo(vi, floor) {
     const fs = (this.goofy ? 1 : -1) * (this.spin > 0 ? 1 : -1) * (this.airDir ?? this.dir) < 0;
-    return { speed: vi, surf: this.surf, popped: this.popped, tricks: floor ? [] : this.done, grabs: floor ? [] : this.grabs, spin: floor ? 0 : this.spin * 180 / Math.PI, spinSide: fs ? 'FS' : 'BS', height: Math.max(0, this.peak - Math.min(this.y0, this.p[1])) - (this.p[1] < this.y0 ? (this.y0 - this.p[1]) * 0.6 : 0), drop: this.y0 - this.p[1], dropped: !this.ownAir, airTime: this.airT, vert: !!this.vertAir, sw: this.airSw, dist: Math.hypot(this.p[0] - this.startP[0], this.p[2] - this.startP[2]) };
+    return { speed: vi, surf: this.surf, popped: this.popped, tricks: floor ? [] : this.done, grabs: floor ? [] : this.grabs, spin: floor ? 0 : this.spin * 180 / Math.PI, spinSide: fs ? 'FS' : 'BS', height: this.chute ? 0 : Math.max(0, this.peak - Math.min(this.y0, this.p[1])) - (this.p[1] < this.y0 ? (this.y0 - this.p[1]) * 0.6 : 0), drop: this.y0 - this.p[1], dropped: !this.ownAir, airTime: this.airT, vert: !!this.vertAir, sw: this.airSw, dist: Math.hypot(this.p[0] - this.startP[0], this.p[2] - this.startP[2]) };
   }
   _gapCheck() { if (this.airT < 0.35) return; const a = this.startP, b = this.p; for (const g of this.gaps) if (inBox(a, g.a) && inBox(b, g.b)) this.emit('gap', { name: g.name, pts: g.pts }); }
 
@@ -625,6 +627,7 @@ export class Skater {
   }
   _world(dt) {
     const { p, v, w } = this; if (this.mode === 'bail') return;
+    const on = this.foot?.horse; if (on?.kind) { if (w.boxes.length) { if (on.kind === 'car') bump(this, ENDS, 0.95, 0.75); else bump(this, MIDDLE, 1.5, 1.4); } if (this.foot && this.steeds.length) round(this); this.near = null; return; }
     const wy = w.waterAt(p[0], p[2]); if (this.swims) { if (p[1] < wy + 0.05 && enter(this, wy) || this.foot?.swim) return; } else if (p[1] < wy + 0.05) { this.emit('splash', { speed: this.speed, p: v3(...p), v: v3(...v) }); this.mode = 'bail'; this.foot = null; this.bailT = 0; this.wet = 1; this.trick = null; this.grab = null; this.gr = null; this.manual = null; return; }
     if (p[1] < -70 || p[0] < this.bounds[0] || p[2] < this.bounds[1] || p[0] > this.bounds[2] || p[2] > this.bounds[3]) { this.emit('lost', {}); this.wet = 1; this.respawn(); return; }
     if (this.steeds.length) round(this);
@@ -657,14 +660,15 @@ export class Skater {
     const g = this.gr; o.grind = g ? g.id : null; o.grindKind = g ? g.kind : null; o.grindSide = g ? g.left : 0; o.grindBack = g ? g.back : 1; o.grindT = g ? g.time : 0;
     o.tow = this.tow ? 1 : 0; o.towD = this.tow ? this.tow.d : 0; o.towX = this.tow ? clamp(this.tow.x / this.tow.b.hx, -1.5, 1.5) : 0; o.bailT = this.bailT; o.wet = this.wet; o.wallride = this.wallride > 0; o.liftT = this.liftT;
     const w = this.foot; o.walk = w ? w.phase : 0; o.footAir = w ? w.air : 0; o.skid = w && w.skid > 0.05 ? 1 : 0; o.climb = w && w.climb ? w.climb.t / w.climb.dur : 0; o.climbH = w && w.climb ? w.climb.h : 0;
-    o.swim = w && w.swim ? 1 : 0; o.burst = w && w.swim ? w.burst : 0; o.mount = w && w.horse ? w.horse.id : null; o.pace = w && w.horse ? w.sp : 0; o.near = this.steed ? this.steed.id : null; return o;
+    o.swim = w && w.swim ? 1 : 0; o.burst = w && w.swim ? w.burst : 0; o.mount = w && w.horse ? w.horse.id : null; o.pace = w && w.horse ? (w.horse.kind === 'heli' ? w.spool : w.sp) : 0; o.kind = w && w.horse ? w.horse.kind || 'horse' : null; o.wheel = w && w.horse ? w.wheel : 0; o.alt = w && w.horse ? w.alt : 0; o.chute = !!this.chute; o.near = this.steed ? this.steed.id : null; o.nearKind = this.steed ? this.steed.kind || 'horse' : null; return o;
   }
 }
 
 // flips start fast and settle into the feet
 const ease = (t) => { t = clamp01((t - 0.06) / 0.86); return t < 0.5 ? 2 * t * t * 0.9 + t * 0.1 : 1 - (2 * (1 - t) * (1 - t) * 0.9 + (1 - t) * 0.1); };
 const inBox = (p, b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5];
-const ID = [0, 0, 0, 1];
+const GLIDE = 8.4;                                               // m/s down under the parachute that opens for whoever jumps out of a helicopter: brisk, but a landing
+const ID = [0, 0, 0, 1], RIDE = { car: drive, heli: fly }, ENDS = [1.55, -1.55], MIDDLE = [0];
 export const qmul = (o, a, b) => { const x = a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], y = a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], z = a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], w = a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]; o[0] = x; o[1] = y; o[2] = z; o[3] = w; return o; };
 const qconj = (q) => [-q[0], -q[1], -q[2], q[3]];
 

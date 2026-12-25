@@ -43,7 +43,7 @@ export class Crowd {
   applause(p, r, time) { let n = 0; for (const q of this.people) if (q.on && (q.x - p[0]) ** 2 + (q.z - p[2]) ** 2 < r * r && Math.abs(q.y - p[1]) < 14) { q.cheer = time * (0.7 + this.r() * 0.6); n++; } if (n && this.events) this.events('cheer', { x: p[0], y: p[1], z: p[2], n }); return n; }
 
   update(dt, sk, seen) {
-    const px = sk.p[0], py = sk.p[1], pz = sk.p[2], lie = sk.mode === 'bail' && sk.bailT > 0.6, vx = lie ? 0 : sk.v[0], vy = lie ? 0 : sk.v[1], vz = lie ? 0 : sk.v[2], v2 = vx * vx + vz * vz, sp = Math.sqrt(v2), air = sk.mode === 'air'; this.t += dt;
+    this.wide = sk.kind === 'car' ? 1 : sk.kind === 'heli' ? 1.2 : 0; const px = sk.p[0], py = sk.p[1], pz = sk.p[2], lie = sk.mode === 'bail' && sk.bailT > 0.6, vx = lie ? 0 : sk.v[0], vy = lie ? 0 : sk.v[1], vz = lie ? 0 : sk.v[2], v2 = vx * vx + vz * vz, sp = Math.sqrt(v2), air = sk.mode === 'air'; this.t += dt;
     if ((px - this.last[0]) ** 2 + (pz - this.last[1]) ** 2 > 50 * 50) this._fill(px, py, pz); this.last[0] = px; this.last[1] = pz;
     const c = this.people[this.turn = (this.turn + 1) % PEOPLE]; if (!c.still && (!c.on || (c.x - px) ** 2 + (c.z - pz) ** 2 > FAR * FAR || Math.abs(c.y - py) > 50)) this._place(c, px, py, pz, seen);
     for (const q of this.people) {
@@ -61,9 +61,9 @@ export class Crowd {
   }
   /** Step aside from where the skater is heading; a leap straight up when there is no room either side. */
   _watchOut(q, dx, dz, d2, vx, vz, v2, sp) {
-    let side = 0, need = 0; if (sp > 1.4) { const tc = (dx * vx + dz * vz) / v2, off = (dz * vx - dx * vz) / sp; if (tc > -0.05 && tc < 0.5 + 4 / Math.max(sp, 4) && Math.abs(off) < 1.35) { side = off >= 0 ? 1 : -1; need = 1.75 - Math.abs(off); } }
-    let nx, nz; if (side) { nx = -vz / sp * side; nz = vx / sp * side; } else if (d2 > 0 && d2 < 1.0) { const l = Math.sqrt(d2) || 1; nx = l > 0.05 ? dx / l : 1; nz = l > 0.05 ? dz / l : 0; need = 1.3 - l; } else return;
-    if (!this._room(q, nx, nz, need)) { nx = -nx; nz = -nz; need = side ? 3.5 - need : need; if (!this._room(q, nx, nz, need)) need = 0; } q.tx += nx * need; q.tz += nz * need; q.vh = side ? (need ? 2.9 + sp * 0.05 : 6.4) : 1.2; q.hop = Math.max(q.hop, 0.01); q.safe = 1.3; q.cool = 0.55; q.cheer = 0; if (side && sp > 5 && this.events) this.events('dodge', q);
+    const W = this.wide || 0; let side = 0, need = 0; if (sp > 1.4) { const tc = (dx * vx + dz * vz) / v2, off = (dz * vx - dx * vz) / sp; if (tc > -0.05 && tc < 0.5 + 4 / Math.max(sp, 4) && Math.abs(off) < 1.35 + W) { side = off >= 0 ? 1 : -1; need = 1.75 + W - Math.abs(off); } }
+    let nx, nz; if (side) { nx = -vz / sp * side; nz = vx / sp * side; } else if (d2 > 0 && d2 < (1 + W) * (1 + W)) { const l = Math.sqrt(d2) || 1; nx = l > 0.05 ? dx / l : 1; nz = l > 0.05 ? dz / l : 0; need = 1.3 + W - l; } else return;
+    if (!this._room(q, nx, nz, need)) { nx = -nx; nz = -nz; need = side ? 3.5 + 2 * W - need : need; if (!this._room(q, nx, nz, need)) need = 0; } q.tx += nx * need; q.tz += nz * need; q.vh = side ? (need ? 2.9 + sp * 0.05 : 6.4) : 1.2; q.hop = Math.max(q.hop, 0.01); q.safe = 1.3; q.cool = 0.55; q.cheer = 0; if (side && sp > 5 && this.events) this.events('dodge', q);
   }
   _room(q, nx, nz, need) { return !this.w.raycast?.(q.x, q.y + 0.6, q.z, nx, 0, nz, need + 0.35, this.hit) && Math.abs(this.ground(q.x + nx * need, q.z + nz * need, q.y + 1.2) - q.y) < 0.6; }
 

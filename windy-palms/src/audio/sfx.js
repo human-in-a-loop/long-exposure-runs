@@ -44,7 +44,7 @@ export class Sfx {
     this.bus = this.gain(1, out); this.world = this.gain(0, this.bus); this.worldG = new Knob(this.world.gain, ctx); this.close = this.gain(1, this.bus);
     this._tunnel();
     this.strips = Array.from({ length: STRIPS }, () => { const p = panner(ctx, this.close); return { g: this.gain(0, p), p: p.pan, end: 0, src: null }; });
-    this.wheels = new Loop(this, this.close); this.edge = new Loop(this, this.close);
+    this.wheels = new Loop(this, this.close); this.edge = new Loop(this, this.close); this.ride = new Loop(this, this.close);
     const hiss = this.loop('hiss'); this.wind = this._band(hiss, 420, 0.55, this.bus); this.hum = this._band(hiss, 400, 6, this.close);
     this.beds = Object.fromEntries(['surf', 'crickets', 'city'].map((n) => { const p = panner(ctx, this.world), g = this.gain(0, p); this.loop(n).connect(g); return [n, { g: new Knob(g.gain, ctx), p: p.pan && new Knob(p.pan, ctx) }]; }));
     this.motors = ['engine', 'engine', 'train'].map((n) => { const p = panner(ctx, this.world), g = this.gain(0, p), src = this.loop(n); src.connect(g); return { train: n === 'train', g: new Knob(g.gain, ctx), p: p.pan && new Knob(p.pan, ctx), r: new Knob(src.playbackRate, ctx), box: null, tone: 1 }; });
@@ -86,8 +86,12 @@ export class Sfx {
       case 'dive': { const k = ramp(1, 13, (e.drop || 0) + e.speed * 0.5); this.hit('splash', { g: 0.24 + 0.6 * k, rate: j * (1.25 - 0.3 * k) }); break; }
       case 'stroke': this.hit('stroke', { g: e.big ? 0.4 : 0.2, rate: j * (e.big ? 0.8 : 1), pan: 0.25 * (e.side || 0) }); break;
       case 'swimOut': this.hit('stroke', { g: 0.35, rate: j * 0.75 }); this.hit('slap', { g: 0.3, rate: j * 0.8, at: 0.12 }); this.hit('stroke', { g: 0.2, rate: j * 1.3, at: 0.4 }); break;
-      case 'mount': this.hit('push', { g: 0.24, rate: j * 0.8 }); this.hit('snort', { g: 0.32, rate: j, at: 0.25 }); this.hit('neigh', { g: 0.34, rate: j, at: 0.6 }); break;
-      case 'dismount': this.hit('step', { g: 0.36, rate: j * 0.85, at: 0.1 }); this.hit(e.fell ? 'neigh' : 'snort', { g: 0.3, rate: j, at: 0.3 }); break;
+      case 'carHop': this.hit('hydro', { g: 0.5, rate: j }); this.hit('boing', { g: 0.16, rate: j * 0.7, at: 0.04 }); if (e.wet) this.hit('splash', { g: 0.3, rate: j }); break;
+      case 'carLand': { const w = clamp(e.speed / 16); this.hit(e.wet ? 'splash' : 'thud', { g: 0.25 + 0.6 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.1 + 0.34 * w, rate: j * 0.8 }); if (e.speed > 9 && !e.wet) this.hit('scrape', { g: 0.4, rate: j * 0.8, at: 0.02 }); break; }
+      case 'crash': { const w = clamp(e.speed / 20); this.hit('crunch', { g: 0.3 + 0.5 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.24 + 0.4 * w, rate: j * 0.9, at: 0.03 }); this.hit('thud', { g: 0.3 + 0.4 * w, rate: 0.8 }); break; }
+      case 'takeoff': this.hit(e.wet ? 'stroke' : 'whoosh', { g: 0.24, rate: j * 0.8 }); break; case 'touchdown': this.hit(e.wet ? 'splash' : 'land', { g: 0.4, rate: j * 0.8 }); break;
+      case 'mount': if (e.kind === 'car') { this.hit('thud', { g: 0.35, rate: j * 1.4 }); this.hit('honk', { g: 0.3, rate: 0.86, at: 0.35 }); this.hit('honk', { g: 0.3, rate: 0.86, at: 0.52 }); break; } if (e.kind === 'heli') { this.hit('clack', { g: 0.4, rate: j * 0.8 }); this.hit('wings', { g: 0.4, rate: j * 0.8, at: 0.2 }); break; } this.hit('push', { g: 0.24, rate: j * 0.8 }); this.hit('snort', { g: 0.32, rate: j, at: 0.25 }); this.hit('neigh', { g: 0.34, rate: j, at: 0.6 }); break;
+      case 'dismount': if (e.kind === 'car' || e.kind === 'heli') { this.hit(e.drop ? 'whoosh' : 'thud', { g: 0.4, rate: j * (e.drop ? 0.9 : 1.4) }); if (e.drop) this.hit('wings', { g: 0.5, rate: 0.6, at: 0.35 }); break; } this.hit('step', { g: 0.36, rate: j * 0.85, at: 0.1 }); this.hit(e.fell ? 'neigh' : 'snort', { g: 0.3, rate: j, at: 0.3 }); break;
       case 'hoof': { const soft = e.surf === SURF.SAND || e.surf === SURF.GRASS || e.surf === SURF.ROCK, w = clamp(e.speed / 13.5); if (e.deep) this.hit('stroke', { g: 0.16 + 0.12 * w, rate: j * 1.2 }); else if (soft) this.hit('thud', { g: 0.1 + 0.14 * w, rate: j * 1.6 }); else this.hit('hoof', { g: (e.first ? 0.28 : 0.2) + 0.2 * w, rate: j * (e.surf === SURF.WOOD ? 0.75 : 1) * (e.first ? 0.92 : 1.04), pan: rnd(-0.15, 0.15) }); break; }
       case 'horseJump': this.hit('snort', { g: 0.2, rate: j * 1.2 }); this.hit('whoosh', { g: 0.12, rate: 1.1, at: 0.05 }); break;
       case 'horseLand': for (const at of [0, 0.06, 0.13, 0.17]) this.hit('hoof', { g: clamp(0.25 + 0.03 * e.speed, 0, 0.6), rate: rnd(0.8, 1), at }); this.hit('thud', { g: clamp(0.045 * e.speed, 0, 0.6), rate: 0.95 }); break;
@@ -182,11 +186,12 @@ export class Sfx {
         const g = R[3] * clamp(0.2 + s / 12, 0, 1.1) * 0.52, r = rnd(0.94, 1.08); if (v.manual >= 0) this.hit('clack', { g: v.manual ? g * 1.3 : g, rate: r }); if (v.manual <= 0) this.hit('clack', { g: g * 0.8, rate: r * 0.94, at: WHEELBASE / s });
       }
     } else this.wheels.set(null, 0);
+    const car = live && v.kind === 'car', heli = live && v.kind === 'heli', vr = clamp(Math.abs(v.pace) / 27); if (car) this.ride.set('engine', 0.34 + 0.3 * vr, 0.62 + 1.05 * vr + (v.footAir > 0 ? 0.22 : 0), 700 + 2600 * vr, 0.08); else if (heli) this.ride.set('rotor', 0.12 + 0.5 * v.pace, 0.55 + 0.42 * v.pace + clamp(v.speed / 27) * 0.1 + clamp(v.v[1] / 10, -1, 1) * 0.06, 500 + 3000 * v.pace, 0.12); else this.ride.set(null, 0);
     const smooth = { rollConcrete: 1, rollPaint: 1.4, rollMetal: 0.8, rollWood: 0.6 }[R[0]] || 0; this.hum.g.to(roll ? 0.3 * smooth * ramp(2.5, 16, s) : 0, 0.05); this.hum.f.to(clamp(240 + 88 * s, 200, 3200), 0.06);
     if (live && v.mode === 'grind') {
       const wide = /^(L|R|UR|DR)$/.test(v.grind || ''), steel = v.surf === SURF.METAL, name = v.grindKind === 'coping' && !wide ? 'grindCoping' : wide ? 'slideWood' : steel ? 'grindMetal' : 'grindStone';
       this.edge.set(name, (0.2 + 0.4 * ramp(1, 10, s)) * (name === 'grindMetal' ? 0.56 : 0.66), clamp(0.74 + 0.036 * s, 0.7, 1.5), 1800 + 700 * s, 0.03);
-    } else if (live && v.skid) this.edge.set('slideWheels', 0.08 + 0.12 * ramp(0.5, 6, s), 0.6 + 0.03 * s, 900 + 200 * s, 0.05); else if (roll && v.slide) this.edge.set('slideWheels', 0.1 + 0.34 * ramp(1.5, 11, s), clamp(0.8 + 0.03 * s, 0.8, 1.4), 1600 + 500 * s, 0.03); else this.edge.set(null, 0);
+    } else if (car) this.edge.set(v.skid ? 'slideWheels' : null, v.skid ? 0.34 : 0, 0.62, 1900, 0.04); else if (live && v.skid) this.edge.set('slideWheels', 0.08 + 0.12 * ramp(0.5, 6, s), 0.6 + 0.03 * s, 900 + 200 * s, 0.05); else if (roll && v.slide) this.edge.set('slideWheels', 0.1 + 0.34 * ramp(1.5, 11, s), clamp(0.8 + 0.03 * s, 0.8, 1.4), 1600 + 500 * s, 0.03); else this.edge.set(null, 0);
   }
   _weather(h, v, game, live) {
     const [x, y, z] = v.p, night = NIGHT[game.settings?.time] ?? 0, sp = live ? v.speed : 0, gust = 0.75 + 0.25 * Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1), fall = live && v.mode === 'air' ? ramp(7, 24, -v.v[1]) : 0;

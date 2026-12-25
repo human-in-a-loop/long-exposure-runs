@@ -4,11 +4,12 @@ import { Stick, REACH } from './stick.js';
 import { h } from './dom.js';
 
 const FAN = [['UL', -45], ['U', 0], ['UR', 45], ['L', -90], ['R', 90]];
+const LIFT = 56;                                      // pixels up or down for a helicopter's full climb or descent
 const now = (e) => { const p = performance.now(), t = e.timeStamp; return t > 0 && Math.abs(t - p) < 1000 ? t : p; };       // very old browsers count from 1970
 
 export class Touch {
   constructor(ui) {
-    this.ui = ui; this.stick = new Stick(); this.pad = new FlickPad({ tilt: 6 }); this.role = new Map(); this.upTap = this.jump = false; this.seen = false; this.fade = 0;
+    this.ui = ui; this.stick = new Stick(); this.pad = new FlickPad({ tilt: 6 }); this.role = new Map(); this.upTap = this.jump = false; this.lift = 0; this.seen = false; this.fade = 0;
     this.layer = h('div', { class: 'touch', 'aria-hidden': 'true' },
       this.ring = h('div', { class: 'ring left' }, this.dot = h('i')), this.well = h('div', { class: 'ring right' }, this.pdot = h('i')),
       this.fan = h('div', { class: 'fan', svg: `<svg viewBox="-100 -100 200 200">${FAN.map(([d, a]) => `<path data-d="${d}" transform="rotate(${a})" d="M0 -84l13 19h-8v13h-10v-13h-8z"/>`).join('')}</svg>` }));
@@ -45,15 +46,15 @@ export class Touch {
   }
   _move(e) {
     e.preventDefault(); this._lost(e); const T = now(e);
-    for (const t of e.changedTouches) { const r = this.role.get(t.identifier); if (!r) continue; const x = t.clientX, y = t.clientY; if (r.name === 'stick') this.stick.move(x, y); else if (r.name === 'pad') this.pad.move(x, y, T); else this._look(x - r.x, y - r.y, 1); r.x = x; r.y = y; }
+    for (const t of e.changedTouches) { const r = this.role.get(t.identifier); if (!r) continue; const x = t.clientX, y = t.clientY; if (r.name === 'stick') this.stick.move(x, y); else if (r.name === 'pad') this.pad.move(x, y, T); else if (this.ui.flies) { r.y0 = Math.max(y - LIFT * 1.25, Math.min(y + LIFT * 1.25, r.y0)); this.lift = Math.max(-1, Math.min(1, (r.y0 - y) / LIFT)); this._look(x - r.x, 0, 1); } else this._look(x - r.x, y - r.y, 1); r.x = x; r.y = y; }
   }
   _end(e) { if (e.cancelable) e.preventDefault(); for (const t of e.changedTouches) this._drop(t.identifier, t, now(e)); this._lost(e); }
   _cancel(e) { for (const t of e.changedTouches) this._drop(t.identifier); this._lost(e); }
   /** Browsers sometimes swallow a touchend (notifications, edge swipes). Anything no longer listed has gone. */
   _lost(e) { if (!this.role.size) return; const live = new Set(); for (const t of e.touches) live.add(t.identifier); if (e.type === 'touchstart') for (const t of e.changedTouches) live.delete(t.identifier); for (const id of [...this.role.keys()]) if (!live.has(id)) this._drop(id); }
   _drop(id, t, at) {
-    const r = this.role.get(id); if (!r) return; this.role.delete(id);
-    if (r.name === 'look' && t && this.ui.mode === 'foot' && at - r.t0 < 420) { const dx = t.clientX - r.x0, dy = t.clientY - r.y0; if (Math.hypot(dx, dy) < 18 || dy < -36 && Math.abs(dx) < -dy) this.jump = true; }
+    const r = this.role.get(id); if (!r) return; this.role.delete(id); if (r.name === 'look') this.lift = 0;
+    if (r.name === 'look' && t && this.ui.mode === 'foot' && at - r.t0 < 420) { const dx = t.clientX - r.x0, dy = t.clientY - r.y0; if (Math.hypot(dx, dy) < 18 || dy < -36 && Math.abs(dx) < -dy && !this.ui.flies) this.jump = true; }
     if (r.name === 'stick') { this.stick.end(); this.ring.classList.remove('on'); } else if (r.name === 'pad') { if (t) this.pad.end(t.clientX, t.clientY, at); else this.pad.cancel(); this.well.classList.remove('on'); this.fan.classList.remove('on'); }
   }
   release() { for (const id of [...this.role.keys()]) this._drop(id); this.mouse = null; }

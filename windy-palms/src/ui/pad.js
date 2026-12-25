@@ -19,7 +19,7 @@ export class Pad {
   tick(t, dt, air) {
     const p = this.p, o = this.out; if (!p) { o.steer = o.drive = 0; o.on = false; return; } const ax = p.axes, b = p.buttons, down = b[A]?.pressed;
     o.steer = steerCurve(ax[0]); const trig = (b[RT]?.value > 0.2 ? 1 : 0) - (b[LT]?.value > 0.2 ? 1 : 0); o.drive = trig || (this.d = driveFrom(ax[0], -ax[1], this.d));
-    const dead = (x) => (Math.abs(x) < 0.12 ? 0 : x); o.mx = dead(ax[0]); o.my = dead(-ax[1]); if (this.ui.mode === 'foot') { this.crouch = false; this.release(); o.on = false; if (this.edge?.[A]) this.jump = true; this.ui.g.cam?.look(-dead(ax[2]) * 2.6 * dt, dead(ax[3]) * 1.5 * dt); return; }
+    const dead = (x) => (Math.abs(x) < 0.12 ? 0 : x); o.mx = dead(ax[0]); o.my = dead(-ax[1]); o.lift = this.ui.flies ? Math.max(-1, Math.min(1, (b[RT]?.value || 0) - (b[LT]?.value || 0) + (down ? 1 : 0) - (b[B]?.pressed ? 1 : 0) || dead(-ax[3]))) : 0; if (this.ui.mode === 'foot') { this.crouch = false; this.release(); o.on = false; if (this.edge?.[A]) this.jump = true; this.ui.g.cam?.look(-dead(ax[2]) * 2.6 * dt, this.ui.flies ? 0 : dead(ax[3]) * 1.5 * dt); return; }
     this.fp.move(ax[2] * RADIUS, ax[3] * RADIUS, t); this.fp.tick(t, dt, air);
     if (this.crouch && !down && !air) this.flick = { load: 'D', dir: 'U', power: 0.8 }; this.crouch = !!down;
     if (down && !air) { o.held += dt; o.on = true; o.x = 0; o.y = -1; } else if (b[B]?.pressed) { o.held = o.on ? o.held + dt : 0; o.on = true; o.x = this.fp.ox; o.y = this.fp.oy; } else { o.on = this.fp.on; o.x = this.fp.x; o.y = this.fp.y; o.held = this.fp.held; }

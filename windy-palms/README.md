@@ -26,6 +26,8 @@ Needs WebGL 2: Safari on iOS 15 or newer, or any current desktop browser. On an 
 | Right thumb, rest behind a moving car | hold on to it; lean out and let go to be flung past |
 | Round button, when you stand still | get off the board: one thumb walks, the other looks around, a tap jumps, walking into a ledge climbs it |
 | Horse button, next to a horse | climb on: one thumb gallops and steers, a tap on the other side jumps, the round button gets off |
+| Car button, next to a car | get in: one thumb drives and steers, back brakes and then reverses, a tap on the other side makes it hop, the round button gets out |
+| Helicopter button, next to a helicopter | climb in: slide the right thumb up to climb and down to land, the other one flies; the round button up there jumps out onto the board, with a parachute |
 | Walking, rolling or falling into water | swim: one thumb steers, a tap is a big stroke, pushing into a low bank climbs out, the round button goes back to land |
 
 The game shows all of this in a short tutorial and in the trick book in the pause menu. Keyboard and gamepads work too; the menu lists the keys.
@@ -43,9 +45,11 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 - **Replay**: the last 12 seconds from five cameras, with slow motion.
 - **The traffic**: a loaf of bread on wheels, a marlin, a bus in sunglasses. Rest your right thumb behind one and it pulls you along; they stop for you if you fall.
 - **Horses**: eleven of them stand around the city (`src/horses.js`), shown on the map. *Ride a horse* on the map page takes you to the nearest. A horse stays where you leave it and goes home once you are far away.
+- **Cars**: six lowrider convertibles that hop on their springs, take ramps and float (`src/rides.js`, physics in `src/core/drive.js`). One is parked right beside the very first start. *Drive a car* on the map page takes you to the nearest.
+- **Helicopters**: four bumblebees with skateboards for skids (`src/core/fly.js`). They land on roofs, hills and water. Jump out up there and you drop onto your board under a parachute; the bee comes down by itself.
 - **Water**: the lake, the river and the reservoir can be swum in. *Go for a swim* on the map page takes you to the nearest good spot.
 - **Shirt**: everybody wears a printed red holiday shirt until you choose their own clothes on the Skater page.
-- **Dares**: 54 optional goals. Tap one in the pause menu and you stand where it starts. Nothing is locked behind them.
+- **Dares**: 56 optional goals. Tap one in the pause menu and you stand where it starts. Nothing is locked behind them.
 
 ## The iOS app
 
@@ -61,7 +65,7 @@ Plain JavaScript modules and three.js. No build step, no other libraries, no ima
 | `src/world/` | the city: `layout.js` is the map, `kit.js` the ramp-building tools, `parks/` one file per park |
 | `src/render/` | shaders, sky, water, shadows, particles |
 | `src/skater/` `src/ui/` `src/audio/` `src/life/` | the rider, everything on screen, everything you hear, traffic and people |
-| `src/main.js` | boots it all and runs the loop; also `save.js`, `replay.js`, `dares.js`, `horses.js`, `locals.js` (the other skaters), `camera.js`, `effects.js`, `haptics.js` |
+| `src/main.js` | boots it all and runs the loop; also `save.js`, `replay.js`, `dares.js`, `horses.js`, `rides.js` (cars and helicopters), `locals.js` (the other skaters), `camera.js`, `effects.js`, `haptics.js` |
 | `tools/` | headless checks: scripted riders, hole and seam finder, screenshots |
 
 `CONTRACT.md` describes coordinates, building rules, budgets and the interfaces between the parts. Read it before adding a park.

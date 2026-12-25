@@ -9,7 +9,7 @@ import { beat, line, prog, chord } from '../src/audio/music.js';
 import { AudioEngine } from '../src/audio/engine.js';
 import { STATIONS } from '../src/audio/index.js';
 
-const wave = (o) => ({ x: o.x || o, rate: o.rate || SR }), isLoop = (n) => /^(roll|grind(?!On)|slide|hiss|surf|crickets|city|engine|train|vinyl)/.test(n);
+const wave = (o) => ({ x: o.x || o, rate: o.rate || SR }), isLoop = (n) => /^(roll|grind(?!On)|slide|hiss|surf|crickets|city|engine|rotor|train|vinyl)/.test(n);
 
 test('every drawn sound is clean: finite, not clipped, centred, no click at the ends or at the loop point', () => {
   let bytes = 0;

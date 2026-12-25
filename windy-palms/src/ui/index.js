@@ -33,7 +33,7 @@ export class UI {
     this._carry(p, air, dt); if (this.carry) this._pad(inp, false); else if (p.on) this._pad(inp, true, p.x, p.y, p.held); else if (k.on) this._pad(inp, true, k.x, k.y, k.held); else this._pad(inp, q.on, q.x, q.y, q.held);
     const a = T.pad.take(), f = a || K.take() || P.take(); if (f) { inp.flick = f; T.lit(f); }
     if (this.hop || K.hop || P.hop) inp.hop = true; if (this.ride || K.ride || P.ride) inp.ride = true; if (T.jump || K.jump || P.jump) inp.jump = true; this.ride = K.ride = P.ride = this.hop = K.hop = P.hop = T.jump = K.jump = P.jump = false;
-    if (view.mode === 'foot') { this._pad(inp, false); const n = Math.hypot(s.nx, s.ny) > 0.12, z = Math.hypot(q.mx || 0, q.my || 0) > 0.12; inp.mx = n ? s.nx : z ? q.mx : k.steer; inp.my = n ? s.ny : z ? q.my : k.drive; }
+    if (view.mode === 'foot') { this._pad(inp, false); const n = Math.hypot(s.nx, s.ny) > 0.12, z = Math.hypot(q.mx || 0, q.my || 0) > 0.12; inp.mx = n ? s.nx : z ? q.mx : k.steer; inp.my = n ? s.ny : z ? q.my : k.drive; } inp.lift = this.flies ? strongest(T.lift, k.lift || 0, q.lift || 0) : 0; if (this.flies && (T.lift || k.lift || q.lift)) inp.jump = false;
   }
   /** Rolling off a lip with the thumb still pulled down is not asking for a tailgrab, unless it settles somewhere new or stays there. A flick on its way through is not a grab either. */
   _carry(p, air, dt) { if (air && !this.wasAir && p.on && p.y < -0.3) this.carry = { x: p.x, y: p.y, t: 0.5 }; this.wasAir = air; const c = this.carry; if (!c) return; if (!air || !p.on || (c.t -= dt) < 0) this.carry = null; else if (Math.hypot(p.x - c.x, p.y - c.y) > 0.4) { c.x = p.x; c.y = p.y; c.t = Math.min(c.t, 0.1); } }
@@ -52,6 +52,8 @@ export class UI {
 
   // ------------------------------------------------------------------ used by the pieces
   get mode() { return this.g.view?.mode; }
+  /** Up and down are in the player's hands. */
+  get flies() { return this.g.view?.kind === 'heli'; }
   sound(kind) { this.g.audio?.ui?.(kind); }
   using(kind) { if (this.wake && kind) { this.wake = false; const up = () => this.g.audio.unlock(); addEventListener('pointerup', up, { once: true }); addEventListener('keyup', up, { once: true }); } if (this.root.dataset.input === kind) return; this.root.dataset.input = kind; this.title.input(kind); this.tutor.draw(); }
   begin() { if (this.g.state !== 'title' || !this.title.live) return; this.g.start(); this._sync(); }
@@ -59,6 +61,7 @@ export class UI {
   retry() { if (!this.g.marker) { this.g.setMarker(); return; } this.g.place({ marker: true }); }
   travel(s) { this.g.place({ spawn: s.id }); this.resume(); this.sound('travel'); this.hud.skipArea = s.name; this.hud.banner('area', s.name, '', 1900); }
   toHorse() { const h = this.g.toHorse(); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, 'Tap the horse button to climb on.', 2600); this.hud.skipArea = ''; }
+  toRide(kind) { const h = this.g.toRide(kind); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, kind === 'car' ? 'Tap the car button to get in.' : 'Tap the helicopter button to climb in.', 2600); this.hud.skipArea = ''; }
   toWater() { this.g.toWater(); this.resume(); this.sound('travel'); this.hud.banner('area', 'Water', 'Walk in and swim.', 2200); }
   tryDare(d) { this.g.toDare(d.id); this.resume(); this.sound('travel'); this.hud.skipArea = d.place; this.hud.banner('area', d.place, d.text, 4200); }
   replayNow() { if (!this.g.canReplay || this.g.startReplay() === false) this.hud.toast('Skate a little first, then watch it back', 'replay'); else this._sync(); }
