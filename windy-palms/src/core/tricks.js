@@ -64,7 +64,7 @@ export const GRINDS = {
   R: { name: 'Boardslide', yaw: 90, pitch: 0, shift: 0, pts: 130, slide: true },
   UL: { name: 'Crooked Grind', yaw: 24, pitch: -13, shift: 0.2, pts: 200 },
   UR: { name: 'Noseslide', yaw: 90, pitch: -5, shift: 0.3, pts: 170, slide: true },
-  DL: { name: 'Smith Grind', yaw: 16, pitch: 13, shift: -0.2, pts: 210 },
+  DL: { name: 'Smith Grind', yaw: 16, pitch: -10, shift: -0.2, pts: 210 },
   DR: { name: 'Tailslide', yaw: 90, pitch: 5, shift: -0.3, pts: 190, slide: true },
 };
 

@@ -57,6 +57,8 @@ export class AudioEngine {
   event(e, view) { if (this.ctx) this._safe(() => this.sfx.event(e, view)); }
   combo(e) { if (this.ctx) this._safe(() => this.sfx.combo(e)); }
   ui(kind) { if (this.ctx) this._safe(() => this.sfx.ui(kind)); }
+  /** People, birds and trains: { type, p, n } from Life. */
+  life(m) { if (this.ctx) this._safe(() => this.sfx.life(m)); }
   update(dt, view, game) {
     if (!this.ctx) return;
     this._safe(() => {

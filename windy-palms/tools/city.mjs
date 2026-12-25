@@ -1,6 +1,8 @@
 // Health check for the whole city at once: what check.mjs cannot see, because parts meet here.
-// node tools/city.mjs [--parts a,b] [--riders 34] [--time 40] [--flicker] [--holes] [--json]     (no flags: spawns, budgets, riders)
+// node tools/city.mjs [--parts a,b] [--riders 34] [--time 40] [--flicker [--who]] [--holes] [--json]     (no flags: spawns, budgets, riders)
+// --who names the source lines that made each pair of overlapping faces.
 import { buildWorld } from '../src/world/index.js';
+import { Builder } from '../src/world/kit.js';
 import { CITY, BOUNDS, RIBBONS, DITCH_FLOOR } from '../src/world/layout.js';
 import { CollisionWorld } from '../src/core/collision.js';
 import { Skater, STEP, emptyInput } from '../src/core/physics.js';
@@ -8,6 +10,11 @@ import { masher, ride } from './bot.mjs';
 import { rng } from '../src/core/math.js';
 
 const A = process.argv.slice(2), has = (k) => A.includes(`--${k}`), opt = (k, d) => { const i = A.indexOf(`--${k}`); return i < 0 ? d : A[i + 1]; }, r1 = (v) => +v.toFixed(1), at = (p) => p.map(r1).join(',');
+const made = [];
+if (has('who')) {          // remember which line of which part asked for every triangle
+  const tri = Builder.prototype.tri; Error.stackTraceLimit = 14;
+  Builder.prototype.tri = function (...a) { const n = this.vis.n, r = tri.apply(this, a); if (this.vis.n > n) { const at = new Error().stack.split('\n').filter((l) => /src\/world\//.test(l) && !/world\/kit\.js/.test(l)).slice(0, 2).map((l) => l.replace(/^.*src\/world\/([^:]+):(\d+):(\d+).*$/, '$1:$2:$3')).join(' < '); for (let k = n; k < this.vis.n; k++) made[k] = at; } return r; };
+}
 const t0 = performance.now(), d = await buildWorld({ only: opt('parts')?.split(',') }), w = d.world, out = {}, bad = [], h = {};
 const count = (list) => list.reduce((a, c) => a + c.idx.length / 3, 0);
 out.build = { ms: Math.round(performance.now() - t0), parts: d.report.map((p) => (p.missing ? `${p.id} MISSING` : `${p.id} ${p.tris} tris ${p.ms} ms`)), tris: count(d.chunks), detail: count(d.chunks.filter((c) => c.detail)), chunks: d.chunks.length, solid: d.b.collision().idx.length / 3, edges: d.b.edges.length, signs: d.signs.length, glows: d.glows.length, lifts: d.lifts.length, zones: d.zones.length, atlasFull: !!d.b._atlas?.full, atlasRows: d.b._atlas?.y };
@@ -34,9 +41,20 @@ if (has('flicker')) {
   // drawn faces that lie on top of each other within 6 mm and face the same way fight for the same pixels
   let nv = 0, ni = 0; for (const c of d.chunks) { nv += c.pos.length / 3; ni += c.idx.length; } const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), idx = new Uint32Array(ni), who = new Uint32Array(nv); let v = 0, i = 0;
   for (const c of d.chunks) { pos.set(c.pos, v * 3); for (let k = 0; k < c.pos.length / 3; k++) { for (let q = 0; q < 3; q++) nrm[(v + k) * 3 + q] = c.nrm[k * 4 + q] / 127; who[v + k] = c.col[k * 4] << 16 | c.col[k * 4 + 1] << 8 | c.col[k * 4 + 2]; } for (const q of c.idx) idx[i++] = q + v; v += c.pos.length / 3; }
-  const W = new CollisionWorld(), n = ni / 3; W.setGeometry({ pos, nrm, idx, surf: new Uint8Array(n) }); const seen = new Map(), g = {}; const probe = (ox, oy, oz, dx, dy, dz, max) => { let t = 0; for (let k = 0; k < 24 && t < max; k++) { if (!W.raycast(ox + dx * t, oy + dy * t, oz + dz * t, dx, dy, dz, max - t, g)) return; const hit = t + g.t, tri = g.tri, c0 = who[idx[tri * 3]]; if (W.raycast(ox + dx * (hit + 1e-4), oy + dy * (hit + 1e-4), oz + dz * (hit + 1e-4), dx, dy, dz, 0.006, h) && h.tri !== tri && who[idx[h.tri * 3]] !== c0) { const key = [g.x, g.y, g.z].map((q) => Math.round(q / 6) * 6).join(','); const e = seen.get(key) || { n: 0, p: at([g.x, g.y, g.z]), dir: dy ? 'flat' : 'wall' }; e.n++; seen.set(key, e); } t = hit + 0.02; } };
+  const W = new CollisionWorld(), n = ni / 3; W.setGeometry({ pos, nrm, idx, surf: new Uint8Array(n) }); const seen = new Map(), g = {}; const probe = (ox, oy, oz, dx, dy, dz, max) => { let t = 0; for (let k = 0; k < 24 && t < max; k++) { if (!W.raycast(ox + dx * t, oy + dy * t, oz + dz * t, dx, dy, dz, max - t, g)) return; const hit = t + g.t, tri = g.tri, c0 = who[idx[tri * 3]]; if (W.raycast(ox + dx * (hit + 1e-4), oy + dy * (hit + 1e-4), oz + dz * (hit + 1e-4), dx, dy, dz, 0.006, h) && h.tri !== tri && who[idx[h.tri * 3]] !== c0) { const key = [g.x, g.y, g.z].map((q) => Math.round(q / 6) * 6).join(','); const e = seen.get(key) || { n: 0, q: [g.x, g.y, g.z], p: at([g.x, g.y, g.z]), dir: dy ? 'flat' : 'wall' }; e.n++; seen.set(key, e); } t = hit + 0.02; } };
   const step = Number(opt('step', 0.9)); for (let x = -425; x < 460; x += step) for (let z = -300; z < 460; z += step) probe(x + 0.017, 180, z + 0.023, 0, -1, 0, 200); for (let y = 0.35; y < 60; y += y < 8 ? 0.45 : 2.3) { for (let z = -205; z < 390; z += step * 1.4) { probe(-425, y, z + 0.031, 1, 0, 0, 880); probe(455, y, z + 0.031, -1, 0, 0, 880); } for (let x = -420; x < 390; x += step * 1.4) { probe(x + 0.031, y, -210, 0, 0, 1, 660); probe(x + 0.031, y, 455, 0, 0, -1, 660); } }
-  const list = [...seen.values()].sort((a, b) => b.n - a.n); out.flicker = { spots: list.length, worst: list.slice(0, 25).map((e) => `${e.p} ${e.dir} x${e.n}`) }; if (list.length) bad.push(`${list.length} places where two drawn faces overlap`);
+  const list = [...seen.values()].sort((a, b) => b.n - a.n);
+  if (has('who')) {
+    const P = d.b.pos.a, I = d.b.idx.a, V = d.b.vis.a; for (const e of list) e.who = new Set();
+    for (let t = 0; t < d.b.vis.n; t++) {
+      if (!V[t]) continue; const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+      for (const e of list) {
+        const q = e.q; if (q[0] < Math.min(P[a], P[b], P[c]) - 0.01 || q[0] > Math.max(P[a], P[b], P[c]) + 0.01 || q[2] < Math.min(P[a + 2], P[b + 2], P[c + 2]) - 0.01 || q[2] > Math.max(P[a + 2], P[b + 2], P[c + 2]) + 0.01 || q[1] < Math.min(P[a + 1], P[b + 1], P[c + 1]) - 0.01 || q[1] > Math.max(P[a + 1], P[b + 1], P[c + 1]) + 0.01) continue;
+        const u = [0, 1, 2].map((k) => P[b + k] - P[a + k]), v2 = [0, 1, 2].map((k) => P[c + k] - P[a + k]), m = [u[1] * v2[2] - u[2] * v2[1], u[2] * v2[0] - u[0] * v2[2], u[0] * v2[1] - u[1] * v2[0]], l = Math.hypot(...m) || 1, off = Math.abs((q[0] - P[a]) * m[0] + (q[1] - P[a + 1]) * m[1] + (q[2] - P[a + 2]) * m[2]) / l;
+        if (off < 0.009) e.who.add(made[t]);
+      }
+    }
+  } out.flicker = { spots: list.length, worst: list.slice(0, has('who') ? 400 : 25).map((e) => `${e.p} ${e.dir} x${e.n}${e.who ? ` : ${[...e.who].join(' | ')}` : ''}`) }; if (list.length) bad.push(`${list.length} places where two drawn faces overlap`);
 }
 
 // random riders from every spawn

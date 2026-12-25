@@ -56,7 +56,7 @@ export class Hud {
       case 'area': if (this.skipArea !== e.name) this.banner('area', e.name, e.sub, 2400, 0); this.skipArea = ''; break;
       case 'lift': this.toast(e.label || 'Going up', 'ramp'); this.nameT = 0; break; case 'lost': this.toast('That is the edge of the map. Nice try.', 'map'); break;
       case 'marker': this.toast('Marker set. Tap the flag to come back, hold it to move it.'); break;
-      case 'bail': case 'splash': this._bill(e); break;
+      case 'bail': case 'splash': if (e.after) this._soak(); else this._bill(e); break;
       case 'placed': this.queue = []; this.shown = Math.min(this.shown, 0.01); // falls through
       case 'respawn': this.nameT = 0; this._clearBill(e.type === 'placed' ? 0 : 1500); this.manual = null; this.dist = 0; break;
     }
@@ -65,7 +65,9 @@ export class Hud {
   _bill(e) {
     this.nameT = 0; const g = this.ui.g, bill = billFor(e), s = g.combo.stats; s.bill += bill.total; g.records.bill = (g.records.bill || 0) + bill.total; this.billAt = 0.55; this.pending = bill; clearTimeout(this.billT);
   }
-  _clearBill(ms) { this.pending = null; clearTimeout(this.billT); const n = this.bill.firstChild; if (!n) return; this.billT = setTimeout(() => { const a = play(n, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(40px) rotate(9deg)', opacity: 0 }], 260); if (a) a.onfinish = () => n.remove(); else n.remove(); }, ms); }
+  /** The slam ended in the water: that costs extra. */
+  _soak() { const g = this.ui.g, c = 12, b = this.pending || this.last; g.combo.stats.bill += c; g.records.bill += c; if (!b) return; b.rows.push(['Towel hire', c]); b.total += c; const n = this.bill.firstChild; if (n && !this.pending) n.replaceWith(billCard(b)); }
+  _clearBill(ms) { this.pending = this.last = null; clearTimeout(this.billT); const n = this.bill.firstChild; if (!n) return; this.billT = setTimeout(() => { const a = play(n, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(40px) rotate(9deg)', opacity: 0 }], 260); if (a) a.onfinish = () => n.remove(); else n.remove(); }, ms); }
 
   onCombo(e) {
     const C = this.ui.g.combo;
@@ -84,7 +86,7 @@ export class Hud {
   // ------------------------------------------------------------------ every frame
   frame(dt, v) {
     const g = this.ui.g; this._nextBanner(dt);
-    if (this.pending && (this.billAt -= dt) <= 0) { this.bill.textContent = ''; const n = billCard(this.pending); this.pending = null; this.bill.append(n); play(n, [{ transform: 'translateY(-60px) rotate(-9deg)', opacity: 0 }, { transform: 'translateY(6px) rotate(-1deg)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 380); }
+    if (this.pending && (this.billAt -= dt) <= 0) { this.bill.textContent = ''; const n = billCard(this.pending); this.last = this.pending; this.pending = null; this.bill.append(n); play(n, [{ transform: 'translateY(-60px) rotate(-9deg)', opacity: 0 }, { transform: 'translateY(6px) rotate(-1deg)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 380); }
 
     // speed: a number that swells, changed at most ten times a second
     this.speedT -= dt; if (this.speedT <= 0) { this.speedT = 0.1; const s = v.mode === 'bail' ? 0 : v.speed, r = Math.round(s); if (r !== this.lastSpeed) { this.lastSpeed = r; text(this.speed, String(r)); this.fast.style.transform = `scale(${(1 + Math.min(1, Math.max(0, r - 6) / 26) * 0.95).toFixed(3)})`; const c = r >= 24 ? 'hot' : r >= 15 ? 'warm' : ''; if (c !== this.fastC) { this.fastC = c; this.fast.className = `speed ${c}`; } }

@@ -28,10 +28,12 @@ export class SkaterView {
 
   event(e, v) {
     if (e.type === 'catch') { this.poser.caught(e.id); if ((TRICKS[e.id]?.shove || 0) % 2) this.turned = !this.turned; }
-    else if (e.type === 'bail' || e.type === 'splash') this._slam({ p: e.p, v: e.v || v.v, why: e.why || 'splash' });
+    else if (e.type === 'bail' || e.type === 'splash' && !e.after) this._slam({ p: e.p, v: e.v || v.v, why: e.why || 'splash' });
     else if (e.type === 'respawn' || e.type === 'lift') this.reset();
   }
   settled() { return !this.doll.on || this.doll.settled; }
+  /** The falling body has reached water. */
+  get wet() { return this.doll.on && !!this.doll.wet; }
 
   update(dt, v) {
     if (v.mode === 'bail') { if (!this.doll.on) this._slam({ p: v.p, v: v.v, why: v.wet ? 'splash' : 'trick' }); return this._fall(dt); }

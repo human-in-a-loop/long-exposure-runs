@@ -36,24 +36,25 @@ class Game {
     const d = this.data; this.world = d.world; this.spawns = d.spawns; this.r.setWorld(d); this.r.setTime(this.settings.time);
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
     this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy });
-    this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.life = new Life(this.r, d); this.fx = new Effects(this.r);
+    this.body = new SkaterView(this.r, this.world, { look: this.settings.look }); this.cam = new FollowCamera(this.r.camera, this.world); this.life = new Life(this.r, d); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r);
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     this.prev = this.sk.snapshot({}); this.cur = this.sk.snapshot({}); this.view = this.sk.snapshot({});
     const at = state.at || (this.spawns.length ? { spawn: this.spawns[0].id } : { p: [0, 0.2, 0], yaw: 0 }); this.place(at);
     addEventListener('resize', () => this.resize()); this.resize(); document.addEventListener('visibilitychange', () => { this.last = 0; if (document.hidden) { this.save(); if (this.state === 'play') this.pause(); this.audio.suspend(true); } else this.audio.suspend(this.state === 'loading'); });
+    this.ui.progress(0.97, 'Tuning the sunset'); await tick(); await this.r.warm({ x: this.view.p[0], y: this.view.p[1], z: this.view.p[2] });
     this.state = 'title'; this.ui.progress(1, 'Ready'); this.ui.ready(state); requestAnimationFrame((t) => this.frame(t));
   }
 
   // ------------------------------------------------------------------ things the menus call
   start() { this.audio.unlock(); this.state = 'play'; this.last = 0; }
   pause() { if (this.state === 'play') { this.state = 'pause'; this.ui.paused(true); this.audio.duck(true); } }
-  resume() { if (this.state === 'pause') { this.state = 'play'; this.last = 0; this.ui.paused(false); this.audio.duck(false); } }
+  resume() { if (this.state === 'pause') { this.audio.unlock(); this.state = 'play'; this.last = 0; this.ui.paused(false); this.audio.duck(false); } }
   /** where: {spawn: id} | {p, yaw (radians), speed} | {marker: true} */
   place(where) {
     let s = where; if (where.spawn) { const q = this.spawns.find((x) => x.id === where.spawn); if (!q) return; s = { p: q.p, yaw: q.yaw * Math.PI / 180 }; this.records.visited[q.id] = 1; } else if (where.marker) { if (!this.marker) return; s = this.marker; }
     this.combo.bank(); this.sk.respawn({ p: v3(...s.p), yaw: s.yaw, speed: s.speed || 0 }); this.sk.drain(); this._jumped(); this.goals.event(PLACED, this.view); this.ui.event(PLACED);
   }
-  setMarker() { const s = this.sk.mode === 'ground' ? { p: this.sk.p, f: this.sk.f } : this.sk.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event({ type: 'marker' }); }
+  setMarker() { const s = this.sk.mode === 'ground' ? { p: this.sk.p, f: this.sk.f } : this.sk.safe; this.marker = { p: v3(...s.p), yaw: Math.atan2(s.f[0], s.f[2]) }; this.ui.event(MARKER); this.audio.event(MARKER, this.view); }
   /** Change one setting and remember it. */
   set(k, v) {
     this.settings[k] = v; if (k === 'time') this.r.setTime(v); else if (k === 'goofy') this.sk.goofy = v; else if (k === 'assist') this.sk.assist = v ? 1 : 0; else if (k === 'look') this.body.setLook(v); else if (k === 'quality') { this.r.quality = v; this.r.cap = v === 'low' ? 1.25 : v === 'high' ? 3 : 2; this.r.scale = 1; this.resize(); } else if (k === 'music' || k === 'sfx') this.audio.volumes(this.settings); else if (k === 'station') this.audio.station(v); else if (k === 'traffic') this.life.enable(v); this.save();
@@ -93,7 +94,7 @@ class Game {
     if (this.state !== 'play') return; this.ui.input(this.inp, dt, this.view); this.acc = Math.min(this.acc + dt * this.slow, 0.12); const sk = this.sk;
     while (this.acc >= STEP) { this.acc -= STEP; const t = this.prev; this.prev = this.cur; this.cur = t; sk.step(STEP, this.inp); this.inp.flick = null; this.inp.tap = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); }
     this._blend(this.acc / STEP);
-    const v = this.view; if (v.mode === 'bail' && this.body.settled(v) && (v.bailT > 2.6 || (v.bailT > 0.7 && this.ui.wantsUp()))) this.stand();
+    this._plunge(); const v = this.view; if (v.mode === 'bail' && this.body.settled(v) && (v.bailT > 2.6 || (v.bailT > 0.7 && this.ui.wantsUp()))) this.stand();
     this.combo.tick(dt, v.mode === 'grind' || v.manual || v.slide || v.wallride || v.mode === 'air' || v.groundT < 0.15); this.records.topSpeed = Math.max(this.records.topSpeed, v.mode === 'bail' ? 0 : v.speed);
     this._area(dt); if ((this.saveT += dt) > 15) { this.saveT = 0; this.save(); }
   }
@@ -102,15 +103,19 @@ class Game {
   _jumped() { this.rec.cut(); this.body.reset(); this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); this._blend(1); this.cam.snap(this.view); }
   /** Interpolated state for drawing. */
   _blend(k) { blend(this.view, this.prev, this.cur, k); }
-  _events() {
-    let jump = false;
-    for (const e of this.sk.drain()) {
-      if (e.type === 'lift' || e.type === 'respawn' || e.type === 'lost') { jump = true; this.rec.cut(); } this.rec.event(e); if (this.settings.buzz) feel(e); this._dares(this.goals.event(e, this.cur)); if (e.type === 'gap') this.records.gaps[e.name] = (this.records.gaps[e.name] || 0) + 1;
-      this.combo.onEvent(e); this.body.event(e, this.cur); this.audio.event(e, this.cur); this.fx.event(e, this.cur); this.ui.event(e); if (e.type === 'land') { this.cam.kick(Math.min(1, e.speed * 0.07)); this.records.bestAir = Math.max(this.records.bestAir, e.height); } if (e.type === 'bail') this.cam.kick(0.9); if (e.type === 'lift') { this.cam.snap(this.cur); this.body.reset(); }
-    }
+  _events() { let jump = false; for (const e of this.sk.drain()) if (this._event(e)) jump = true; return jump; }
+  /** Tell everyone about one event. True when it moved the skater somewhere else. */
+  _event(e) {
+    const jump = e.type === 'lift' || e.type === 'respawn' || e.type === 'lost'; if (jump) this.rec.cut(); this.rec.event(e); if (this.settings.buzz) feel(e); this._dares(this.goals.event(e, this.cur)); if (e.type === 'gap') this.records.gaps[e.name] = (this.records.gaps[e.name] || 0) + 1;
+    this.combo.onEvent(e); this.body.event(e, this.cur); this.audio.event(e, this.cur); this.fx.event(e, this.cur); this.life.event(e, this.cur); this.ui.event(e);
+    if (e.type === 'land') { this.cam.kick(Math.min(1, e.speed * 0.07)); this.records.bestAir = Math.max(this.records.bestAir, e.height); } if (e.type === 'grindOff') this.records.longGrind = Math.max(this.records.longGrind, e.dist); if (e.type === 'bail') this.cam.kick(0.9); if (e.type === 'lift') { this.cam.snap(this.cur); this.body.reset(); }
     return jump;
   }
-  _combo(e) { if (e.type === 'bank') { this.records.total += e.value; if (e.isBest) this.records.best = e.value; if (e.value > 4000) this.fx.party(this.view); this._dares(this.goals.event(e, this.view)); } this.ui.combo(e); this.audio.combo(e); }
+  /** After a slam the simulation rests and only the body tumbles on. If it ends up in the water, that is still a splash. */
+  _plunge() {
+    const s = this.sk; if (s.mode !== 'bail' || s.wet || !this.body.wet) return; s.wet = 1; s.snapshot(this.cur); const p = [...this.body.focus]; p[1] = this.world.waterAt(p[0], p[2]); if (p[1] > -1e3) this._event({ type: 'splash', after: true, speed: 9, p, v: [0, -9, 0] });
+  }
+  _combo(e) { if (e.type === 'bank') { this.records.total += e.value; if (e.isBest) this.records.best = e.value; if (e.value > 4000) this.fx.party(this.view); this.life.event(e, this.view); this._dares(this.goals.event(e, this.view)); } this.ui.combo(e); this.audio.combo(e); }
   _area(dt) {
     if ((this.zoneT -= dt) > 0) return; this.zoneT = 0.25; this._dares(this.goals.tick(this.view)); for (const q of this.spawns) if (!this.records.visited[q.id] && Math.abs(q.p[0] - this.view.p[0]) < 24 && Math.abs(q.p[2] - this.view.p[2]) < 24 && Math.abs(q.p[1] - this.view.p[1]) < 14) this.records.visited[q.id] = 1;
     const p = this.view.p, inside = (b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5], z = this.data.zones.find((q) => inside(q.box)) || AREAS.find((q) => inside(q.box)), name = z ? z.name : ''; if (name && name !== this.area) { this.area = name; this.ui.event({ type: 'area', name, sub: z.sub || '' }); }
@@ -128,7 +133,7 @@ class Game {
   /** Slow orbit round the skater behind the title. */
   _attract(dt) { this.t0 = (this.t0 || 0) + dt; const p = this.view.p, a = Math.atan2(this.view.f[0], this.view.f[2]) + 2.5 + Math.sin(this.t0 * 0.12) * 0.7, c = this.r.camera; c.position.set(p[0] + Math.sin(a) * 5.2, p[1] + 1.5, p[2] + Math.cos(a) * 5.2); c.up.set(0, 1, 0); c.lookAt(p[0], p[1] + 1.25, p[2]); if (c.fov !== 52) { c.fov = 52; c.updateProjectionMatrix(); } }
 }
-const PLACED = { type: 'placed' };
+const PLACED = { type: 'placed' }, MARKER = { type: 'marker' };
 const _q = { x: 0, y: 0, z: 0 }, _p = (p) => { _q.x = p[0]; _q.y = p[1]; _q.z = p[2]; return _q; };
 
 const game = new Game(); globalThis.__wp = game;

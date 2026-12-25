@@ -57,7 +57,6 @@ export const GRAB = {
   DR: { hand: 1, at: [1, 0.0], pose: layer({ hx: 0.12, hh: 0.45, hyaw: -1.3, hpitch: 0.72, cpitch: 0.7, cyaw: -0.1, croll: 0.1, by: 0.04, broll: -0.12, lo: 0.95, lu: 0.5, lf: 0.0, le: 0.6, lyw: -0.8, lz: 0.24, ryw: -2.0 }) },
 };
 /** The nose of a Smith hangs below the edge; every other tilt comes from the trick book. */
-const DIP = { DL: -0.17 };
 
 const clearance = (f) => DECK.half * Math.abs(Math.sin(f)) + 0.1 * (1 - Math.cos(f)) * 0.5;
 
@@ -155,7 +154,7 @@ export class Poser {
   }
 
   _grind(k, v, live, t) {
-    const { T, G } = this, id = this.gid, d = GRINDS[id] || GRINDS.C, pitch = DIP[id] ?? d.pitch * Math.PI / 180, z = d.shift, side = d.slide ? 1 : 0, bal = Math.sin(t * 6.1) * 0.5 + Math.sin(t * 9.7 + 2) * 0.4;
+    const { T, G } = this, id = this.gid, d = GRINDS[id] || GRINDS.C, pitch = d.pitch * Math.PI / 180, z = d.shift, side = d.slide ? 1 : 0, bal = Math.sin(t * 6.1) * 0.5 + Math.sin(t * 9.7 + 2) * 0.4;
     G.set(GRIND); const yc = side ? deckY(0, z) - 0.0155 : 0.05; G[C.py] = yc; G[C.pz] = z; G[C.by] = -yc + (side ? -0.012 : 0.015); G[C.bz] = -z; G[C.bpitch] = pitch; G[C.broll] = bal * 0.02; G[C.hz] = -z * 0.25 + bal * 0.015; G[C.hh] = side ? 0.72 : 0.76; G[C.croll] = bal * 0.08; G[C.lu] += bal * 0.16; G[C.ru] -= bal * 0.16; G[C.bx] = 0; G[C.byaw] = 0;
     if (z > 0) { G[C.lz] = 0.25; G[C.rz] = -0.2; G[C.cpitch] += 0.08; } else if (z < 0) { G[C.rz] = -0.31; G[C.lz] = 0.17; G[C.hh] -= 0.03; }
     if (side && live) { const s = this.tx || 0; G[C.cyaw] = clamp(0.28 + s * -0.6, -0.55, 0.85); G[C.leanx] = clamp(-s * 0.16, -0.2, 0.2); G[C.hyaw] = -1.3; }

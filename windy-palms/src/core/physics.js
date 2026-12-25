@@ -445,8 +445,8 @@ export class Skater {
   _lipAhead() { const { p, v } = this, t = 0.16; set(_e, p[0] + v[0] * t, p[1] + v[1] * t, p[2] + v[2] * t); for (const e of this.w.edgesNear(_e[0], _e[2])) { if (e.kind !== 'coping') continue; const y = e.ay + e.ey * clamp((_e[0] - e.ax) * e.ex + (_e[2] - e.az) * e.ez, 0, e.len); if (y - p[1] < 2 && y - p[1] > -0.2) return e; } return null; }
   _startTrick(id, late = false) {
     const def = TRICKS[id]; if (this.grab) this._endGrab();
-    const side = (this.goofy ? 1 : -1) * (this.airDir ?? this.dir);                    // mirror the flip for stance and switch
-    this.trick = { id, def, t: 0, dur: def.dur, flip: def.flip * side, shove: def.shove * side, late, nollie: this.nollie, fit: false };
+    const st = this.goofy ? 1 : -1, side = st * (this.airDir ?? this.dir);             // stance mirrors both; rolling tail first turns the shove round, but not the flip
+    this.trick = { id, def, t: 0, dur: def.dur, flip: def.flip * st, shove: def.shove * side, late, nollie: this.nollie, fit: false };
     this._fitTrick(); this.emit('trick', { id, name: def.name, late });
   }
   _fitTrick() { const k = this.trick, tl = this.pred ? this.pred.t : 9; if (!k) return; k.fit = true; if (tl < k.dur * 1.12) k.dur = Math.max(this.assist ? 0.2 : 0.32, tl * 0.84); }
@@ -560,7 +560,7 @@ export class Skater {
   }
   _world(dt) {
     const { p, v, w } = this; if (this.mode === 'bail') return;
-    const wy = w.waterAt(p[0], p[2]); if (p[1] < wy + 0.05) { this.emit('splash', { speed: this.speed, p: v3(...p) }); this.mode = 'bail'; this.bailT = 0; this.wet = 1; this.trick = null; this.grab = null; this.gr = null; this.manual = null; return; }
+    const wy = w.waterAt(p[0], p[2]); if (p[1] < wy + 0.05) { this.emit('splash', { speed: this.speed, p: v3(...p), v: v3(...v) }); this.mode = 'bail'; this.bailT = 0; this.wet = 1; this.trick = null; this.grab = null; this.gr = null; this.manual = null; return; }
     if (p[1] < -70 || p[0] < this.bounds[0] || p[2] < this.bounds[1] || p[0] > this.bounds[2] || p[2] > this.bounds[3]) { this.emit('lost', {}); this.respawn(); return; }
     const b = w.boxes.length ? w.boxHit(p[0], p[1] + 0.45, p[2], 0.3) : null;
     if (b) {

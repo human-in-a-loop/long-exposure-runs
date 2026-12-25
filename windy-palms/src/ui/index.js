@@ -39,7 +39,7 @@ export class UI {
   /** Any fresh press since the slam. */
   wantsUp() { const w = this.touch.upTap || this.keys.upTap || this.pad.upTap; if (w) this._noUp(); return w; }
   _noUp() { this.touch.upTap = this.keys.upTap = this.pad.upTap = false; }
-  event(e) { if (e.type === 'bail' || e.type === 'splash') this._noUp(); this.hud.event(e); this.tutor.event(e); }
+  event(e) { if (e.type === 'bail' || e.type === 'splash' && !e.after) this._noUp(); this.hud.event(e); this.tutor.event(e); }
   combo(e) { this.hud.onCombo(e); }
   frame(dt, view) {
     this.pad.poll(); this._sync(); const st = this.g.state;

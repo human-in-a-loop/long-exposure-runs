@@ -104,7 +104,7 @@ export class Builder {
     this.idx = new Buf(Uint32Array, 1 << 18); this.surf = new Buf(Uint8Array, 1 << 16); this.vis = new Buf(Uint8Array, 1 << 16);
     this.edges = []; this.signs = []; this.glows = []; this.spawns = []; this.lifts = []; this.gaps = []; this.zones = []; this.waters = []; this.guides = [];
     this.R = [1, 0, 0, 0, 1, 0, 0, 0, 1]; this.T = [0, 0, 0];
-    /** Current style. c colour, mat look, surf feel (defaults from mat), solid collides, vis drawn, aux 0-255 per-material seed, ao 0-1 ambient, detail: small dressing, not drawn beyond about 170 m. */
+    /** Current style. c colour, mat look, surf feel (defaults from mat), solid collides, vis drawn, aux 0-255 per-material seed, ao 0-1 ambient, detail: small dressing, not drawn beyond about 170 m (rails, coping and thin bars are by default; detail: false keeps one). */
     this.S = { c: 0xcfc6b8, mat: MAT.CONCRETE, surf: undefined, solid: true, vis: true, aux: 0, ao: 1 };
   }
 
@@ -243,7 +243,7 @@ export class Builder {
   }
   /** Upright cylinder or cone. r1 is the top radius. */
   cyl(x, y0, z, r0, y1, r1 = r0, seg = 12, style, { cap = true, base = false, smooth = true, grind = false } = {}) {
-    const S = this._s(style), k = Math.hypot(r0 - r1, y1 - y0) || 1, ny = (r0 - r1) / k, nh = (y1 - y0) / k;
+    let S = this._s(style); if (Math.max(r0, r1) < 0.1 && S.detail === undefined) S = { ...S, detail: true }; const k = Math.hypot(r0 - r1, y1 - y0) || 1, ny = (r0 - r1) / k, nh = (y1 - y0) / k;
     for (let i = 0; i < seg; i++) {
       const a = TAU * i / seg, b = TAU * (i + 1) / seg, m = (a + b) / 2, A = smooth ? a : m, B = smooth ? b : m, L = TAU * r0;
       const q = [this.vert(x + r0 * Math.sin(a), y0, z + r0 * Math.cos(a), nh * Math.sin(A), ny, nh * Math.cos(A), L * i / seg, 0, S, S.ao * 0.7), this.vert(x + r0 * Math.sin(b), y0, z + r0 * Math.cos(b), nh * Math.sin(B), ny, nh * Math.cos(B), L * (i + 1) / seg, 0, S, S.ao * 0.7),
@@ -257,8 +257,8 @@ export class Builder {
   }
   /** Round bar through 3D points. */
   tube(pts, r, style, { seg = 6, closed = false, caps = true } = {}) {
-    const F = pathFrames(pts, closed), S = this._s(style), n = F.length, rows = [];
-    let u = 0;
+    const F = pathFrames(pts, closed), n = F.length, rows = [];
+    let S = this._s(style), u = 0; if (r < 0.07 && S.detail === undefined) { let l = 0; for (let i = 1; i < n; i++) l += dist3(F[i].p, F[i - 1].p); if (l < 14) S = { ...S, detail: true }; }      // too thin to see from afar; long wires stay
     for (let i = 0; i < (closed ? n + 1 : n); i++) {
       const f = F[i % n]; if (i) u += dist3(F[i % n].p, F[(i - 1) % n].p);
       rows.push(Array.from({ length: seg + 1 }, (_, k) => { const a = TAU * k / seg, c = Math.cos(a), s = Math.sin(a), nx = f.l[0] * c + f.u[0] * s, ny = f.l[1] * c + f.u[1] * s, nz = f.l[2] * c + f.u[2] * s; return this.vert(f.p[0] + nx * r, f.p[1] + ny * r, f.p[2] + nz * r, nx, ny, nz, TAU * r * k / seg, u, S); }));
@@ -320,14 +320,14 @@ export class Builder {
   guide(pts, { r = 3, k = 0.5, h, closed = false } = {}) { this.guides.push({ pts: pts.map((p) => this.pt(p[0], p[1], p[2])), r, k, h, closed }); }
   /** Metal coping: draws the pipe and registers the lip. `inward` as in edge(). */
   coping(pts, inward, { closed = false, r = 0.045, c = PAL.steelCoping, draw = true } = {}) {
-    if (draw) this.tube(pts.map((p) => [p[0], p[1] - r * 0.35, p[2]]), r, { c, mat: MAT.METAL, solid: false }, { closed, seg: 6 });
+    if (draw) this.tube(pts.map((p) => [p[0], p[1] - r * 0.35, p[2]]), r, { c, mat: MAT.METAL, solid: false, detail: true }, { closed, seg: 6 });
     this.edge(pts, { kind: 'coping', closed, inward });
   }
   /**
    * Rail through 3D points given at the height you grind. posts: spacing in metres (0 for none); ground: y of the post feet or (x, z) => y.
    */
   rail(pts, { r = 0.035, c = PAL.steel, posts = 2.5, ground = 0, square = false, closed = false, draw = true } = {}) {
-    const st = { c, mat: MAT.METAL, solid: false };
+    const st = { c, mat: MAT.METAL, solid: false, detail: true };
     if (draw) {
       if (square) this.sweep(frames(pts, { closed }), [[r, -2 * r], [r, 0], [-r, 0], [-r, -2 * r], [r, -2 * r]], st, { smooth: false, closed });
       else this.tube(pts.map((p) => [p[0], p[1] - r, p[2]]), r, st, { seg: 6, closed });
@@ -338,7 +338,7 @@ export class Builder {
   /** Ledge or manual pad centred on x, starting at z = 0 and running len along +Z. grind: which long/short edges. */
   ledge({ w = 0.6, h = 0.45, len = 4, grind = 'xX', style, trim = PAL.steelCoping } = {}) {
     this.box(-w / 2, 0, 0, w / 2, h, len, style, { grind });
-    if (trim) for (const x of [grind.includes('x') ? -w / 2 : null, grind.includes('X') ? w / 2 : null]) if (x !== null) this.box(x - 0.012, h - 0.05, 0, x + 0.012, h + 0.004, len, { c: trim, mat: MAT.METAL, solid: false });
+    if (trim) for (const x of [grind.includes('x') ? -w / 2 : null, grind.includes('X') ? w / 2 : null]) if (x !== null) this.box(x - 0.012, h - 0.05, 0, x + 0.012, h + 0.004, len, { c: trim, mat: MAT.METAL, solid: false, detail: true });
   }
 
   // ---------------------------------------------------------------- ramps (rider approaches along +Z from the origin)

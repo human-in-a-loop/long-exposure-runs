@@ -1,9 +1,10 @@
 // One test for every simulation problem the park builders ran into.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld, ride, flickAt, Skater } from '../tools/bot.mjs';
+import { makeWorld, ride, Skater } from '../tools/bot.mjs';
 import { MAT, SURF } from '../src/world/materials.js';
-import { CollisionWorld } from '../src/core/collision.js';
+import { emptyInput } from '../src/core/physics.js';
+import { SkaterView } from '../src/skater/index.js';
 
 const C = { mat: MAT.CONCRETE }, flat = (b, s = 200, y = 0, st = C) => b.quad([-s, y, s], [s, y, s], [s, y, -s], [-s, y, -s], st);
 const go = (fn, p, yaw, speed, secs, plan = () => {}, opts) => { const { w } = makeWorld(fn), s = new Skater(w, opts); s.reset(p, yaw, speed); return ride(s, secs, plan); };
@@ -28,8 +29,10 @@ test('sand is slow but never a trap', () => {
   const f = go((b) => flat(b, 200, 0, { mat: MAT.SAND, surf: SURF.SAND }), [0, 0, 0], 0, 9, 3); assert.ok(f.sk.p[2] < 16, `sand should stop a fast rider: ${f.sk.p[2]}`);
 });
 test('a slam above water ends in the water', () => {
-  const { w } = makeWorld((b) => { b.quad([-5, 0, 10], [5, 0, 10], [5, 0, -20], [-5, 0, -20], C); b.box(-5, -3, 14, 5, 6, 16, C); }); w.waters = [{ x0: -50, x1: 50, z0: -50, z1: 50, y: -6 }];
-  const s = new Skater(w); s.reset([0, 0, -12], 0, 9); const r = ride(s, 6, (t, k, i) => { i.drive = 1; }); assert.equal(r.has('bail').length, 1); assert.equal(r.has('splash').length, 1); assert.ok(Math.abs(r.has('splash')[0].p[1] + 6) < 0.6);
+  const { w } = makeWorld((b) => { b.quad([-5, 0, 10], [5, 0, 10], [5, 0, -20], [-5, 0, -20], C); b.box(-5, 0, 7.6, 5, 0.5, 10, C); }); w.waters = [{ x0: -50, x1: 50, z0: -50, z1: 50, y: -6 }];      // a low wall at the end of a deck, water below
+  const s = new Skater(w), body = new SkaterView({ actors: { add() {} } }, w, {}), v = s.snapshot({}), inp = emptyInput(); s.reset([0, 0, -12], 0, 12); let slam = 0, wet = 0, t = 0;
+  for (let i = 0; i < 6 * 60; i++) { for (let k = 0; k < 2; k++) s.step(1 / 120, inp); s.snapshot(v); t += 1 / 60; for (const e of s.drain()) { if (e.type === 'bail') slam ||= t; body.event(e, v); } body.update(1 / 60, v); if (body.wet) wet ||= t; }
+  assert.ok(slam > 0, 'should hit the wall'); assert.ok(wet > slam && wet - slam < 3.5, `body reached the water ${wet - slam} s after the slam`); assert.ok(Math.abs(body.focus[1] + 6) < 1);
 });
 test('nobody gets glued to a slope while rolling backwards', () => {
   const slope = (b) => b.quad([-20, -16, 40], [20, -16, 40], [20, 16, -40], [-20, 16, -40], C); for (const yaw of [0, Math.PI, 0.3, 2.9]) for (const v of [-3, -1, 0]) { const r = go(slope, [0, 0.1, 0], yaw, v, 4); assert.ok(r.sk.p[1] < -3, `yaw ${yaw} from ${v} m/s: still at height ${r.sk.p[1].toFixed(2)}`); }
@@ -40,4 +43,4 @@ test('fences cannot be ridden like a wall', () => {
 test('kicker lips do not stop fast riders', () => { for (const v of [6, 12, 18, 26]) for (const yaw of [0, 0.12]) { const r = go((b) => { flat(b); b.at(0, 0, 6, 0, () => b.kicker({ w: 5, h: 1.2, angle: 30, style: C })); }, [0, 0, 0], yaw, v, 0.9); assert.equal(r.has('bail').filter((e) => e.why === 'wall').length + r.has('wall').length, 0, `at ${v} m/s`); } });
 test('a guide on the channel floor leaves the bridge above alone', () => {
   const r = go((b) => { flat(b); b.quad([-60, 6, 60], [60, 6, 60], [60, 6, -60], [-60, 6, -60], C); b.guide([[-60, 0, 8], [60, 0, 8]], { r: 12, k: 1 }); }, [0, 6.1, 0], 0.9, 9, 1.5); assert.ok(Math.abs(Math.atan2(r.sk.f[0], r.sk.f[2]) - 0.9) < 0.02, 'pulled off line');
-}); void CollisionWorld; void flickAt;
+});
