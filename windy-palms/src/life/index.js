@@ -13,6 +13,7 @@ import { Sky } from './sky.js';
 import { Birds } from './birds.js';
 import { Crowd } from './crowd.js';
 import { makeDecals, SHADOW, BEAM, GLOW } from './decals.js';
+import { Tape } from './tape.js';
 
 const HALOS = 190, DRAW = 330;
 const BUILD_STILL = { p: [0, 0, 0], v: [0, 0, 0] };
@@ -27,8 +28,16 @@ export class Life {
     for (const s of [this.traffic, this.trains, this.birds, this.crowd]) s.events = (type, o) => this._say(type, o);
     this.eye = { x: 0, y: 0, z: 0, fx: 0, fz: 1, k: 1.5, on: false }; this._seen = (x, z, r) => this._inView(x, z, r); this._shadow = (x, y, z, yaw, hx, hz, h, k) => this.decals.put(x, y, z, yaw, hx, hz, h, k); this._halo = (x, y, z, c, r, day) => this._glow(x, y, z, c, r, day);
     this.signals = []; import('../world/dressing.js').then((m) => this._hang(m.SIGNALS || [])).catch(() => { /* no street furniture, no lights to switch */ });
+    this.tape = new Tape([{ list: this.traffic.cars, keys: ['x', 'y', 'z', 'yaw', 'up', 'tip', 'roll', 'steer', 'dive', 'lean', 'brake', 'left', 'right', 'vx', 'vz'], turns: ['yaw'] }, { list: this.trains.trains.flatMap((t) => t.cars), keys: ['x', 'z', 'yaw', 'vx', 'vz'], turns: ['yaw'] }]);
     this.air = { t: 0, h: 0, bail: false }; this.told = false; this.was = '';
     if (renderer?.scene) renderer.scene.add(...this.fleet.map((k) => k.batch.mesh), this.trains.batch.mesh, this.rig.build(), this.birds.batch.mesh, this.crowd.batch.mesh, this.crowd.dogs.batch.mesh, this.decals.mesh, this.halos.mesh); else this.rig.build();
+  }
+  /** Remember where cars and trains are. at: the replay's clock. */
+  note(at) { this.tape.put(at); }
+  /** Instant replay: put them back to where they were at that moment. Without a moment the present returns. */
+  rewind(at) {
+    const T = this.tape; if (at === undefined) T.end(); else { T.begin(); T.show(at); }
+    for (const t of this.trains.trains) for (const c of t.cars) { const b = c.box; b.x = c.x; b.z = c.z; b.yaw = c.yaw; b.vx = c.vx; b.vz = c.vz; }
   }
   /** Show or hide the traffic. Everything else stays. */
   enable(on) { this.on = this.traffic.on = !!on; }
@@ -45,7 +54,7 @@ export class Life {
 
   update(dt, view) {
     const v = view || BUILD_STILL; dt = Math.min(dt, 0.1); this.t += dt; const night = G.uNight.value, parts = this.r?.particles || null; this._look();
-    if (dt > 0) { if (!this.told) this._guess(dt, v); this.traffic.update(dt, v, this._seen); this.traffic.bumps(dt, this.d.world, v.p[0], v.p[2]); this.trains.update(dt, night, parts, v); this.wheel.update(dt, this.t); this.boats.update(dt, this.t); this.sky.update(dt, this.t, v.p, parts); this.birds.update(dt, this.t, v, this._seen); this.crowd.update(dt, v, this._seen); }
+    if (dt > 0) { if (!this.told) this._guess(dt, v); if (!this.tape.held) { this.traffic.update(dt, v, this._seen); this.traffic.bumps(dt, this.d.world, v.p[0], v.p[2]); this.trains.update(dt, night, parts, v); } this.wheel.update(dt, this.t); this.boats.update(dt, this.t); this.sky.update(dt, this.t, v.p, parts); this.birds.update(dt, this.t, v, this._seen); this.crowd.update(dt, v, this._seen); }
     if (this.was === 'bail' && v.mode !== 'bail') this._spare(v.p); this.was = v.mode; this._boxes(v.p); this._draw(night);
   }
   /** Whoever gets up right where a car or train has come to a stop may walk out of it, instead of being knocked over again. */

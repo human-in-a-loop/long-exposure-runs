@@ -87,7 +87,7 @@ class Game {
     this.rec.start({ reset: () => this.body.reset(), event: (e, v) => { this.body.event(e, v); this.audio.event(e, v); this.fx.event(e, v); } }); this.locals.startReplay(); this.audio.duck(false); return true;
   }
   replaySet(o) { if (this.state === 'replay') { this.rec.set(o); this.locals.replaySet(o); } }
-  stopReplay() { if (this.state !== 'replay') return; this.state = this.back; this.last = 0; this.audio.duck(this.state === 'pause'); this.body.reset(); this.locals.stopReplay(); if (this.cur.mode === 'bail') this.stand(); else { this._blend(1); this.cam.snap(this.view); } }
+  stopReplay() { if (this.state !== 'replay') return; this.state = this.back; this.last = 0; this.audio.duck(this.state === 'pause'); this.body.reset(); this.life.rewind(); this.locals.stopReplay(); if (this.cur.mode === 'bail') this.stand(); else { this._blend(1); this.cam.snap(this.view); } }
   get dares() { return this.goals ? this.goals.list : []; }
   _dares(list) { for (const e of list) { if (this.settings.buzz) feel(e); this.ui.event(e); this.audio.event(e, this.view); this.fx.party(this.view); this.save(); } }
   resetRecords() { Object.assign(this.records, { best: 0, bestAir: 0, topSpeed: 0, longGrind: 0, bill: 0, gaps: {}, visited: {}, total: 0 }); this.goals.reset(); this.combo.best = 0; this.save(); }
@@ -129,13 +129,13 @@ class Game {
   }
   draw(dt) {
     if (this.state === 'replay') return this._drawReplay(dt);
-    const v = this.view, live = this.state === 'play' ? dt * this.slow : 0; this.body.update(live, v); this.life.update(this.state === 'pause' ? 0 : dt * this.slow, v); this.locals.update(live, this.acc / STEP, v, this.r.camera); this.fx.update(live, v);
+    const v = this.view, live = this.state === 'play' ? dt * this.slow : 0; this.body.update(live, v); this.life.update(this.state === 'pause' ? 0 : dt * this.slow, v); if (live > 0) this.life.note(this.rec.clock(this.acc / STEP)); this.locals.update(live, this.acc / STEP, v, this.r.camera); this.fx.update(live, v);
     if (this.state === 'title' && !this.freeCam) this._attract(dt); else if (!this.freeCam) this.cam.update(this.state === 'pause' ? 0 : dt * this.slow, v, { focus: v.mode === 'bail' ? this.body.focus : null, portrait: this.portrait });
     this.audio.update(dt, v, this); this.ui.frame(dt, v); this.still = this.state === 'pause' && !this.freeCam ? this.still + 1 : 0;
     if (!(this.still > 3)) this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));      // the picture under the menu stays as it is, and the phone cool
   }
   _drawReplay(dt) {
-    const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; this.body.update(live, v); this.life.update(live, v); this.locals.drawReplay(dt, this.r.camera); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;
+    const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; this.body.update(live, v); this.life.rewind(r.i); this.life.update(live, v); this.locals.drawReplay(dt, this.r.camera); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;
     r.camera(this.r.camera, this.cam, dt, focus, this.portrait); this.audio.update(dt, v, this); this.ui.frame(dt, v); this.r.render(dt, _p(focus || v.p));
   }
   /** Slow orbit round the skater behind the title. */

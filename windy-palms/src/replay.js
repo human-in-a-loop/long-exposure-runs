@@ -21,6 +21,8 @@ export class Replay {
   record() { if (this.odd ^= 1) this.sk.snapshot(this.ring[this.n++ % N]); }
   /** The skater was moved, not ridden: do not draw a line between the two places. */
   cut() { this.cuts.add(this.n); if (this.cuts.size > 40) this.cuts = new Set([...this.cuts].filter((i) => i > this._first)); }
+  /** The moment on screen, counted in kept snapshots. k: how far the picture is between the last two steps. */
+  clock(k) { return this.n - (this.odd ? 1.5 : 1) + k / 2; }
   event(e) { this.events.push({ i: this.n, e }); if (this.events.length > 600) this.events.splice(0, 200); }
 
   // ------------------------------------------------------------------ playback

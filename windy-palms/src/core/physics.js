@@ -621,7 +621,7 @@ export class Skater {
     if (b) {
       const top = b.y + b.hy, rvx = v[0] - b.vx, rvz = v[2] - b.vz, rel = Math.hypot(rvx, rvz);
       const feet = this.foot; if (p[1] > top - 0.45 && (this.mode === 'air' || feet && feet.air > 0)) { p[1] = top + 0.02; v[1] = Math.max(3.4, -v[1] * 0.35); this.pred = null; this.emit('bonk', { kind: b.kind }); }
-      else if ((feet ? Math.hypot(b.vx, b.vz) : rel) > 3.8 || b.kind === 'train') { v[0] = v[0] * 0.3 + b.vx * 0.9; v[2] = v[2] * 0.3 + b.vz * 0.9; v[1] += 2 + Math.min(5, rel * 0.25); this._bail('traffic', rel); }
+      else if ((feet ? Math.hypot(b.vx, b.vz) : rel) > 3.8 || (b.kind === 'train' && b.vx * b.vx + b.vz * b.vz > 4)) { v[0] = v[0] * 0.3 + b.vx * 0.9; v[2] = v[2] * 0.3 + b.vz * 0.9; v[1] += 2 + Math.min(5, rel * 0.25); this._bail('traffic', rel); }
       else { const dx = p[0] - b.x, dz = p[2] - b.z, l = Math.hypot(dx, dz) || 1; v[0] = b.vx + dx / l * 2; v[2] = b.vz + dz / l * 2; p[0] += dx / l * 0.12; p[2] += dz / l * 0.12; }
     }
     if (this.tow || this.mode !== 'ground' || !w.boxes.length) this.near = null; else this._bumper();

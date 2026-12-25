@@ -11,6 +11,9 @@ export const CYCLE = 24, GREEN = 9.5;                    // seconds; the rest is
 const KEEP = 205, NEAR = 62;                              // vehicles further than KEEP are brought back, never closer than NEAR
 const RUSH = 18, CLEAR = 85, LOOK = 2.5;                  // from this speed, falling included, the lights ahead turn green for a skater, at least this many metres before the crossing; seconds a driver thinks ahead, half as long again for the fast ones
 
+/** Where a big drop throws people across a street between two crossings, with no lights to help them: nobody queues on x0..x1 of the road at z, and while somebody comes down through `from` (x0, y0, z0, x1, y1, z1) nobody drives in and whoever is in hurries out. */
+const LEAPS = [{ from: [-256, 2, 228, -224, 20, 276], z: 280, x0: -258, x1: -228 }];      // off the roof of the Park It Garage
+
 /** Lanes: { d, x, z (start), len, to, outs: lanes reachable by heading }. Nodes: { x, z, arms, phase }. */
 export function buildGraph() {
   const nodes = [], at = new Map(), lanes = [], node = (x, z) => { const k = `${x},${z}`; if (!at.has(k)) { at.set(k, nodes.length); nodes.push({ x, z, i: nodes.length, arms: 0, phase: ((x * 0.37 + z * 0.23) % CYCLE + CYCLE) % CYCLE, rush: -1, way: 0, only: -1, out: [null, null, null, null] }); } return nodes[at.get(k)]; };
@@ -86,13 +89,18 @@ export class Traffic {
     // one look per frame for a car that is far away and unseen
     const c = this.cars[this.turnAt = (this.turnAt + 1) % this.cars.length], d2 = (c.x - px) ** 2 + (c.z - pz) ** 2;
     if (d2 > KEEP * KEEP && c.hold < 0 && !seen(c.x, c.z, 8)) { this._px = px; this._pz = pz; this._seen = seen; this._drop(c, this._ok || (this._ok = (x, z) => { const d = (x - this._px) ** 2 + (z - this._pz) ** 2; return d > NEAR * NEAR && d < 185 * 185 && !this._seen(x, z, 9); }), 5); }
-    this._track(sk); this._rush(sk); for (const q of this.cars) if (q.lane) this._drive(q, dt, sk); for (const q of this.cars) if (q.lane) this._move(q, dt);
+    this._track(sk); this._rush(sk); this._leaps(sk); for (const q of this.cars) if (q.lane) this._drive(q, dt, sk); for (const q of this.cars) if (q.lane) this._move(q, dt);
   }
 
   /** Where the skater is about to be: straight on, falling if in the air, or, halfway down a wall, shooting out along the ground from its foot. */
   _track(sk) {
     const k = this.k, p = sk.p, v = sk.v, n = sk.n, l = n ? Math.hypot(n[0], n[2]) : 0; k.x = p[0]; k.y = p[1]; k.z = p[2]; k.vx = v[0]; k.vy = v[1]; k.vz = v[2]; k.t0 = 0; k.drop = sk.mode === 'air' ? 6.5 : 0; this.sp = Math.hypot(k.vx, k.vz);
     if (l > 0.75 && sk.mode === 'ground' && k.vy < -4 && k.y > 4) { const s = Math.hypot(this.sp, k.vy), out = Math.sqrt(s * s + 26 * k.y) * 0.95; k.t0 = 2 * k.y / (s + out); k.vx = n[0] / l * out; k.vz = n[2] / l * out; k.vy = 0; k.y = 0; this.sp = out; }
+  }
+  /** Is somebody on the way down one of the big drops? */
+  _leaps(sk) {
+    const p = sk.p; for (const l of LEAPS) { const f = l.from; if (sk.v[2] > 2 && p[0] > f[0] && p[1] > f[1] && p[2] > f[2] && p[0] < f[3] && p[1] < f[4] && p[2] < f[5]) { this.leap = l; this.leapT = this.t + 1.6; } }
+    if (this.leap && this.t > this.leapT) this.leap = null;
   }
   /** Green lights for anybody at full tilt: whoever would cut across waits at the line until they are through. A car with a skater hanging on gets one too, all to its own lane, so that whoever stands in front of it can get going. */
   _rush(sk) {
@@ -157,6 +165,11 @@ export class Traffic {
     // crossing: ask for it in good time, otherwise stop at the line
     if (c.hold < 0 && toLine > -1.5 && toLine < c.v * c.v / 4.4 + 7) { if (gap > toLine && this._enter(c)) { c.hold = L.to.i; c.holdD = L.d; c.holdK = c.turn; } }
     if (c.hold !== L.to.i || c.holdD !== L.d) { if (toLine > -2 && toLine + 1.8 < gap) { gap = toLine + 1.8; lv = 0; } }
+    // the foot of a big drop: never stop on it; wait outside, or hurry out, while somebody is on the way down
+    let out = false; if (L.d % 2) for (const J of LEAPS) if (Math.abs(L.z - J.z) < H) {
+      const a = (J.x0 - L.x) * DX[L.d], b = (J.x1 - L.x) * DX[L.d], s0 = Math.min(a, b), s1 = Math.max(a, b);
+      if (front < s0 + 0.5) { if ((this.leap === J || (lv < 4 && front + gap < s1 + c.hz * 2 + 2.5)) && s0 - front + 1.8 < gap) { gap = Math.max(0.6, s0 - front + 1.8); lv = 0; } } else if (c.s - c.hz < s1 && this.leap === J) { out = true; v0 *= 1.5; }
+    }
     // the skater
     c.blocked = false; const dx = sk.p[0] - c.x, dz = sk.p[2] - c.z;
     if (dx * dx + dz * dz < 900 && Math.abs(sk.p[1] - c.y) < (sk.mode === 'air' ? 1.1 : 1.9)) {
@@ -166,7 +179,7 @@ export class Traffic {
     const s0 = 1.8, star = s0 + Math.max(0, c.v * 1.05 + c.v * (c.v - lv) / (2 * Math.sqrt(c.K.a * 2.8))); let a = c.K.a * (1 - (c.v / Math.max(v0, 0.5)) ** 4 - (star / Math.max(gap, 0.35)) ** 2);
     a = Math.max(a, c.blocked ? -11 : -7); if (gap < 0.5) a = Math.min(a, -8);
     // about to cross each other: brake as gently as will do, otherwise get out of the way, otherwise stand on it. Somebody coming up behind only wants the bumper, or is so fast that braking would be the worst thing to do
-    c.actT = Math.max(0, c.actT - dt); const see = 30 + this.sp * (this.sp > RUSH ? 2.6 : 1.6); if (this.sp > 2 && dx * dx + dz * dz < see * see) this._aside(c, dt); else c.aim = 0; if (this.sp > 2 && !c.box?.tow && dx * dx + dz * dz < see * see) {
+    c.actT = Math.max(0, c.actT - dt); const see = 30 + this.sp * (this.sp > RUSH ? 2.6 : 1.6); if (this.sp > 2 && dx * dx + dz * dz < see * see) this._aside(c, dt); else c.aim = 0; if (this.sp > 2 && !out && !c.box?.tow && dx * dx + dz * dz < see * see) {
       const S = Math.sin(c.yaw), C = Math.cos(c.yaw), on = sk.v[0] * S + sk.v[2] * C, chased = dx * S + dz * C < 1 - c.hz && on > this.sp * 0.75, behind = chased && Math.abs(dx * C - dz * S) < c.hx + 1.5 && on < c.v + 7;
       if (behind) { if (on > c.v + 3 && dx * S + dz * C > -c.hz - 14 && gap > 12 && c.v < 13) a = Math.max(a, 3.5); }      // let them catch up gently
       else if ((c.actT > 0 && c.act) || this._meets(c, a)) { const b = this._dodge(c, a, gap > 12, chased); if (chased && (b === null || b > 0)) { if (gap > 12) a = Math.max(a, c.v < 12 ? 4.5 : 0); } else if (b === null) { a = -11; c.blocked = true; } else if (b > 0 || b < a) { a = b; if (b < -3) c.blocked = true; } }
