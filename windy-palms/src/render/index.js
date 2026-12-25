@@ -73,7 +73,7 @@ export class Renderer {
   /** Lower or raise the resolution to hold the frame rate. ms: time since the last frame. */
   pace(ms) {
     if (ms > 200) return; this.ms += (ms - this.ms) * 0.05; if (this.quality !== 'auto') { this.pacer.reset(); return; }
-    const s = this.pacer.frame(ms); if (s !== this.scale) { this.scale = s; this.resize(this.w, this.h, this.dpr); }
+    const s = this.pacer.frame(ms); this.detailFar = this.pacer.thin ? DETAIL.low : DETAIL.auto; if (s !== this.scale) { this.scale = s; this.resize(this.w, this.h, this.dpr); }
   }
 
   /** focus: Vector3-like point the shadows centre on (the skater). */

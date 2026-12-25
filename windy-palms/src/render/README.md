@@ -13,7 +13,7 @@ One scene, one sun, no post-processing. Everything on screen shares the light de
 | `signs.js` | Paints the sign atlas: lettering, neon, icons | `ICONS`, `one` |
 | `textures.js` | Tiling noise, map of lamp pools | |
 | `particles.js` | Dust, sparks, splashes, confetti | `KIND` |
-| `pacer.js` | Chooses the resolution that holds 60 fps | `LEVELS`, `SLOW`, `GOOD` |
+| `pacer.js` | Chooses the resolution that holds 60 fps, and thins out the distance when that is not enough | `LEVELS`, `SLOW`, `GOOD` |
 
 ## A frame
 

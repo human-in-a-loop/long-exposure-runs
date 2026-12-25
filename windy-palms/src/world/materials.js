@@ -46,7 +46,7 @@ export const MAT = {
   GRASS: 11,
   SAND: 12,
   PAINT: 13,     // glossy ramp surface, 2.4 x 1.2 m panel seams
-  GLOW: 14,      // neon / lamp: vertex colour emitted, stronger at night
+  GLOW: 14,      // neon / lamp: vertex colour emitted, stronger at night. aux: 0 full, up to 239 dims it, exactly 40 = see-through light beam, 240 and up = chain-link
   LEAF: 15,      // foliage: sways, lit from both sides
   SIGN: 16,      // samples the sign atlas with uv
   TILE: 17,      // 0.15 m glossy pool tile
