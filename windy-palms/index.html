@@ -11,7 +11,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<style>html,body{margin:0;height:100%;background:#26222e;color:#f6f1e6;overflow:hidden}</style>
+<style>html,body{margin:0;height:100%;background:#26222e;color:#f6f1e6;overflow:hidden}
+#boot{position:fixed;inset:0;display:grid;place-content:center}#boot i{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#26222e 0 21%,#f6f1e6 22% 52%,transparent 53%),conic-gradient(#f2ac2e 0 25%,#ee8468 0 50%,#25c0b7 0 75%,#ff4f8b 0);animation:roll .9s linear infinite}
+@keyframes roll{to{transform:rotate(1turn)}}#ui:not(:empty)~#boot,#fail:not([hidden])~#boot{display:none}@media (prefers-reduced-motion:reduce){#boot i{animation:none}}</style>
 <link rel="preload" href="assets/fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="stylesheet" href="style.css">
@@ -20,7 +22,8 @@
 <canvas id="view" aria-label="Skateboarding in Windy Palms"></canvas>
 <div id="ui"></div>
 <div id="fail" role="alert" hidden><div><h1>Windy Palms</h1><p>Something went wrong while loading. Reload the page to try again.</p></div></div>
-<noscript><div id="fail"><div><h1>Windy Palms</h1><p>This game needs JavaScript to roll.</p></div></div></noscript>
-<script type="module" src="src/main.js"></script>
+<div id="boot" aria-hidden="true"><i></i></div>
+<noscript><style>#boot{display:none}</style><div id="fail"><div><h1>Windy Palms</h1><p>This game needs JavaScript to roll.</p></div></div></noscript>
+<script type="module" src="src/main.js" onerror="document.getElementById('fail').hidden=false"></script>
 </body>
 </html>
