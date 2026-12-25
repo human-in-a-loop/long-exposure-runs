@@ -25,3 +25,14 @@ for (const [id, want] of Object.entries(RIDES)) test(`${want.name}: hold push an
   assert.ok(s.p[1] - r.minY >= want.drop, `dropped ${(s.p[1] - r.minY).toFixed(0)} m of ${want.drop}`); assert.ok(r.maxV >= want.top, `top speed ${r.maxV.toFixed(1)} of ${want.top} m/s`);
   for (const g of want.gaps || []) assert.ok(r.has('gap').some((e) => e.name === g), `missed the gap "${g}", got ${r.has('gap').map((e) => e.name)}`); if (want.loop) assert.ok(over, 'never went over the top of a loop');
 });
+
+test('twenty seconds from any start point with nothing but pushing: no falls, and never boring', () => {
+  const dull = [], falls = [];
+  for (const s of d.spawns) {
+    const sk = new Skater(d.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS }); sk.reset([...s.p], s.yaw * Math.PI / 180, 0); let way = 0, slow = 0, last = [...sk.p];
+    const r = ride(sk, 20, (t, k, i) => { i.drive = 1; i.steer = 0; way += Math.min(1, Math.hypot(k.p[0] - last[0], k.p[2] - last[2])); last = [...k.p]; if (t > 1 && k.speed < 1.5) slow += 1 / 120; });
+    for (const e of r.has('bail')) falls.push(`${s.id}: ${e.why} after ${e.t.toFixed(1)} s at ${e.p.map((v) => v.toFixed(0))}`);
+    const air = Math.max(0, ...r.has('land').map((e) => e.height)); if (way < 100 || slow > 2 || !(r.has('gap').length || air > 2)) dull.push(`${s.id}: ${way.toFixed(0)} m, ${slow.toFixed(1)} s standing about, ${air.toFixed(1)} m of air`);
+  }
+  assert.deepEqual(falls, []); assert.deepEqual(dull, []);
+});
