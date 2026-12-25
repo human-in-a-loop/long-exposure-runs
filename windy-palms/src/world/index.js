@@ -6,7 +6,7 @@ import { CollisionWorld } from '../core/collision.js';
 
 /** Open water for swimming skaters and for drawing. Parks can add their own ponds with b.waters.push(). */
 export const SEA = [
-  { x0: -430, x1: BEACH.x1, z0: BOUNDS[1], z1: BOUNDS[3], y: WATER_Y },
+  { x0: BOUNDS[0] - 40, x1: BEACH.x1, z0: BOUNDS[1], z1: BOUNDS[3], y: WATER_Y },
   { x0: RIVER.x0, x1: RIVER.x1, z0: RIVER.z0 + RIVER.walkW, z1: RIVER.z1 - RIVER.walkW, y: WATER_Y },
 ];
 

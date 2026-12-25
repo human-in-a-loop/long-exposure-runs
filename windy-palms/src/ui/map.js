@@ -54,7 +54,7 @@ export function drawMap(k = 1.3) {
   // roads: ink edge, then paper
   const seg = (r) => (r.axis === 'z' ? [[r.c, r.a], [r.c, r.b]] : [[r.a, r.c], [r.b, r.c]]); for (const r of ROADS) line(seg(r), 14, '#b7a98f'); for (const r of ROADS) line(seg(r), 11, C.road);
   const j = ROADS.find((r) => r.jump); if (j) { rect(j.c - 9, -9, j.c + 9, 9, C.lake); line([[j.c - 8, -9], [j.c + 8, -9]], 3, C.pink); line([[j.c - 8, 9], [j.c + 8, 9]], 3, C.pink); }
-  for (const [id, r] of Object.entries(RIBBONS)) { const p = r.pts.map((q) => [q[0], q[2]]); line(p, id === 'connector' ? 9 : 15, C.ink); line(p, id === 'connector' ? 5 : 10, id === 'serpent' ? C.mustard : id === 'gravity' ? C.pink : C.road); }
+  for (const [id, r] of Object.entries(RIBBONS)) { const p = r.pts.map((q) => [q[0], q[2]]); line(p, id === 'connector' ? 9 : 15, C.ink); line(p, id === 'connector' ? 5 : 10, id === 'serpent' ? '#d9483a' : id === 'gravity' ? C.pink : C.road); }
   // parks
   const tone = [C.coral, C.mustard, '#f58fb4', '#7fd3c6']; Object.entries(PLOTS).filter(([n]) => n !== 'ditch').forEach(([, p], i) => { rect(p.x0 + 2, p.z0 + 2, p.x1 - 2, p.z1 - 2, C.ink, 7); rect(p.x0 + 5, p.z0 + 5, p.x1 - 5, p.z1 - 5, tone[i % 4], 5); });
   // pier, wheel, observatory, the letters

@@ -186,3 +186,10 @@ test('out of the water one stands up a little further back, facing away from it,
   const { w } = makeWorld((b) => b.quad([-40, 0, 20], [40, 0, 20], [40, 0, -60], [-40, 0, -60], { mat: MAT.CONCRETE })); w.waterAt = (x, z) => (z > 20 ? -2 : -1e9); const sk = at(w, 0, 0, -6, 0, 6), r = ride(sk, 5, push); assert.equal(r.has('splash').length, 1); sk.respawn('here');
   assert.ok(sk.f[2] < -0.99, 'turned round'); assert.ok(sk.p[2] < 17, `z ${sk.p[2]}`); assert.equal(ride(sk, 5, push).has('splash').length, 0);
 });
+test('after a slam on a long fast hill one stands up near the spot, not back at the top', () => {
+  const { w } = makeWorld((b) => { b.quad([-9, -60, 600], [9, -60, 600], [9, 60, 0], [-9, 60, 0], { mat: MAT.ASPHALT }); b.box(-9, -24, 400, 9, -16, 401, { mat: MAT.CONCRETE }); }), sk = at(w, 0, 60, 2, 0, 9), r = ride(sk, 40, push, { stopOnBail: true }); assert.equal(r.has('bail').length, 1); const z = sk.p[2]; assert.ok(z > 390, `z ${z}`);
+  sk.respawn('here'); assert.ok(z - sk.p[2] < 40, `${(z - sk.p[2]).toFixed(0)} m back`);
+});
+test('where two guide lines lie on top of each other the stronger one leads, whichever was built first', () => {
+  for (const flip of [0, 1]) { const { w } = makeWorld((b) => { ground(b); const one = () => b.guide([[0, 0, -20], [0, 0, 20]], { k: 0.2, r: 3 }), two = () => b.guide([[0, 0, -20], [0, 0, 20]], { k: 0.9, r: 3 }); if (flip) { two(); one(); } else { one(); two(); } }), o = {}; assert.ok(w.guideNear(0.5, 0, 3, o)); assert.ok(o.k > 0.8, `${o.k}`); }
+});

@@ -187,7 +187,7 @@ export class Skater {
 
     // remember somewhere sensible to stand up after a slam
     this.safeT += dt;
-    if (this.safeT > 0.45 && n[1] > 0.985 && this.groundT > 0.35 && sp < 16 && this.surf !== SURF.STAIRS && this.surf !== SURF.NORIDE && !this.w.boxHit(p[0], p[1] + 0.5, p[2], 1.5)) {
+    if (this.safeT > 0.45 && n[1] > 0.93 && this.groundT > (sp < 16 ? 0.35 : 0.5) && this.surf !== SURF.STAIRS && this.surf !== SURF.NORIDE && !this.w.boxHit(p[0], p[1] + 0.5, p[2], 1.5)) {
       this.safeT = 0; copy(this.safe2.p, this.safe.p); copy(this.safe2.f, this.safe.f); copy(this.safe.p, p); scale(this.safe.f, f, this.dir);
     }
   }
@@ -594,7 +594,7 @@ export class Skater {
     this.mode = 'bail'; this.foot = null; this.bailT = 0; this.trick = null; this.grab = null; this.crouch = 0; this.pushing = false; this.bailV = v3(...this.v);
     this.emit('bail', { why, impact, speed: this.speed, p: v3(...this.p), v: v3(...this.v) });
   }
-  /** Stand back up. where: 'here' uses the last calm ground, or pass {p, yaw}. Out of the water one stands a little further back and turned round, or a thumb still pushing rolls straight in again. */
+  /** Stand back up. where: 'here' uses the last calm ground, or pass {p, yaw}. Out of the water, or back from beyond the edge of the map, one stands a little further back and turned round, or a thumb still pushing rolls straight in again. */
   respawn(where = 'here') {
     if (where === 'here') { const s = this.wet ? this.safe2 : this.safe; this.reset(v3(...s.p), Math.atan2(s.f[0], s.f[2]) + (this.wet ? Math.PI : 0), 0); } else this.reset(where.p, where.yaw, where.speed || 0);
     this.emit('respawn', { p: v3(...this.p) });
@@ -602,7 +602,7 @@ export class Skater {
   _world(dt) {
     const { p, v, w } = this; if (this.mode === 'bail') return;
     const wy = w.waterAt(p[0], p[2]); if (p[1] < wy + 0.05) { this.emit('splash', { speed: this.speed, p: v3(...p), v: v3(...v) }); this.mode = 'bail'; this.foot = null; this.bailT = 0; this.wet = 1; this.trick = null; this.grab = null; this.gr = null; this.manual = null; return; }
-    if (p[1] < -70 || p[0] < this.bounds[0] || p[2] < this.bounds[1] || p[0] > this.bounds[2] || p[2] > this.bounds[3]) { this.emit('lost', {}); this.respawn(); return; }
+    if (p[1] < -70 || p[0] < this.bounds[0] || p[2] < this.bounds[1] || p[0] > this.bounds[2] || p[2] > this.bounds[3]) { this.emit('lost', {}); this.wet = 1; this.respawn(); return; }
     const b = w.boxes.length ? w.boxHit(p[0], p[1] + 0.45, p[2], 0.3) : null;
     if (b) {
       const top = b.y + b.hy, rvx = v[0] - b.vx, rvz = v[2] - b.vz, rel = Math.hypot(rvx, rvz);

@@ -125,7 +125,7 @@ class Game {
   _combo(e) { if (e.type === 'bank') { this.records.total += e.value; if (e.isBest) this.records.best = e.value; if (e.value > 4000) this.fx.party(this.view); if (e.value > 1500) this.locals.cheer(this.sk); this.life.event(e, this.view); this._dares(this.goals.event(e, this.view)); } this.ui.combo(e); this.audio.combo(e); }
   _area(dt) {
     if ((this.zoneT -= dt) > 0) return; this.zoneT = 0.25; this._dares(this.goals.tick(this.view)); for (const q of this.spawns) if (!this.records.visited[q.id] && Math.abs(q.p[0] - this.view.p[0]) < 24 && Math.abs(q.p[2] - this.view.p[2]) < 24 && Math.abs(q.p[1] - this.view.p[1]) < 14) this.records.visited[q.id] = 1;
-    const p = this.view.p, inside = (b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5], z = this.data.zones.find((q) => inside(q.box)) || AREAS.find((q) => inside(q.box)), name = z ? z.name : ''; if (name && name !== this.area) { this.area = name; this.ui.event({ type: 'area', name, sub: z.sub || '' }); }
+    const p = this.view.p, inside = (b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5], z = this.data.zones.find((q) => inside(q.box)) || AREAS.find((q) => inside(q.box)), name = z ? z.name : ''; if (name && name !== this.area) { const first = !this.area; this.area = name; if (!first) this.ui.event({ type: 'area', name, sub: z.sub || '' }); }      // not for the very first place: the view there should be free
   }
   draw(dt) {
     if (this.state === 'replay') return this._drawReplay(dt);

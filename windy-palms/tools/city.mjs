@@ -3,7 +3,8 @@
 // --who names the source lines that made each pair of overlapping faces.
 import { buildWorld } from '../src/world/index.js';
 import { Builder } from '../src/world/kit.js';
-import { CITY, BOUNDS, RIBBONS, DITCH_FLOOR } from '../src/world/layout.js';
+import { CITY, BOUNDS, DITCH_FLOOR } from '../src/world/layout.js';
+import { SERPENT, SKYLINE, CONNECTOR, GRAVITY } from '../src/world/parks/hills/lines.js';
 import { CollisionWorld } from '../src/core/collision.js';
 import { Skater, STEP, emptyInput } from '../src/core/physics.js';
 import { masher, ride } from './bot.mjs';
@@ -34,7 +35,8 @@ if (has('holes')) {
   const miss = (x0, x1, z0, z1, step, y) => { let n = 0; const ex = []; for (let x = x0; x <= x1; x += step) for (let z = z0; z <= z1; z += step) { const wx = x + 0.0137, wz = z + 0.0211; if (!w.raycast(wx, y, wz, 0, -1, 0, y + 70, h) && w.waterAt(wx, wz) < -50) { n++; if (ex.length < 12) ex.push(`${r1(wx)},${r1(wz)}`); } } return { n, ex }; };
   out.holes = { city: miss(CITY.x0, CITY.x1, CITY.z0, CITY.z1, 0.7, 250), beach: miss(-425, -303, -207, 287, 1.3, 60), hills: miss(-420, 460, -550, -207, 2.1, 300), east: miss(287, 460, -207, 460, 2.1, 300), ditch: miss(-380, 296, 287, 387, 0.9, 120), south: miss(-372, 300, 387, 466, 1.7, 120) };
   for (const k in out.holes) if (out.holes[k].n) bad.push(`${k}: ${out.holes[k].n} samples without ground, e.g. ${out.holes[k].ex.slice(0, 5).join(' | ')}`);
-  let rib = 0, ex = null; for (const k in RIBBONS) for (const p of RIBBONS[k].pts) if (!w.raycast(p[0], p[1] + 3, p[2], 0, -1, 0, 6, h)) { rib++; ex ??= `${k} ${at(p)}`; } if (rib) bad.push(`${rib} ribbon points without a road, e.g. ${ex}`); void DITCH_FLOOR;
+  const runs = { serpent: SERPENT, skyline: SKYLINE, connector: CONNECTOR, gravity: GRAVITY.pts.filter(([z]) => z > -430).map(([z, y]) => [GRAVITY.x, y, z]) };
+  let rib = 0, ex = null; for (const k in runs) for (const p of runs[k]) if (!w.raycast(p[0], p[1] + 3, p[2], 0, -1, 0, 4.5, h)) { rib++; ex ??= `${k} ${at(p)}`; } if (rib) bad.push(`${rib} points of the hill roads without a road, e.g. ${ex}`); void DITCH_FLOOR;
 }
 
 if (has('flicker')) {
