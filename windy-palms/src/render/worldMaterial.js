@@ -32,7 +32,10 @@ vec3 brick(vec3 c, vec2 uv, vec2 fw) {
 void shine(vec3 n, vec3 V, float sh, inout vec3 c) {
   float ndv = max(dot(V, n), 0.);
   if (gloss > 0.) {
-    vec3 h = normalize(V + uSunDir); float e = mix(18., 240., gloss * gloss); c += uSunCol * pow(max(dot(n, h), 0.), e) * sh * (.05 + refl * .9) * (e * .012 + .25);
+    vec3 h = normalize(V + uSunDir); if (sh > 0. && dot(n, h) > .8) {              // the sun in a floor: a worn sheen with a brighter core, not a disc
+      vec2 q = (texture(uNoise, vP.xz * .17 + vP.y * .1).rg - .5) * .075 + (texture(uNoise, vP.xz * 1.1).gb - .5) * .04; float s = max(dot(n, normalize(h + vec3(q.x, 0., q.y))), 0.), e = mix(18., 240., gloss * gloss);
+      c += uSunCol * sh * (.05 + refl * .9) * (pow(s, e) * (e * .0045 + .12) + pow(s, e * .13) * (e * .001 + .08));
+    }
     if (refl > 0.) { float f = pow(1. - ndv, 5.); vec3 r = reflect(-V, n); c = mix(c, envCol(r, blurL + 1.), (refl + (1. - refl) * f * .5) * .62 * vC.a); }
   }
   c += uSunCol * (alb + .02) * (sheen * sh * pow(max(dot(-V, uSunDir), 0.), 5.) * sq(1. - ndv));   // low sun skimming over rough ground
@@ -83,7 +86,7 @@ void main() {
   } else if (m == 9) {                                      // painted steel
     alb *= .9 + .2 * texture(uNoise, uv * .4).g; gloss = .55; refl = .07; blurL = 3.4;
   } else if (m == 10) {                                     // chrome: all reflection, tinted by its colour
-    gloss = 1.; vec3 r = reflect(-V, n); vec3 e = envCol(r, 1.6); e *= e / (e + .22) * 1.22; emit += e * mix(vec3(1.), alb, .8) * (.45 + .55 * vC.a); alb *= .05;
+    gloss = 1.; vec3 r = reflect(-V, n); vec3 e = envCol(r, 1.6) + uSunCol * (1. - step(.9, uNight)) * smoothstep(.9955, .999, dot(r, uSunDir)) * 1.4; e *= e / (e + .22) * 1.22; emit += e * mix(vec3(1.), alb, .8) * (.45 + .55 * vC.a); alb *= .05;
   } else if (m == 14) { float core = sq(max(dot(V, n), 0.)); emit += mix(alb, vec3(1.), .25 * core) * mix(.95, 2.7, uNight) * (1. - seed / 255.); alb *= .3 + seed / 365.;   // lamp and neon; aux dims it
   } else if (m == 15) {                                     // leaves: sage and olive, glowing when the sun is behind them
     float l = dot(alb, vec3(.3, .55, .15)); alb = mix(vec3(l), alb, .8) * vec3(.98, .96, 1.1) * (.95 + .55 * texture(uNoise, vP.xz * .4 + vP.y * .13).r); wrapL = .55; emit += alb * vec3(1.05, 1., .5) * uSunCol * .2 * pow(max(dot(-V, uSunDir), 0.), 3.) * vC.a;

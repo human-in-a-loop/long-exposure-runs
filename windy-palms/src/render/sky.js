@@ -35,7 +35,7 @@ export class Env {
       fragmentShader: HEAD + CLOUDS + /* glsl */`
 in vec3 vD; out vec4 outCol;
 void main() {
-  vec3 d = normalize(vD), c = min(cloudy(d, skyCol(d)), vec3(5.)); float s = dot(d, uSunDir), day = 1. - step(.9, uNight); c += uSunCol * day * (smoothstep(.9965, .9985, s) * 1.6 + .35 * exp((s - 1.) * 60.));
+  vec3 d = normalize(vD), c = min(cloudy(d, skyCol(d)), vec3(5.)); float s = dot(d, uSunDir), day = 1. - step(.9, uNight); c += uSunCol * day * (smoothstep(.9965, .9985, s) * .25 + .3 * exp((s - 1.) * 40.));      // hardly any disc: floors would show it as a white coin. Metal adds its own glint
   float az = atan(d.x, d.z) / 6.2832 + .5, west = smoothstep(.35, .95, -d.x), e = d.y / max(length(d.xz), 1e-3);
   for (int i = 0; i < 2; i++) {                             // two rows of towers
     float n = i == 0 ? 23. : 41., x = az * n, id = floor(x), h = hash21(vec2(id, float(i) * 7. + 2.)), top = (i == 0 ? .16 + .5 * h * h : .07 + .2 * h) * (1. - .93 * west), edge = smoothstep(0., .04, fract(x)) * (1. - smoothstep(.86, .9, fract(x)));

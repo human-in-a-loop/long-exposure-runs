@@ -4,12 +4,14 @@ import { clamp, clamp01, damp, lerp, wrapPi, smoothstep } from './core/math.js';
 const hit = {};
 export class FollowCamera {
   /** cam: three PerspectiveCamera; world: CollisionWorld */
-  constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.p = [0, 2, -4]; this.t = [0, 1, 0]; this.fov = 62; this.shake = 0; this.orbit = 0; this.lift = 0; this.orbitT = 0; this.style = 'follow'; this.ready = false; this.time = 0; this.hang = 0; this.roll = 0; this.clear = 1; }
+  constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.2; this.dist = 4.2; this.p = [0, 2, -4]; this.t = [0, 1, 0]; this.fov = 62; this.shake = 0; this.orbit = 0; this.lift = 0; this.orbitT = 0; this.style = 'follow'; this.ready = false; this.time = 0; this.hang = 0; this.roll = 0; this.clear = 1; this.climb = 0; }
   /** Jump straight behind the skater. */
   snap(v) { this.yaw = Math.atan2(v.f[0], v.f[2]) + (v.dir < 0 ? Math.PI : 0); this.ready = false; this.orbit = 0; this.lift = 0; this.hang = 0; }
   /** Player is dragging to look around: radians. */
   look(dx, dy) { this.orbit = clamp(this.orbit + dx, -Math.PI, Math.PI); this.lift = clamp(this.lift + dy, -0.5, 0.9); this.orbitT = 1.6; }
   kick(a) { this.shake = Math.min(1, this.shake + a); }
+  /** How far back the camera could stand at this angle. */
+  _room(yaw, pitch) { const T = this.t, c = Math.cos(pitch); return this.w.raycast(T[0], T[1], T[2], -Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c, this.dist + 0.35, hit) ? Math.max(0.9, hit.t - 0.3) : this.dist; }
 
   /** v: Skater.snapshot() output (interpolated), dt: seconds. focus overrides the point looked at (used for bails). */
   update(dt, v, { focus, portrait = false } = {}) {
@@ -31,10 +33,12 @@ export class FollowCamera {
     const ty = P[1] + (bail ? 0.4 : 0.95) + (air ? rise * 0.2 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = damp(air ? 12 : 16, dt), lead = 0.075;
     const tx = P[0] + (bail ? 0 : vx * lead), tz = P[2] + (bail ? 0 : vz * lead);
     if (!k) { this.t[0] = tx; this.t[1] = ty; this.t[2] = tz; this.dist = wantD; this.pitch = wantP; } else { this.t[0] += (tx - this.t[0]) * sx; this.t[1] += (ty - this.t[1]) * sy; this.t[2] += (tz - this.t[2]) * sx; }
-    const cam = this.cam, T = this.t, yaw = this.yaw + this.orbit, cp = Math.cos(this.pitch), dx = -Math.sin(yaw) * cp, dy = Math.sin(this.pitch), dz = -Math.cos(yaw) * cp;
+    const cam = this.cam, T = this.t, yaw = this.yaw + this.orbit;
 
-    // keep out of walls and above the ground
-    let D = this.dist; if (this.w.raycast(T[0], T[1], T[2], dx, dy, dz, D + 0.35, hit)) D = Math.max(0.9, hit.t - 0.3);
+    // keep out of walls and above the ground; rather look over what stands behind us than be pushed into the skater's back
+    let climb = 0, room = this._room(yaw, this.pitch); if (room < this.dist * 0.75) { let best = room / this.dist; for (const e of [0.2, 0.42, 0.7]) { const s = this._room(yaw, this.pitch + e) / this.dist - e * 0.35; if (s > best + 0.05) { best = s; climb = e; } } }
+    this.climb = k ? this.climb + (climb - this.climb) * damp(climb > this.climb ? 6 : 1.4, dt) : climb; const pitch = Math.min(1.4, this.pitch + this.climb), cp = Math.cos(pitch), dx = -Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = -Math.cos(yaw) * cp;
+    let D = this.climb > 0.01 ? this._room(yaw, pitch) : room;
     this.clear = k ? (D < this.clear ? D : Math.min(D, this.clear + dt * 5)) : D; D = Math.min(D, this.clear);
     let x = T[0] + dx * D, y = T[1] + dy * D, z = T[2] + dz * D; if (this.w.raycast(x, y + 1.2, z, 0, -1, 0, 1.55, hit)) y = Math.max(y, hit.y + 0.35);
     this.ready = true; this.p[0] = x; this.p[1] = y; this.p[2] = z;
