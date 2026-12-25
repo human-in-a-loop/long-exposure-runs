@@ -246,7 +246,8 @@ export class CollisionWorld {
     if (!this.hasGuides) return null;
     const c = this.guideCells.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)); if (!c) return null; let best = null, bd = Infinity;
     for (const e of c) { const t = clamp((x - e.ax) * e.ex + (y - e.ay) * e.ey + (z - e.az) * e.ez, 0, e.len), dx = e.ax + e.ex * t - x, dy = e.ay + e.ey * t - y, dz = e.az + e.ez * t - z, d = dx * dx + dy * dy + dz * dz; if (d < bd && d < e.r * e.r && Math.abs(dy) < e.h) { bd = d; best = e; out.dx = dx; out.dy = dy; out.dz = dz; } }
-    if (!best) return null; out.ex = best.ex; out.ey = best.ey; out.ez = best.ez; out.k = best.k; return out;
+    if (!best) return null; const a = out.dx * best.ex + out.dy * best.ey + out.dz * best.ez; out.dx -= a * best.ex; out.dy -= a * best.ey; out.dz -= a * best.ez; // past an open end it only lines you up, it never pulls you back
+    out.ex = best.ex; out.ey = best.ey; out.ez = best.ez; out.k = best.k; return out;
   }
 
   /** First moving box containing the point grown by `r`; returns it or null. */

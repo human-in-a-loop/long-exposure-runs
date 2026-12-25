@@ -49,6 +49,10 @@ function split(col) {
   return best.r;
 }
 
+// Padding where people come down from a great height: the foot of the spillway walls, under the diving board, the wall opposite the broken freeway, and the bank where people shoot off the end of that wall.
+// [side, from x, to x, rows from the foot, colours]
+const PADS = [['ns', 305, 283, 9, [PINK, CREAM]], ['n', 14, -10, 4, [PAL.flagBlue, 0x8fd0e6]], ['n', -166, -207, 5, [PINK, CREAM]], ['n', -207, -247, 99, [PINK, CREAM]]];
+
 const open = (x) => (x < 167 && x > 153 ? 'n' : x < 188 && x > 142 ? 's' : '');           // walls with drain mouths are drawn in features.js
 function bank(b, side) {
   const keys = side === 'n' ? N : S, sg = side === 'n' ? 1 : -1, lip = [];
@@ -56,7 +60,17 @@ function bank(b, side) {
     const xa = STATIONS[i], xb = STATIONS[i + 1], mid = (xa + xb) / 2, A = bankAt(keys, xa, mid), B = bankAt(keys, xb, mid), ids = new Map();
     if (open(mid) === 'n' && side === 'n' || side === 's' && mid < 188 && mid > 142) { lip.push(null); continue; }
     const La = slopeLength(A), Lb = slopeLength(B), id = (u, j, c, mat) => { const key = u + j * 2 + c * 64; if (!ids.has(key)) { const x = u ? xb : xa, p = bankPoint(u ? B : A, sg, j / ROWS), n = bankNormal(keys, sg, x, j / ROWS, mid); ids.set(key, b.vert(x, p[1], p[0], ...n, x, j / ROWS * (u ? Lb : La), { ...b.S, c, mat }, 0.8 + 0.2 * Math.min(1, j / 4))); } return ids.get(key); };
-    for (let j = 0; j < ROWS; j++) { const [flip, c0, c1] = split((fx, fy) => wallColour(side, i, fx, j + fy)), m = MAT.CONCRETE; if (flip) { b.tri(id(1, j, c0, m), id(0, j, c0, m), id(1, j + 1, c0, m), b.S); b.tri(id(0, j + 1, c1, m), id(1, j + 1, c1, m), id(0, j, c1, m), b.S); } else { b.tri(id(0, j, c0, m), id(1, j, c0, m), id(0, j + 1, c0, m), b.S); b.tri(id(1, j + 1, c1, m), id(0, j + 1, c1, m), id(1, j, c1, m), b.S); } }
+    const mat = PADS.find((q) => q[0].includes(side) && mid < q[1] && mid > q[2]);
+    // where a round foot turns into a square corner within one panel, no smooth normal fits: those panels are flat
+    const fold = Math.min(A.R, B.R) < 1.9 && Math.abs(A.R - B.R) > 0.05, tri = (P, c, m, st) => {
+      if (!fold) return b.tri(...P.map(([u, j]) => id(u, j, c, m)), st);
+      const Q = P.map(([u, j]) => { const p = bankPoint(u ? B : A, sg, j / ROWS); return [u ? xb : xa, p[1], p[0]]; }), [o, p, q] = Q, d = p.map((v, k) => v - o[k]), e = q.map((v, k) => v - o[k]), n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]], l = Math.hypot(...n) * (n[1] + n[2] * sg < 0 ? -1 : 1); if (Math.abs(l) < 1e-6) return;      // (out of the bank: up, and towards the channel)
+      b.tri(...Q.map((v, k) => b.vert(...v, ...n.map((w) => w / l), v[0], P[k][1] / ROWS * La, { ...b.S, c, mat: m }, 0.8)), st);
+    };
+    for (let j = 0; j < ROWS; j++) {
+      const soft = mat && j < mat[3], [flip, c0, c1] = soft ? [false, mat[4][i % 2], mat[4][i % 2]] : split((fx, fy) => wallColour(side, i, fx, j + fy)), m = soft ? MAT.PLAIN : MAT.CONCRETE, st = soft ? { ...b.S, surf: SURF.SOFT } : b.S;
+      if (flip) { tri([[1, j], [0, j], [1, j + 1]], c0, m, st); tri([[0, j + 1], [1, j + 1], [0, j]], c1, m, st); } else { tri([[0, j], [1, j], [0, j + 1]], c0, m, st); tri([[1, j + 1], [0, j + 1], [1, j]], c1, m, st); }
+    }
     const steep = (A.th + B.th) / 2 > 0.92; lip.push([[xa, A.top, A.lip], [xb, B.top, B.lip], steep]);
   }
   // grindable lips: steel coping where the wall is steep enough to throw you back in, a plain kerb elsewhere
@@ -73,9 +87,11 @@ function deck(b, side) {
     const walk = 1.6, back = (C, x) => (x > 296 ? Math.max(0, C.top - 0.9) : 0), ba = back(A, xa), bb = back(B, xb), hi = A.top - ba > 0.03 || B.top - bb > 0.03, edge = 0.55, rim = { c: hill ? CREAM : PINK, mat: MAT.CONCRETE };
     const wa = hi ? walk : 4.6, za = A.lip - sg * edge, zb = B.lip - sg * edge, lim = (z) => (sg > 0 ? Math.max(z, Z0) : Math.min(z, Z0)), ma = lim(A.lip - sg * wa), mb = lim(B.lip - sg * wa);
     q(A.lip, A.top, za, A.top, zb, B.top, B.lip, B.top, road ? lane : rim);               
-    q(za, A.top, ma, A.top, mb, B.top, zb, B.top, road ? lane : { c: RAW.deck, mat: MAT.CONCRETE });
+    // (behind the wave wall the walkway is padded: people come up that wall at 25 m/s and do not always come down inside)
+    q(za, A.top, ma, A.top, mb, B.top, zb, B.top, road ? lane : side === 'n' && mid < -160 && mid > -226 ? { c: i % 2 ? CREAM : PINK, mat: MAT.PLAIN, surf: SURF.SOFT } : { c: RAW.deck, mat: MAT.CONCRETE });
     if (hi) { const P = [[xa, ba, ma], [xb, bb, mb], [xb, B.top, mb], [xa, A.top, ma]]; b.poly(sg > 0 ? P.reverse() : P, { c: TURQ, mat: MAT.CONCRETE }, { ao: sg > 0 ? [1, 1, 0.6, 0.6] : [0.6, 0.6, 1, 1] }); }
-    const z0 = hill ? Z0 - sg * 1 : Z0, ya = shoulder(xa, sg), yb = shoulder(xb, sg), plant = hill ? { c: mixCol(PAL.grass, PAL.scrub, 0.35), mat: MAT.ROCK, surf: SURF.ROCK } : road ? lane : side === 'n' && mid < 40 && mid > -10 || mid > 252 || Math.abs(ma - Z0) < 6 || Math.abs(mb - Z0) < 6 ? { c: RAW.deck, mat: MAT.CONCRETE } : { c: PAL.grass, mat: MAT.GRASS };
+    const z0 = hill ? Z0 - sg * 1 : Z0, dip = hill ? 0.06 : 0, ya = shoulder(xa, sg) - dip, yb = shoulder(xb, sg) - dip,       // (on the hillside the strip dives under the grass)
+      plant = hill ? { c: mixCol(PAL.grass, PAL.scrub, 0.35), mat: MAT.ROCK, surf: SURF.ROCK } : road ? lane : side === 'n' && mid < 40 && mid > -10 || mid > 252 || Math.abs(ma - Z0) < 6 || Math.abs(mb - Z0) < 6 ? { c: RAW.deck, mat: MAT.CONCRETE } : { c: PAL.grass, mat: MAT.GRASS };
     q(ma, ba, z0, ya, z0, yb, mb, bb, plant);
   }
 }
@@ -96,10 +112,20 @@ function floor(b) {
     b.grid(1, 6, (u, v) => { const x = lerp(x0, x1, u), z = lerp(r.z0, r.z1, v), dx = (faceY(x + e, z) - faceY(x - e, z)) / (2 * e), dz = (faceY(x, z + e) - faceY(x, z - e)) / (2 * e), l = Math.hypot(dx, 1, dz); return [x, faceY(x, z), z, -dx / l, 1 / l, -dz / l]; }, { c: ph > 0.36 && ph < 0.64 ? PINK : ph > 0.27 && ph < 0.73 ? CREAM : TURQ, mat: MAT.CONCRETE }); }
 }
 
+/** The same padding on the floor below: [side, from x, to x, width, metres per stripe]. */
+const MATS = [['n', 301, 273, 5.5, 3.5], ['s', 301, 273, 5.5, 3.5], ['n', -166, -208, 5.5, 3.5]];
+function mats(b) {
+  for (const [side, x0, x1, w, step] of MATS) for (let i = 0; i * step < x0 - x1 - 0.1; i++) {
+    // cut where the floor's own panels end, and lifted from those panels: a mat that bends elsewhere dips into the floor
+    const xa = x0 - i * step, xb = xa - step, cut = [xa, ...STATIONS.filter((x) => x < xa - 0.05 && x > xb + 0.05), xb], along = (x, g) => { const n = STATIONS.findIndex((q) => q <= x), p = STATIONS[Math.max(0, n - 1)], q = STATIONS[n]; return p === q ? g(x) : lerp(g(p), g(q), (x - p) / (q - p)); }, f = (x, d) => [x, along(x, floorY) + 0.02, side === 'n' ? along(x, (v) => footZ(N, 1, v)) + d : along(x, (v) => footZ(S, -1, v)) - d];
+    for (let j = 0; j < cut.length - 1; j++) { const a = cut[j], c = cut[j + 1], Q = [f(a, 0), f(c, 0), f(c, w), f(a, w)]; b.poly(side === 'n' ? Q : Q.reverse(), { c: i % 2 ? CREAM : PINK, mat: MAT.PLAIN, surf: SURF.SOFT }); }
+  }
+}
+
 /** Cross-walls where the channel suddenly narrows or widens. mouth: outline of a tunnel opening [[z, y], ...] cut into it. */
 export function stepWall(b, x, dir, mouth, style) {
   const pts = (mid) => { const B = bankAt(N, x, mid); return Array.from({ length: ROWS + 1 }, (_, j) => bankPoint(B, 1, j / ROWS)); }, near = pts(x + dir), far = pts(x - dir);     // near: the open side
   const ring = [...near.slice().reverse(), ...mouth, ...far].map((p) => [x, p[1], p[0]]); face(b, ring, [dir, 0, 0], style);
 }
 
-export function buildShell(b) { b.with({ mat: MAT.CONCRETE, c: RAW.base }, () => { floor(b); for (const s of ['n', 's']) { bank(b, s); deck(b, s); } }); }
+export function buildShell(b) { b.with({ mat: MAT.CONCRETE, c: RAW.base }, () => { floor(b); mats(b); for (const s of ['n', 's']) { bank(b, s); deck(b, s); } }); }

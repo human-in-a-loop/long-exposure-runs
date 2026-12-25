@@ -25,10 +25,10 @@ export function faceY(x, z) {
 
 // ---------------------------------------------------------------- banks
 // [x, z of the lip, steepest angle, transition radius, extra lip height]. Two entries with the same x make a step in the wall.
-export const N = [[384, 311, 72, 6, 0], [284, 311, 72, 6, 0], [262, 303, 30, 8, 0], [246, 303, 30, 8, 0], [236, 291, 14, 10, 0], [226, 291, 14, 10, 0], [214, 303, 30, 8, 0], [198, 303, 30, 8, 0], [184, 299.5, 82, 5.7, 1.5], [177, 299.5, 82, 5.7, 1.5], [167, 308, 90, 0.02, 0], [153, 308, 90, 0.02, 0], [140, 303, 30, 8, 0], [100, 303, 30, 8, 0],
+export const N = [[384, 311, 72, 6, 0], [284, 311, 72, 6, 0], [262, 303, 30, 8, 0], [246, 303, 30, 8, 0], [236, 291, 14, 10, 0], [226, 291, 14, 10, 0], [214, 303, 30, 8, 0], [200, 303, 30, 8, 0], [191, 300, 82, 5.7, 1.5], [187, 300, 82, 5.7, 1.5], [167, 308, 90, 0.02, 0], [153, 308, 90, 0.02, 0], [140, 303, 30, 8, 0], [100, 303, 30, 8, 0],
   [84, 298, 74, 5.7, 0], [62, 298, 74, 5.7, 0], [62, 313, 85, 2, 0], [40, 318, 45, 6, 0], [17, 326, 28, 9, 0], [-6, 318, 45, 6, 0], [-28, 313, 85, 2, 0], [-28, 297, 78, 5.8, 0], [-62, 292.5, 82, 6, 2.5], [-88, 300, 45, 7, 0], [-104, 303, 30, 8, 0], [-134, 303, 30, 8, 0],
   [-150, 295, 84, 5.7, 0], [-166, 293, 88, 7.5, 5], [-194, 293, 88, 7.5, 5], [-210, 295, 84, 5.7, 0], [-230, 303, 30, 8, 0], [-244, 303, 30, 8, 0], [-255, 291, 14, 10, 0], [-265, 291, 14, 10, 0], [-277, 303, 30, 8, 0], [-380, 303, 30, 8, 0]];
-export const S = [[384, 363, 72, 6, 0], [284, 363, 72, 6, 0], [262, 371, 30, 8, 0], [248, 371, 30, 8, 0], [234, 369.5, 84, 5.7, 1], [212, 369.5, 84, 5.7, 1], [196, 371, 30, 8, 0], [188, 366, 90, 0.02, 0], [142, 366, 90, 0.02, 0], [132, 371, 30, 8, 0], [100, 371, 30, 8, 0],
+export const S = [[384, 363, 72, 6, 0], [284, 363, 72, 6, 0], [262, 371, 30, 8, 0], [248, 371, 30, 8, 0], [234, 369.5, 84, 5.7, 1], [212, 369.5, 84, 5.7, 1], [188, 366, 90, 0.02, 0], [142, 366, 90, 0.02, 0], [132, 371, 30, 8, 0], [100, 371, 30, 8, 0],
   [88, 383, 14, 10, 0], [78, 383, 14, 10, 0], [64, 372, 35, 8, 0], [40, 378, 72, 6, 1], [15, 380.5, 84, 6, 3], [-10, 378, 72, 6, 1], [-32, 360, 30, 9, 0], [-62, 347, 28, 9, 0], [-88, 362, 30, 8, 0], [-104, 371, 30, 8, 0], [-134, 371, 30, 8, 0],
   [-150, 380, 30, 8, 0], [-212, 380, 30, 8, 0], [-230, 371, 30, 8, 0], [-258, 371, 30, 8, 0], [-272, 383, 14, 10, 0], [-282, 383, 14, 10, 0], [-296, 371, 30, 8, 0], [-380, 371, 30, 8, 0]];
 
@@ -51,6 +51,12 @@ export function bankPoint(B, sg, q) {
 export function slopePoint(B, sg, s) { const p = parts(B), A = B.R * p.a; return bankPoint(B, sg, s <= A ? s / A * p.wa / (p.wa + p.wl) : (p.wa + (s - A) / p.L * p.wl) / (p.wa + p.wl)); }
 export const slopeLength = (B) => { const p = parts(B); return B.R * p.a + p.L; };
 export const footZ = (keys, sg, x, mid) => { const B = bankAt(keys, x, mid); return B.lip + sg * parts(B).run; };
+/** Height of the concrete at any point across the channel. */
+export function bankY(x, z) {
+  const fn = footZ(N, 1, x), fs = footZ(S, -1, x); if (z >= fn && z <= fs) return floorY(x);
+  const sg = z < fn ? 1 : -1, B = bankAt(sg > 0 ? N : S, x); let a = 0, e = 1; for (let i = 0; i < 24; i++) { const m = (a + e) / 2; if ((bankPoint(B, sg, m)[0] - z) * sg > 0) a = m; else e = m; }
+  return bankPoint(B, sg, a)[1];
+}
 /** Unit normal of a bank from the shape itself. */
 export function bankNormal(keys, sg, x, q, mid) {
   if (q < 0.1 && bankAt(keys, x, mid).R < 1.9) q = 0.3;                       // a square corner has no transition to blend with
@@ -58,9 +64,17 @@ export function bankNormal(keys, sg, x, q, mid) {
   const u = [2 * e, b[1] - a[1], b[0] - a[0]], w = [0, d[1] - c[1], d[0] - c[0]]; let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const l = Math.hypot(...n) || 1, k = n[2] * sg + n[1] * 0.2 < 0 ? -1 / l : 1 / l; return n.map((v) => v * k);
 }
 
-/** Middle of the riding line: straight, a big S-bend, a dodge round the freeway slab, straight to the lake. */
-const LINE = [[384, 337], [75, 337], [15, 356], [-62, 318], [-104, 337], [-130, 337], [-168, 319], [-198, 319], [-232, 337], [-420, 337]];
-export function lineZ(x) { let i = 0; while (i < LINE.length - 2 && LINE[i + 1][0] > x) i++; const a = LINE[i], b = LINE[i + 1]; return lerp(a[1], b[1], ease((a[0] - x) / (a[0] - b[0]))); }
+/** Middle of the riding line: straight under the spillway, one long swing from wall to wall, straight to the lake. */
+const LINE = [[84, 337], [14, 354], [-60, 319], [-118, 337.5], [-182, 307.5], [-250, 337]];
+const CURVE = (() => {        // a cubic spline with level ends: the turn builds up and lets go gradually, so neither the paint nor the riders on it ever jerk
+  const n = LINE.length, b = [], d = [], m = [], h = (i) => (i < 0 || i > n - 2 ? 0 : LINE[i + 1][0] - LINE[i][0]), s = (i) => (h(i) ? (LINE[i + 1][1] - LINE[i][1]) / h(i) : 0);
+  for (let i = 0; i < n; i++) { b[i] = 2 * (h(i - 1) + h(i)); d[i] = 6 * (s(i) - s(i - 1)); if (i) { const w = h(i - 1) / b[i - 1]; b[i] -= w * h(i - 1); d[i] -= w * d[i - 1]; } }
+  for (let i = n - 1; i >= 0; i--) m[i] = (d[i] - (i < n - 1 ? h(i) * m[i + 1] : 0)) / b[i]; return m;
+})();
+export function lineZ(x) {
+  const e = LINE[LINE.length - 1]; if (x >= LINE[0][0]) return LINE[0][1]; if (x <= e[0]) return e[1]; let i = 0; while (LINE[i + 1][0] > x) i++;
+  const [x0, z0] = LINE[i], [x1, z1] = LINE[i + 1], h = x1 - x0, p = x1 - x, q = x - x0; return (CURVE[i] * p ** 3 + CURVE[i + 1] * q ** 3) / (6 * h) + (z0 / h - CURVE[i] * h / 6) * p + (z1 / h - CURVE[i + 1] * h / 6) * q;
+}
 
 /** Ground behind the lip: 0 along the channel, climbing the dam's shoulders with the hillside. */
 export const shoulder = (x, sg) => { const z = sg > 0 ? 286 : 388, k = ease((x - 296) / 12); return k ? k * (hillY(x, z) - 0.7) : 0; };

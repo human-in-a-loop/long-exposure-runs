@@ -431,7 +431,7 @@ export class Skater {
     reject(_a, v, m); const vt = len(_a); let yaw = 0;
     if (vt > 0.8) { norm(_a); copy(_b, f); reject(_b, _b, m); if (len(_b) > 0.05) { norm(_b); yaw = signedAngle(_b, _a, m); if (Math.abs(yaw) > Math.PI / 2) yaw -= Math.sign(yaw) * Math.PI; } }
     const tr = this.trick, done = tr ? tr.t / tr.dur : 1, silent = !this.popped && this.airT < 0.13 && vi < 4; let open = done < 0.8;
-    const limit = hit.surf === SURF.SOFT ? 25 : 12.8;
+    const limit = hit.surf === SURF.SOFT ? 25 : 13.6;
     if (vi > limit) return this._bail('drop', vi);
     if (dot(up, m) < 0.25 && !silent) return this._bail('sideways', vi);
     // The ground came up before the board was round. With help on, a near miss (or a hop too short for any trick) is snatched down: no points, a wobble.

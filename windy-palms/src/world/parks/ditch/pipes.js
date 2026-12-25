@@ -21,7 +21,7 @@ function tunnel(b, path, { R = 2.6, M = SMALL, ends = [1, 1], c = 0xc9bca8, ring
   const F = frames(path), L = F[F.length - 1].s, k = (s) => Math.max(ends[0] ? 1 - ease(s / 6) : 0, ends[1] ? 1 - ease((L - s) / 6) : 0);
   b.sweep(F, (s) => section(R, M, k(s)), { c, mat: MAT.CONCRETE }, { ao: (q) => 0.62 + 0.3 * Math.abs(q - HALF) / HALF });
   if (shell) shellC.forEach((hue, i) => { const n = shellC.length, at = (t) => F[0].p.map((v, q) => (q === 1 ? floorY(F[0].p[0]) : lerp(v, F[F.length - 1].p[q], t))); b.sweep(frames([at(i / n), at((i + 1) / n)]), section(R, { W: M.W + shell, H: M.H + shell, r: M.r }, 1), { c: hue, mat: MAT.CONCRETE, surf: SURF.NORIDE }, { flip: true }); });
-  let n = 0; for (let s = 5; s < L - 3; s += every) { const j = F.findIndex((q) => q.s >= s), e = F[j], w = F[j - 1], u = (s - w.s) / (e.s - w.s), f = { ...e, s, p: e.p.map((v, q) => lerp(w.p[q], v, u)) }, hue = rings[n++ % rings.length], hoop = section(R, M, k(f.s)).map(([a, y]) => [a * 0.992, R + (y - R) * 0.992]), g = [{ ...f, p: f.p.map((v, q) => v - f.t[q] * 0.14) }, { ...f, p: f.p.map((v, q) => v + f.t[q] * 0.14) }]; b.sweep(g, hoop, { c: hue, mat: MAT.GLOW, solid: false }); if (n % 2) b.glow({ p: [f.p[0], f.p[1] + R * 1.5, f.p[2]], c: hue, r: 1.6, day: true, pool: 7 }); }
+  let n = 0; for (let s = 5; s < L - 3; s += every) { const j = F.findIndex((q) => q.s >= s), e = F[j], w = F[j - 1], u = (s - w.s) / (e.s - w.s), f = { ...e, s, p: e.p.map((v, q) => lerp(w.p[q], v, u)) }, hue = rings[n++ % rings.length], hoop = section(R, M, k(f.s)).filter((_, q) => q % 2 === 0).map(([a, y]) => [a * 0.992, R + (y - R) * 0.992]), g = [{ ...f, p: f.p.map((v, q) => v - f.t[q] * 0.14) }, { ...f, p: f.p.map((v, q) => v + f.t[q] * 0.14) }]; b.sweep(g, hoop, { c: hue, mat: MAT.GLOW, solid: false }); if (n % 2) b.glow({ p: [f.p[0], f.p[1] + R * 1.5, f.p[2]], c: hue, r: 1.6, day: true, pool: 7 }); }
   return F;
 }
 /** Points along a straight tunnel: close together where the mouth turns round, far apart in between. */
@@ -60,7 +60,7 @@ export function buildPipes(b) {
   // The Drain Lounge: a dead end with a round back wall and house lights
   const c = 160, d = 308, back = 292, R = 2.6, F = lay(line([c, d], [c, back], 2)); mouthWall(b, 153, 167, d, 1, [c], { c: PAL.stuccoCoral, mat: MAT.CONCRETE });
   hoops(b, c, floorY(c), (a, y) => [a, y, d + 0.02], [0, 0, 1], [PAL.white, PAL.cobalt, PAL.mustard]); tunnel(b, F, { ends: [1, 0], rings: [PAL.mustard, PAL.tangerine], every: 5 }); parapet(b, 153, d - 0.6, 167, d);
-  b.grid(32, 9, (u, v) => { const a = u * TAU, g = v * Math.PI / 2, k = Math.cos(g), sx = -Math.sin(a) * k, sy = -Math.cos(a) * k, sz = -Math.sin(g); return [c - sx * R * -1, floorY(c) + R + sy * R, back + sz * R, -sx, -sy, -sz]; }, { c: PAL.cobalt, mat: MAT.CONCRETE }, { closeU: true });
+  b.grid(32, 5, (u, v) => { const a = u * TAU, g = v * Math.PI / 2, k = Math.cos(g), sx = -Math.sin(a) * k, sy = -Math.cos(a) * k, sz = -Math.sin(g); return [c - sx * R * -1, floorY(c) + R + sy * R, back + sz * R, -sx, -sy, -sz]; }, { c: PAL.cobalt, mat: MAT.CONCRETE }, { closeU: true });
   // The Big Straw: a full pipe lying on the channel floor
   const zp = 351, xa = 104, xb = 80, lift = (x) => 0.07 * ease(Math.min(xa - x, x - xb) / 1.2), P = straight(xa, xb, zp).map(([x, q]) => [x, floorY(x) + lift(x), q]);
   tunnel(b, P, { R: 3.4, M: BIG, shell: 0.4, shellC: [PAL.tangerine, PAL.white, PAL.tangerine, PAL.white, PAL.tangerine], rings: [PAL.white, PAL.hotPink], every: 6.5, c: 0xe6d8c0 });

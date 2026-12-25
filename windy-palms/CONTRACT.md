@@ -34,7 +34,7 @@ Rules that keep it skateable:
 1. Curved rideable surfaces need true normals (the kit does this; for `grid()` return normals when you know them). Facets under about 9° or 1 cm.
 2. No gaps, no T-junction steps higher than 1 cm on rideable ground, no two solid surfaces at the same height on top of each other (they flicker and confuse the wheels). Layer paint and markings 1-2 cm above with `solid: false`.
 3. Every plot in `PLOTS` is flush with the road at y = 0 along its border, and the park draws its own ground across the whole plot.
-4. Leave run-up and run-out: pushing tops out at 9.6 m/s, gravity is 13 m/s² (a drop of h metres gives about sqrt(26 h) m/s), an ollie clears about 0.9 m, a flat landing hurts above 12.8 m/s straight down (6.3 m of free fall), so every big drop needs a sloped landing. A transition of radius R feels right from R 2 (tight) to R 8 (huge); at 20 m/s use R 8 or more.
+4. Leave run-up and run-out: pushing tops out at 9.6 m/s, gravity is 13 m/s² (a drop of h metres gives about sqrt(26 h) m/s), an ollie clears about 0.9 m, a flat landing hurts above 13.6 m/s straight down (7.1 m of free fall), so every big drop needs a sloped landing. A transition of radius R feels right from R 2 (tight) to R 8 (huge); at 20 m/s use R 8 or more.
 5. A rider who falls anywhere must be able to roll out: give deep places a way up (transition, bank or `lift`).
 6. Every park needs: one `spawn` with a good view of its headline feature and a clean first 10 m (`order` as given in the brief), named `gap`s, a `zone`, a sign with its name, lamps with `glow` so it reads at night, and somewhere mellow for beginners.
 
