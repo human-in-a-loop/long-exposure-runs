@@ -55,6 +55,8 @@ vec3 lightAt(vec3 p, vec3 n, float ao, float sh, float wrap) {
   vec3 amb = mix(uAmbGnd, uAmbSky, n.y * .5 + .5) + uAmbSide * side * side + uSunCol * .02 * (1. - side);   // the last term is light bounced back off sunny walls
   return (uSunCol * d * sh + (amb + lamps(p, n)) * ao) * footSpot(p, n);
 }
+/** Paint under that light. Blue light turns yellow and orange paint olive, so strong warm colours get as much red as green. */
+vec3 paint(vec3 a, vec3 l) { l.r = mix(l.r, max(l.r, l.g * 1.08), smoothstep(.45, .9, (a.r - a.b) / max(a.r, 1e-3))); return a * l; }
 /** Keeps hues true while highlights roll off to warm white, then lifts a little violet into the deepest tones. */
 vec3 tone(vec3 c) {
   c = max(c * uExposure, 0.); float pk = max(c.r, max(c.g, c.b)), q = pk < .5 ? pk : .5 + .5 * (1. - exp(-(pk - .5) * 1.55)); c *= q / max(pk, 1e-4);

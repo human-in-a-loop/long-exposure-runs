@@ -62,7 +62,7 @@ void main() {
   #endif
   #endif
   FRAGMENT_BODY
-  float sh = sunShade(vP, n), ndv = max(dot(V, n), 0.), edge = 1. - ndv; vec3 c = alb * lightAt(vP, n, ao, sh, uLook.z) + emit;
+  float sh = sunShade(vP, n), ndv = max(dot(V, n), 0.), edge = 1. - ndv; vec3 c = paint(alb, lightAt(vP, n, ao, sh, uLook.z)) + emit;
   #ifdef HAS_GLOW
   c += vC.rgb * vGlow * mix(.35, 2.2, uNight);
   #endif

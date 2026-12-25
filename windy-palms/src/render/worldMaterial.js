@@ -100,7 +100,7 @@ void main() {
     float s = texture(uNoise, vec2(uv.x * .35, uv.y * .06 - uTime * .55)).r * .6 + texture(uNoise, vec2(uv.x * .9 + .3, uv.y * .12 - uTime * .9)).r * .5; alb = mix(uWater * 1.6 + .03, vec3(.86, .93, 1.), smoothstep(.35, .75, s)); gloss = .5; refl = .1; wrapL = .4;
   }
 
-  float sh = sunShade(vP, n); vec3 c = alb * lightAt(vP, n, vC.a, sh, wrapL) + emit;
+  float sh = sunShade(vP, n); vec3 c = paint(alb, lightAt(vP, n, vC.a, sh, wrapL)) + emit;
   shine(n, V, sh, c); outCol = finish(c, vP, 1.);
 }`;
 
@@ -164,7 +164,7 @@ void main() {
     if (shop > 0. && h.x > .45) { vec2 q = abs(p - vec2(2., 2.2)) - vec2(1.7, .0); float tube = 1. - smoothstep(.02, .035 + w, abs(q.y) + max(q.x, 0.)); emit += mix(vec3(1., .16, .42), vec3(.1, .85, .8), step(.72, h.x)) * tube * (.25 + 2.6 * uNight) * (1. - far); }   // a neon strip over some windows
   }
 
-  float sh = sunShade(vP, n); vec3 c = alb * lightAt(vP, n, vC.a, sh, 0.) + emit;
+  float sh = sunShade(vP, n); vec3 c = paint(alb, lightAt(vP, n, vC.a, sh, 0.)) + emit;
   if (gloss > 0.) { vec3 hv = normalize(V + uSunDir); c += uSunCol * pow(max(dot(n, hv), 0.), 200.) * sh * refl * 5.; }
   outCol = finish(c, vP, 1.);
 }`;
