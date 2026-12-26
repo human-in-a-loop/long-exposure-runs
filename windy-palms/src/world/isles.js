@@ -1,5 +1,6 @@
-// The islands round about: a snow mountain, a giant forest, a volcano and red-rock country. Each is a heightfield on a
-// wheel of spokes, with whatever makes it itself built on top: real ground, so all of it can be skated and walked.
+// The islands round about: a snow mountain, a giant forest, a volcano, red-rock country, a sleeping turtle, a key of
+// crystals and a boneyard. Each is a heightfield on a wheel of spokes, with whatever makes it itself built on top: real
+// ground, so all of it can be skated and walked.
 import { MAT, SURF, PAL } from './materials.js';
 import { ISLES, isleRadius, shelf, jetty, along } from './isle.js';
 import { mixCol, shade, spline, frames, track, circle } from './kit.js';
@@ -13,6 +14,9 @@ const byId = Object.fromEntries(ISLES.map((I) => [I.id, I]));
 
 const cone = (d, R, high, power) => high * Math.pow(clamp01(1 - d / R), power);
 const PEAK = [0, -40], CRATER = 38, RIM_Y = -3.2 + cone(CRATER, 204, 105, 1.35), BOWL = 17;
+/** The turtle's shell (half width, half length, how high), and the bowl in the middle of the crystal key. */
+const SHELL = { x: 64, z: 76, h: 21 }, GEODE = 24, GEODE_RIM = 3.8;
+const shellAt = (x, z) => Math.hypot(x / SHELL.x, z / SHELL.z), domeY = (q) => -3.2 + (q < 1 ? SHELL.h * Math.pow(1 - q * q, 0.75) : 0);
 const BUTTES = [{ x: 40, z: -50, r: 34, h: 42 }, { x: -60, z: -100, r: 22, h: 28 }, { x: 122, z: 42, r: 18, h: 34 }, { x: -20, z: 128, r: 13, h: 22 }, { x: 92, z: -122, r: 11, h: 46 }];
 
 const HEIGHT = {
@@ -24,13 +28,19 @@ const HEIGHT = {
   },
   moss(x, z, d) {
     const knoll = Math.max(0, 1 - ((x - 80) ** 2 + (z + 70) ** 2) / 95 ** 2);
-    return -3.2 + 8.5 * clamp01((250 - d) / 140) + 26 * knoll * knoll + (fbm2(x / 45, z / 45, 3) - 0.5) * 6;
+    return -3.2 + 8.5 * clamp01((byId.moss.r - d) / 180) + 26 * knoll * knoll + (fbm2(x / 45, z / 45, 3) - 0.5) * 4.6;
   },
   ember(x, z, d) {
     if (d < CRATER) return RIM_Y - BOWL * (1 - (d / CRATER) ** 2);
     return -3.2 + cone(d, 204, 105, 1.35) + (fbm2(x / 30, z / 30, 4) - 0.5) * 10 * smoothstep(CRATER + 6, CRATER + 30, d);
   },
   mesa(x, z) { return 3.4 + (fbm2(x / 60, z / 60, 3) - 0.5) * 4; },
+  shell(x, z) { return domeY(shellAt(x, z)) + (fbm2(x / 17, z / 17, 2) - 0.5) * 0.6 * smoothstep(0.9, 1.2, shellAt(x, z)); },
+  glim(x, z, d) {
+    if (d < GEODE) return GEODE_RIM - 8.4 * (1 - (d / GEODE) ** 2);
+    return -3.2 + 7 * clamp01((96 - d) / 46) + (fbm2(x / 20, z / 20, 3) - 0.5) * 2.4 * smoothstep(GEODE + 6, GEODE + 24, d);
+  },
+  bones(x, z) { return -1.6 + (fbm2(x / 26, z / 26, 3) - 0.5) * 3; },
 };
 
 /** Places levelled for somebody to live on: x, z from the island's middle, radius, height. */
@@ -39,6 +49,7 @@ const FLATS = {
   moss: [{ x: -20, z: 15, r: 46, y: 5 }],
   ember: [{ x: 122, z: 62, r: 30, y: 15 }],
   mesa: [{ x: -84, z: 56, r: 36, y: 4 }],
+  shell: [], glim: [], bones: [{ x: -4, z: 26, r: 60, y: -1.6 }],
 };
 
 /** The long steep runs: along one line from (x, z), a side profile of [s, y] and how wide. */
@@ -74,7 +85,8 @@ export function ground(I, x, z) {
   let h = HEIGHT[I.id](x, z, d);
   for (const f of FLATS[I.id]) h = lerp(h, f.y, 1 - smoothstep(f.r, f.r + 18, Math.hypot(x - f.x, z - f.z)));
   const inland = -b;
-  let y = lerp(-6.3 + 3.1 * clamp01(inland / 26), h, smoothstep(22, 68, inland));
+  const [near, far] = I.blend || [22, 68];
+  let y = lerp(-6.3 + 3.1 * clamp01(inland / 26), h, smoothstep(near, far, inland));
   const R = runOf(I);
   if (R && !R.perched) {
     const c = Math.cos(R.a), n = Math.sin(R.a), s = (x - R.x) * c + (z - R.z) * n, side = Math.abs(-(x - R.x) * n + (z - R.z) * c);
@@ -90,32 +102,48 @@ export const groundOn = (id, x, z) => ground(byId[id], x - byId[id].x, z - byId[
 export const SITES = (() => {
   const w = (id, x, z) => [byId[id].x + x, byId[id].z + z];
   return {
-    frost: { folk: [[...w('frost', 92, 112), 26], [...w('frost', 4, -56), 10]], goat: [[...w('frost', -70, 45), 38], [...w('frost', 70, -10), 30]], penguin: [[...w('frost', -110, 150), 26]] },
-    moss: { folk: [[...w('moss', -20, 34), 24], [...w('moss', 10, -10), 16]], deer: [[...w('moss', -80, -60), 45], [...w('moss', 60, 80), 40]], frog: [[...w('moss', 70, 20), 30], [...w('moss', -110, 70), 30]], fireflies: [...w('moss', -20, 15), 90] },
-    ember: { folk: [[...w('ember', 122, 62), 24]], tortoise: [[...w('ember', 90, 130), 40], [...w('ember', -30, 140), 40]], crab: [[...w('ember', 175, 100), 28], [...w('ember', 40, 205), 26]], lava: { p: [byId.ember.x, RIM_Y - BOWL + 0.15, byId.ember.z], r: 9 }, smoke: [byId.ember.x, RIM_Y + 4, byId.ember.z] },
-    mesa: { folk: [[...w('mesa', -84, 56), 28]], llama: [[...w('mesa', -100, -20), 35], [...w('mesa', 80, 100), 35]], strider: [[...w('mesa', 40, 30), 34], [...w('mesa', -60, 140), 30]], mills: [[...w('mesa', 112, 96), 0.4], [...w('mesa', -132, -44), -0.9], [...w('mesa', -110, 118), 2.3]] },
+    frost: { folk: [[...w('frost', 92, 112), 26], [...w('frost', 4, -56), 10]], goat: [[...w('frost', -70, 45), 38], [...w('frost', 70, -10), 30]], penguin: [[...w('frost', -110, 150), 26]], mammoth: [[...w('frost', -250, 50), 40], [...w('frost', 236, -110), 40]] },
+    moss: { folk: [[...w('moss', -20, 34), 24], [...w('moss', 10, -10), 16]], deer: [[...w('moss', -80, -60), 45], [...w('moss', 60, 80), 40]], frog: [[...w('moss', 70, 20), 30], [...w('moss', -110, 70), 30]], snail: [[...w('moss', 225, 70), 40], [...w('moss', -50, 236), 40]], fireflies: [...w('moss', -20, 15), 90] },
+    ember: { folk: [[...w('ember', 122, 62), 24]], tortoise: [[...w('ember', 90, 130), 40], [...w('ember', -30, 140), 40]], crab: [[...w('ember', 175, 100), 28], [...w('ember', 40, 205), 26]], lava: { p: [byId.ember.x, RIM_Y - BOWL + 0.15, byId.ember.z], r: 9 }, smoke: [byId.ember.x, RIM_Y + 4, byId.ember.z], salamander: [[...w('ember', -110, -60), 35], [...w('ember', 70, -110), 35]], geysers: [w('ember', 150, -40), w('ember', 126, -86), w('ember', -40, -150), w('ember', 66, 170)] },
+    mesa: { folk: [[...w('mesa', -84, 56), 28]], llama: [[...w('mesa', -100, -20), 35], [...w('mesa', 80, 100), 35]], strider: [[...w('mesa', 40, 30), 34], [...w('mesa', -60, 140), 30]], beetle: [[...w('mesa', 128, -36), 34], [...w('mesa', -40, -150), 30]], mills: [[...w('mesa', 112, 96), 0.4], [...w('mesa', -132, -44), -0.9], [...w('mesa', -110, 118), 2.3]] },
+    shell: { folk: [], drumble: [[...w('shell', 8, -14), 34], [...w('shell', -18, 36), 30]] },
+    glim: { folk: [], prism: [[...w('glim', 46, 36), 28], [...w('glim', -48, -16), 26]], motes: [...w('glim', 0, 0), 92] },
+    bones: { folk: [], hermit: [[...w('bones', 30, 62), 36], [...w('bones', -46, -52), 36]] },
   };
 })();
 
 // ------------------------------------------------------------------------------------------------ the ground itself
 
 const SPOKES = 112, IN = 32, OUT = [5, 25, 75, 132];
+/** The three small ones need fewer. [spokes, rings on land] */
+const FINE = { shell: [84, 26], glim: [72, 28], bones: [72, 20] };
 const COLOUR = {
   frost(x, y, z, ny, t) { let c = mixCol(0xf4f8ff, 0xcadcf4, smoothstep(0.45, 0.65, fbm2(x / 30, z / 30, 3))); c = mixCol(c, 0x6b7385, clamp01((0.76 - ny) * 5)); return y < -2.6 ? mixCol(c, 0xaab2bd, smoothstep(-2.6, -4, y)) : shade(c, 0.96 + t * 0.08); },
   moss(x, y, z, ny, t) { let c = mixCol(0x4f8a3a, 0x2c5a2c, smoothstep(0.42, 0.62, fbm2(x / 26, z / 26, 3))); c = mixCol(c, 0x6a4c32, clamp01((0.8 - ny) * 5) + smoothstep(0.66, 0.76, fbm2(x / 14 + 9, z / 14, 2)) * 0.45); return mixCol(shade(c, 0.9 + t * 0.2), PAL.sand, smoothstep(-2.4, -3.8, y)); },
   ember(x, y, z, ny, t) { let c = mixCol(0x4a3c40, 0x6a5552, smoothstep(0.4, 0.66, fbm2(x / 28, z / 28, 3))); c = mixCol(c, 0x8a3b2c, smoothstep(40, 80, y) * smoothstep(0.45, 0.7, fbm2(x / 15 + 3, z / 15, 3))); return mixCol(shade(c, 0.88 + t * 0.24), 0x2b272c, smoothstep(-1.6, -3.4, y)); },
+  shell(x, y, z, ny, t) {
+    if (shellAt(x, z) >= 1) return shade(mixCol(0xe4d2a4, 0xcdb987, fbm2(x / 16, z / 16, 2)), 0.94 + t * 0.12);
+    // plates: a honeycomb, dark where two cells meet
+    const S = 19, row = z / (S * 0.866); let a = 1e9, b = 1e9;
+    for (let j = Math.floor(row); j <= Math.floor(row) + 1; j++) { const off = (j & 1) * 0.5; for (let i = Math.floor(x / S - off); i <= Math.floor(x / S - off) + 1; i++) { const d = Math.hypot(x - (i + off) * S, z - j * S * 0.866) / S; if (d < a) { b = a; a = d; } else if (d < b) b = d; } }
+    return b - a < 0.16 ? 0x34502c : shade(mixCol(0xa8b852, 0x5c7c34, clamp01(a * 1.7)), 0.94 + t * 0.12);
+  },
+  glim(x, y, z, ny, t) { let c = mixCol(0x584a7a, 0x332e54, smoothstep(0.4, 0.65, fbm2(x / 18, z / 18, 3))); const v = Math.abs(fbm2(x / 13 + 4, z / 13, 3) - 0.5); if (v < 0.045) c = mixCol(0x59f0d8, c, v / 0.045); return y < -2 ? mixCol(c, 0xd8c8ee, smoothstep(-2, -3.6, y)) : shade(c, 0.92 + t * 0.16); },
+  bones(x, y, z, ny, t) { let c = mixCol(0xe7d9b4, 0xcfbb8e, smoothstep(0.4, 0.62, fbm2(x / 30, z / 30, 3))); c = mixCol(c, 0x8f8270, smoothstep(0.66, 0.78, fbm2(x / 12 + 7, z / 12, 2))); return shade(c, 0.93 + t * 0.14); },
   mesa(x, y, z, ny, t) { let c = mixCol(0xd2874f, 0xc06a44, smoothstep(0.42, 0.6, fbm2(x / 34, z / 34, 3))); c = mixCol(c, 0xe3b877, smoothstep(0.58, 0.72, fbm2(x / 18 + 5, z / 18, 2))); return mixCol(shade(c, 0.93 + t * 0.14), 0xf2d6a0, smoothstep(-1.8, -3.6, y)); },
 };
-const GROUND = { frost: [MAT.SAND, SURF.SOFT], moss: [MAT.GRASS, SURF.GRASS], ember: [MAT.SAND, SURF.ROCK], mesa: [MAT.SAND, SURF.ROCK] };
+const GROUND = { frost: [MAT.SAND, SURF.SOFT], moss: [MAT.GRASS, SURF.GRASS], ember: [MAT.SAND, SURF.ROCK], mesa: [MAT.SAND, SURF.ROCK], shell: [MAT.SAND, SURF.CONCRETE], glim: [MAT.SAND, SURF.ROCK], bones: [MAT.SAND, SURF.ROCK] };
 
 function terrain(b, I) {
-  const P = [], N = [], C = [], rows = IN + OUT.length + 1;
-  for (let i = 0; i < SPOKES; i++) {
-    const a = i / SPOKES * TAU, R = isleRadius(I, a);
+  const [SPOKES_, IN_] = FINE[I.id] || [SPOKES, IN];
+  const P = [], N = [], C = [], rows = IN_ + OUT.length + 1;
+  for (let i = 0; i < SPOKES_; i++) {
+    const a = i / SPOKES_ * TAU, R = isleRadius(I, a);
     for (let k = 0; k < rows; k++) {
-      const d = k <= IN ? R * k / IN : R + OUT[k - IN - 1], x = Math.cos(a) * d, z = Math.sin(a) * d, y = k <= IN ? ground(I, x, z) : shelf(OUT[k - IN - 1]);
+      const rim = I.id === 'glim' && k === Math.round(GEODE / R * IN_);
+      const d = rim ? GEODE : k <= IN_ ? R * k / IN_ : R + OUT[k - IN_ - 1], x = Math.cos(a) * d, z = Math.sin(a) * d, y = k <= IN_ ? ground(I, x, z) : shelf(OUT[k - IN_ - 1]);
       let n = [0, 1, 0];
-      if (k <= IN) { const e = 2.2, nx = ground(I, x - e, z) - ground(I, x + e, z), nz = ground(I, x, z - e) - ground(I, x, z + e), l = Math.hypot(nx, 2 * e, nz); n = [nx / l, 2 * e / l, nz / l]; }
+      if (k <= IN_) { const e = 2.2, nx = ground(I, x - e, z) - ground(I, x + e, z), nz = ground(I, x, z - e) - ground(I, x, z + e), l = Math.hypot(nx, 2 * e, nz); n = [nx / l, 2 * e / l, nz / l]; }
       else { const m = 0.3; n = [Math.cos(a) * m, 1, Math.sin(a) * m]; const l = Math.hypot(...n); n = n.map((v) => v / l); }
       P.push([I.x + x, y, I.z + z]); N.push(n); C.push(y < -8 ? mixCol(0x9a8f6a, 0x16323c, smoothstep(-8, -50, y)) : COLOUR[I.id](x, y, z, n[1], noise2(x / 8 + 3, z / 8)));
     }
@@ -124,8 +152,8 @@ function terrain(b, I) {
   const vert = (i, k, S) => { const id = i * rows + k; let v = made.get(id); if (v === undefined) { const p = P[id], n = N[id]; v = b.vert(p[0], p[1], p[2], n[0], n[1], n[2], p[0], p[2], { ...S, c: C[id] }, 1); made.set(id, v); } return v; };
   // one material an island, so the corners of a triangle always agree; only what it does underfoot differs
   const soil = b._s({ mat, surf }), sand = b._s({ mat, surf: SURF.SAND }), steep = b._s({ mat, surf: SURF.ROCK });
-  for (let i = 0; i < SPOKES; i++) {
-    const j = (i + 1) % SPOKES;
+  for (let i = 0; i < SPOKES_; i++) {
+    const j = (i + 1) % SPOKES_;
     for (let k = 0; k + 1 < rows; k++) for (const [a, c, d] of [[[i, k], [j, k], [j, k + 1]], [[i, k], [j, k + 1], [i, k + 1]]]) {
       const ys = (P[a[0] * rows + a[1]][1] + P[c[0] * rows + c[1]][1] + P[d[0] * rows + d[1]][1]) / 3, ny = (N[a[0] * rows + a[1]][1] + N[c[0] * rows + c[1]][1] + N[d[0] * rows + d[1]][1]) / 3;
       const S = ys < -3.4 ? sand : ny < 0.66 ? steep : soil;
@@ -160,7 +188,7 @@ function pier(b, I, lift) {
   const back = along(I, J.a, J.from - 9, 5), y = ground(I, back[0] - I.x, back[1] - I.z);
   b.at(back[0], y, back[1], yaw + 180, () => {
     for (const sx of [-2.6, 2.6]) b.cyl(sx, -1, 0, 0.14, 3.6, 0.14, 6, post);
-    b.sign({ text: `${I.name.toUpperCase()}\nHome of ${I.tribe}`, w: 6.4, h: 2.2, style: { bg: '#f6ecd6', fg: '#26222e', border: '#ff4f8b', font: 'block' }, res: 0.5 });
+    b.sign({ text: `${I.name.toUpperCase()}\n${I.tribe ? `Home of ${I.tribe}` : I.sub}`, w: 6.4, h: 2.2, style: { bg: '#f6ecd6', fg: '#26222e', border: '#ff4f8b', font: 'block' }, res: 0.5 });
   });
   if (lift) { const p = along(I, J.a, J.from + 7); b.lift({ p: [p[0], -5.1, p[1]], r: 1.6, to: lift.to, yaw: lift.yaw, label: lift.label }); }
 }
@@ -179,6 +207,42 @@ function scatter(b, I, n, seed, { lo = -1.5, hi = 200, clear = [], flat = 0.7, e
     const e = 2, slope = Math.hypot(ground(I, x + e, z) - y, ground(I, x, z + e) - y) / e; if (slope > flat) continue;
     b.at(I.x + x, y, I.z + z, r() * 360, () => fn(x, y, z, r)); made++;
   }
+}
+
+// ------------------------------------------------------------------------------------------------ strange things
+
+/** Round the foot of a jetty, to be left clear: [x, z, r] from the island's middle. */
+function landing(I) { const J = jetty(I), [x, z] = along(I, J.a, J.from - 9, 2); return [x - I.x, z - I.z, 17]; }
+/** A rounded lump: a shell of an ellipsoid. */
+const egg = (b, x, y, z, rx, ry, rz, style, seg = 14, rows = 8) => b.grid(seg, rows, (u, v) => { const a = u * TAU, t = v * Math.PI, sx = Math.sin(t) * Math.sin(a), sy = Math.cos(t), sz = Math.sin(t) * Math.cos(a), nx = sx / rx, ny = sy / ry, nz = sz / rz, l = Math.hypot(nx, ny, nz) || 1; return [x + sx * rx, y + sy * ry, z + sz * rz, nx / l, ny / l, nz / l]; }, style, { closeU: true });
+/** A pointed crystal standing on (x, y, z), leaning by (lx, lz) at the tip. */
+function shard(b, x, y, z, h, r, lx, lz, style, sides = 5) {
+  const low = [], high = [];
+  for (let k = 0; k < sides; k++) { const a = k / sides * TAU; low.push([x + Math.cos(a) * r * 0.75, y - 0.4, z + Math.sin(a) * r * 0.75]); high.push([x + lx * 0.72 + Math.cos(a) * r, y + h * 0.72, z + lz * 0.72 + Math.sin(a) * r]); }
+  const tip = [x + lx, y + h, z + lz];
+  for (let k = 0; k < sides; k++) { const j = (k + 1) % sides; b.leaf([low[k], low[j], high[j], high[k]], style); b.leaf([high[k], high[j], tip], style); }
+}
+/** A glowing mushroom as tall as a house. */
+function lantern(b, h, r, c, seed) {
+  const q = rng(seed * 53 + 1), lean = (q() - 0.5) * h * 0.24;
+  b.tube([[0, -0.5, 0], [lean * 0.3, h * 0.5, 0], [lean, h, 0]], r * 0.21, { c: 0x86b8a0, mat: MAT.LEAF, surf: SURF.NORIDE }, { seg: 8, caps: false });
+  blob(b, 0, 0.3, 0, r * 0.45, 0x6f9a80, seed, 0.6, 7, 4); blob(b, lean * 0.66, h * 0.78, 0, r * 0.34, shade(c, 0.85), seed + 3, 0.45, 8, 4);
+  b.grid(14, 4, (u, v) => { const a = u * TAU, t = v * Math.PI / 2 * 0.98; return [lean + Math.sin(a) * Math.cos(t) * r, h + Math.sin(t) * r * 0.62, Math.cos(a) * Math.cos(t) * r]; }, { c: shade(c, 0.6), mat: MAT.PAINT, surf: SURF.SOFT }, { closeU: true, up: (p) => [p[0] - lean, p[1] - h + 0.2, p[2]] });
+  b.grid(14, 1, (u, v) => { const a = u * TAU, k = 0.16 + v * 0.84; return [lean + Math.sin(a) * r * k, h + 0.02, Math.cos(a) * r * k]; }, { c, mat: MAT.GLOW, solid: false }, { closeU: true, up: [0, -1, 0] });
+  b.glow({ p: [lean, h - 0.6, 0], c, r: r * 0.7, day: true, pool: 0 });
+}
+/** A jug of a plant with a lid: bigger than the Fernfolk would like. */
+function pitcher(b, h, c) {
+  const R = [0.34, 0.55, 0.78, 0.66, 0.5, 0.72];
+  for (let k = 0; k < 5; k++) b.cyl(0, h * k / 5 - (k ? 0 : 0.4), 0, R[k] * h * 0.36, h * (k + 1) / 5, R[k + 1] * h * 0.36, 9, { c: k % 2 ? c : shade(c, 0.82), mat: MAT.LEAF, solid: false, aux: 30 }, { cap: false });
+  b.cyl(0, h * 0.99, 0, h * 0.27, h * 1.05, h * 0.27, 9, { c: 0xb52a4a, mat: MAT.PLAIN, solid: false }, { cap: false });
+  b.leaf([[-h * 0.24, h, -h * 0.2], [h * 0.24, h, -h * 0.2], [h * 0.2, h * 1.34, h * 0.06], [-h * 0.2, h * 1.34, h * 0.06]], { c: shade(c, 1.15), mat: MAT.PLAIN });
+}
+/** A stalk with something soft and round at the end of it. */
+function puff(b, h, r, stem, c, seed) {
+  const q = rng(seed * 17 + 2), x = (q() - 0.5) * h * 0.4, z = (q() - 0.5) * h * 0.4;
+  b.tube([[0, -0.4, 0], [x * 0.3, h * 0.55, z * 0.3], [x, h, z]], Math.max(0.09, r * 0.11), { c: stem, mat: MAT.WOOD, solid: false }, { seg: 5, caps: false });
+  blob(b, x, h + r * 0.6, z, r, c, seed, 0.9, 7, 5);
 }
 
 // ------------------------------------------------------------------------------------------------ each island
@@ -216,6 +280,20 @@ function frost(b) {
   // the top: flags, and the gondola up from the jetty
   for (const [x, z] of [[-24, -40], [24, -40], [0, -66], [-12, -12], [12, -12]]) stand(b, I, x, z, 0, () => flag(b, { h: 7, colors: [PAL.hotPink, PAL.white, PAL.turquoise] }));
   const [top, face] = head(I, R);
+  // the outer ice: a ring of leaning teeth, and a ship that sailed a long way up the beach a long time ago
+  const clearF = [landing(I), [-250, 50, 26], [236, -110, 26], [-110, 150, 30], [-190, -170, 34]];
+  scatter(b, I, 70, 81, { lo: -4, hi: 3, flat: 0.6, clear: clearF, edge: 24 }, (x, y, z, r) => b.with({ detail: true }, () => { const h = r.range(3, 11); for (let k = 0; k < 3; k++) { const q = h * (1 - k * 0.3); shard(b, (k - 1) * r.range(0.8, 1.8), 0, r.range(-1, 1), q, q * 0.13, r.range(-1.6, 1.6), r.range(-1.6, 1.6), { c: [0x9fd8ff, 0xc8ecff, 0x7ab8f0][k], mat: k === 2 ? MAT.GLOW : MAT.PAINT }, 4); } b.cyl(0, -0.3, 0, h * 0.1, h * 0.55, h * 0.06, 6, { vis: false }); }));
+  stand(b, I, -190, -170, 34, () => {
+    const hull = { c: 0x6b4630, mat: MAT.WOOD, surf: SURF.WOOD }, rail = { c: 0x4a3020, mat: MAT.WOOD, solid: false };
+    b.at(0, 0, 0, () => b.tilt(0, 13, () => {
+      // planking seen from outside, and the darker inside of it
+      for (const [k, st, s] of [[1, hull, 1], [0.93, { ...hull, c: 0x3e2a1c, solid: false }, -1]]) b.grid(10, 18, (u, v) => { const z = (v - 0.5) * 34, w = 6.6 * k * Math.sin(Math.PI * (0.12 + v * 0.76)), a = (u - 0.5) * Math.PI; return [Math.sin(a) * w, 5 - Math.cos(a) * 6.2 * k, z]; }, st, { up: (p) => [p[0] * s, (p[1] - 5) * s, 0] });
+      for (const [v, s] of [[0, -1], [1, 1]]) { const z = (v - 0.5) * 34, w = 6.6 * Math.sin(Math.PI * (0.12 + v * 0.76)); b.leaf(Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * Math.PI; return [Math.sin(a) * w, 5 - Math.cos(a) * 6.2, z]; }), { ...hull, c: 0x57392a }); }
+      for (const s of [-1, 1]) b.tube(Array.from({ length: 13 }, (_, i) => { const v = i / 12; return [s * 6.6 * Math.sin(Math.PI * (0.12 + v * 0.76)), 5.1, (v - 0.5) * 34]; }), 0.2, rail, { seg: 4 });
+      b.cyl(0, -1, -3, 0.45, 24, 0.25, 8, rail, { cap: false }); b.cyl(0, 0, 9, 0.35, 16, 0.2, 8, rail, { cap: false });
+      b.leaf([[-6, 20, -3], [6, 20, -3], [4.4, 11, -1.6], [-2, 13, -2]], { c: 0xe8e0d0, mat: MAT.PLAIN }); b.leaf([[0, 24, -3], [3.6, 22.6, -3], [0, 21.4, -3]], { c: 0xff4f8b, mat: MAT.PLAIN });
+    }));
+  });
   b.spawn({ id: 'frost', name: 'Frostpeak Summit', p: top, yaw: face, desc: 'Down the ice run and off the end into the sea. It is a very long way.', isle: 'frost', order: 90 });
   pier(b, I, { to: top, yaw: face, label: 'Frostpeak gondola' });
 }
@@ -279,6 +357,11 @@ function moss(b) {
   scatter(b, I, 140, 103, { flat: 0.8, clear, edge: 30 }, (x, y, z, r) => { const h = r.range(5, 11); b.cyl(0, -0.4, 0, 0.22, h * 0.6, 0.14, 5, { c: 0x6f4a33, mat: MAT.WOOD, solid: false, detail: true }, { cap: false }); blob(b, 0, h * 0.7, 0, h * 0.42, [0x4f8a3a, 0x6aa043, 0x3f7a44, 0x84a845][seed++ % 4], seed, 0.9, 6, 3); });
   scatter(b, I, 12, 105, { flat: 0.35, clear, edge: 40 }, (x, y, z, r) => { const s = r.range(2, 4.6); mushroom(b, s * r.range(1, 1.5), s, [0xd4392f, 0xe0602f, 0x8a4fd0][seed++ % 3]); });
   for (const [x, z, s] of [[hub[0] + 26, hub[1] + 30, 3], [hub[0] - 30, hub[1] + 26, 2.4], [hub[0] + 30, hub[1] - 24, 2], [hub[0] - 6, hub[1] - 34, 3.6]]) stand(b, I, x, z, 0, () => { mushroom(b, s * 1.1, s, 0xd4392f); b.glow({ p: [0, s * 1.05, 0], c: 0xffb36b, r: 1, day: false, pool: 0 }); });
+  // the lantern wood out past the old trees, and pitcher plants along the damp edge
+  const clearM = [...clear, landing(I), [225, 70, 30], [-50, 236, 30]];
+  const LIGHT = [0x35f0d0, 0xff6ad5, 0xc9ff5a, 0x8a9bff];
+  scatter(b, I, 26, 107, { lo: -3, hi: 9, flat: 0.5, clear: clearM, edge: 46 }, (x, y, z, r) => { if (Math.hypot(x, z) < 170) return; lantern(b, r.range(7, 19), r.range(2.2, 5.4), LIGHT[seed % 4], seed++); });
+  scatter(b, I, 34, 109, { lo: -3, hi: 6, flat: 0.4, clear: clearM, edge: 30 }, (x, y, z, r) => { if (Math.hypot(x, z) < 150) return; b.with({ detail: true }, () => pitcher(b, r.range(2, 4.6), [0x7fae3a, 0x9ab83f, 0x4f9a5a][seed++ % 3])); });
   const deck = [I.x + hub[0] + Math.cos(0.12) * 8.3, top + 0.05, I.z + hub[1] + Math.sin(0.12) * 8.3], foot = [I.x + hub[0] - 15, base + 0.1, I.z + hub[1] + 1];
   b.spawn({ id: 'moss', name: 'Fernfolk Treehouses', p: deck, yaw: 173, desc: 'Rope bridges between giant trees, and one long spiral back down.', isle: 'moss', order: 91 });
   pier(b, I, { to: foot, yaw: 90, label: 'Vine lift' });
@@ -315,6 +398,14 @@ function ember(b) {
     b.cyl(0, 0.5, 0, 1.3, 2.3, 2, 12, iron, { cap: false }); b.cyl(0, 2.0, 0, 1.8, 2.05, 1.8, 12, { c: 0xe0602f, mat: MAT.GLOW, solid: false });
     for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; b.cyl(Math.cos(a) * 1.3, 0, Math.sin(a) * 1.3, 0.3, 0.6, 0.05, 5, { c: 0xffa02a, mat: MAT.GLOW, solid: false }, { cap: false }); }
     b.glow({ p: [0, 2.3, 0], c: 0xff8a3c, r: 2.2, day: true, pool: 0 });
+  });
+  // glass-black spikes, ash flowers that stay lit, and the four spouts (what comes out of them is drawn elsewhere)
+  const clearE = [landing(I), ...SITES.ember.geysers.map(([x, z]) => [x - I.x, z - I.z, 9]), [122, 62, 44]];
+  scatter(b, I, 30, 205, { lo: -3, hi: 40, flat: 1, clear: clearE, edge: 20 }, (x, y, z, r) => { const h = r.range(3, 10); for (let k = 0; k < 3; k++) shard(b, r.range(-1.6, 1.6), 0, r.range(-1.6, 1.6), h * (1 - k * 0.28), h * 0.11, r.range(-2, 2), r.range(-2, 2), { c: k ? 0x241c30 : 0x3a2a4c, mat: MAT.PAINT }, 4); b.cyl(0, -0.3, 0, h * 0.1, h * 0.5, h * 0.05, 5, { vis: false }); });
+  scatter(b, I, 48, 207, { lo: -3, hi: 40, flat: 0.8, clear: clearE, edge: 30 }, (x, y, z, r) => b.with({ detail: true }, () => { const h = r.range(0.8, 2.2), c = [0xff5a2a, 0xffc02a, 0xff3a6a][seed++ % 3]; b.cyl(0, -0.2, 0, 0.09, h, 0.05, 4, { c: 0x4a3a40, mat: MAT.PLAIN, solid: false }, { cap: false }); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; b.leaf([[0, h, 0], [Math.cos(a - 0.4) * 0.6, h + 0.35, Math.sin(a - 0.4) * 0.6], [Math.cos(a) * 0.9, h + 0.55, Math.sin(a) * 0.9], [Math.cos(a + 0.4) * 0.6, h + 0.35, Math.sin(a + 0.4) * 0.6]], { c, mat: MAT.GLOW }); } }));
+  for (const [gx, gz] of SITES.ember.geysers) stand(b, I, gx - I.x, gz - I.z, 0, () => {
+    for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; egg(b, Math.cos(a) * 3, 0.1, Math.sin(a) * 3, 1, 0.55, 1, { c: k % 2 ? 0xd8c8a8 : 0xc4a878, mat: MAT.ROCK, solid: false }, 6, 4); }
+    b.cyl(0, -0.3, 0, 2.6, 0.14, 2.6, 16, { c: 0x4ff0e0, mat: MAT.GLOW, solid: false });
   });
   const [lip, face] = head(I, R);
   b.spawn({ id: 'ember', name: 'Emberhead Crater', p: lip, yaw: face, desc: 'A bowl with lava in the bottom, and a glass-black run to the sea.', isle: 'ember', order: 92 });
@@ -359,6 +450,14 @@ function mesa(b) {
     b.box(wx / 4, 1.2, wz / 2, wx / 4 + 0.7, 1.9, wz / 2 + 0.05, { c: 0xffd08a, mat: MAT.GLOW, solid: false }, { faces: 'Z' });
   }));
   for (const [dx, dz] of [[-30, 24], [30, -12], [0, -36], [-32, -26]]) stand(b, I, -84 + dx, 56 + dz, 0, () => flag(b, { h: 9, colors: [PAL.tangerine, PAL.white, PAL.turquoise] }));
+  // balancing rocks on necks that should not hold, balloon plants tugging at their roots
+  const clearR = [...clear, landing(I), [128, -36, 24], [-40, -150, 24], [-84, 56, 46], ...SITES.mesa.mills.map(([x, z]) => [x - I.x, z - I.z, 9])];
+  scatter(b, I, 22, 305, { flat: 0.35, clear: clearR, edge: 30 }, (x, y, z, r) => {
+    const h = r.range(4, 12), big = r.range(1.6, 3.6);
+    b.cyl(0, -0.4, 0, big * 0.8, h * 0.55, big * 0.26, 8, { c: 0xb85f40, mat: MAT.ROCK, surf: SURF.NORIDE }, { cap: false }); b.cyl(0, h * 0.55, 0, big * 0.26, h, big * 0.5, 8, { c: 0xd2844f, mat: MAT.ROCK, surf: SURF.NORIDE }, { cap: false });
+    egg(b, r.range(-0.4, 0.4), h + big * 0.62, r.range(-0.4, 0.4), big * 1.25, big * 0.72, big, { c: 0xa9503a, mat: MAT.ROCK, solid: false }, 8, 5);
+  });
+  scatter(b, I, 30, 307, { flat: 0.6, clear: clearR, edge: 26 }, (x, y, z, r) => b.with({ detail: true }, () => { const h = r.range(4, 9), c = [0xff6f91, 0x35c8c0, 0xffd166, 0xa06ae0][seed % 4]; puff(b, h, r.range(0.9, 1.8), 0x6a8a4a, c, seed++); b.leaf([[0, 0, 0], [1.3, 0.9, 0.3], [0.5, 1.5, 0.1]], { c: 0x6a8a4a, mat: MAT.PLAIN }); }));
   // windmill towers: the sails turn elsewhere
   for (const [wx, wz, face] of SITES.mesa.mills) b.at(wx, ground(I, wx - I.x, wz - I.z), wz, face * 180 / Math.PI, () => {
     b.cyl(0, -0.5, 0, 2.2, 13, 1.1, 8, { c: 0xf3e3c3, mat: MAT.CONCRETE, surf: SURF.NORIDE }, { cap: false }); b.cyl(0, 13, 0, 1.5, 15, 0.1, 8, { c: 0xc3322b, mat: MAT.PLAIN, surf: SURF.NORIDE }, { cap: false });
@@ -369,7 +468,102 @@ function mesa(b) {
   pier(b, I, { to: top, yaw: face, label: 'Rope hoist' });
 }
 
+function shell(b) {
+  const I = byId.shell, skin = { c: 0x6f8f6a, mat: MAT.PLAIN, surf: SURF.SOFT }, dark = { c: 0x23301f, mat: MAT.PLAIN, solid: false };
+  terrain(b, I);
+  b.at(I.x, 0, I.z, 0, () => {
+    // the head asleep on the sand to the east, four flippers, a stub of a tail
+    const spot = { c: 0x4f7255, mat: MAT.PLAIN, solid: false }, lid = { c: 0x17220f, mat: MAT.PLAIN, solid: false };
+    b.tube([[60, -5, 0], [72, -1, 0], [84, 0.6, 0]], 6.2, skin, { seg: 12, caps: false });
+    egg(b, 95, 2.4, 0, 13.5, 9, 11, skin, 20, 12); egg(b, 106, 0.2, 0, 6.5, 4.4, 6.2, { c: 0xc9bd7a, mat: MAT.PLAIN, surf: SURF.SOFT }, 14, 8);   // and a beak
+    for (const s of [-1, 1]) {
+      // shut eyes: a heavy lid with three lashes under it
+      egg(b, 99, 6.4, s * 8.6, 4.2, 2.6, 2.4, { ...skin, solid: false }, 12, 7);
+      b.tube([[95.6, 5.2, s * 10.6], [99.2, 4.2, s * 11.2], [102.6, 5.2, s * 9.8]], 0.55, lid, { seg: 5 });
+      for (const [x, z] of [[97, 11], [99.4, 11.3], [101.6, 10.6]]) b.tube([[x, 4.6, s * z], [x + 0.5, 2.8, s * (z + 0.7)]], 0.26, lid, { seg: 4 });
+      egg(b, 112, 1.6, s * 2.2, 0.7, 0.55, 0.7, lid, 7, 5);
+      for (const [x, y, z, r] of [[90, 10.4, 4, 2], [97, 10.9, 2, 1.4], [86, 9, 7, 1.5]]) egg(b, x, y, s * z, r, 0.7, r, spot, 8, 4);
+      for (const [fx, fz, yaw, len] of [[54, 66, -42, 24], [-50, 66, 44, 19]]) b.at(fx, -3.6, s * fz, s * yaw, () => {
+        egg(b, 0, 0, -len * 0.25, 8.5, 2.8, len * 0.62, skin, 14, 6); egg(b, s * 2.2 * Math.sign(fx), -0.3, len * 0.42, 5.2, 2.1, len * 0.58, skin, 12, 6);
+        for (const [x, z, r] of [[0, -8, 2.6], [2, -1, 2], [-1, 6, 1.6], [1, 12, 1.2]]) egg(b, x, 2.5 - Math.abs(z) * 0.05, z, r, 0.55, r, spot, 7, 4);
+      });
+    }
+    b.tube([[96, -0.6, -10.4], [105, -1.2, -6], [112.4, -1.2, 0], [105, -1.2, 6], [96, -0.6, 10.4]], 0.42, lid, { seg: 4 });
+    egg(b, -68, -3, 0, 12, 3, 4.6, skin, 10, 6);
+    // a rim to grind, broken where the neck comes out and at the head of the landing
+    const q = 0.84, ring = Array.from({ length: 73 }, (_, i) => { const a = i / 72 * TAU; return [Math.cos(a) * SHELL.x * q, domeY(q) + 0.12, Math.sin(a) * SHELL.z * q]; });
+    for (let i = 0; i < 72; i++) { if (i % 12 > 7) continue; const seg = [ring[i], ring[i + 1]]; b.coping(seg, seg.map((p) => { const l = Math.hypot(p[0], p[2]) || 1; return [-p[0] / l, -p[2] / l]; }), { c: 0xf4e2a8, r: 0.1 }); }
+  });
+  // a tree grown on its back, and puff bushes where the plates meet
+  stand(b, I, -12, 14, 0, () => {
+    b.tube([[0, -0.6, 0], [1.4, 5, 0.6], [0.4, 10, 2], [2.6, 14, 1.4]], 0.9, { c: 0x8a6a4a, mat: MAT.WOOD, surf: SURF.NORIDE }, { seg: 8, caps: false });
+    b.grid(16, 4, (u, v) => { const a = u * TAU, t = v * Math.PI / 2; return [2.6 + Math.sin(a) * Math.cos(t) * 10, 13.4 + Math.sin(t) * 3.4, 1.4 + Math.cos(a) * Math.cos(t) * 10]; }, { c: 0xff8ab0, mat: MAT.LEAF, solid: false, aux: 60 }, { closeU: true, up: (p) => [p[0] - 2.6, p[1] - 12, p[2] - 1.4] });
+    for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; b.tube([[2.6 + Math.cos(a) * 9, 13.5, 1.4 + Math.sin(a) * 9], [2.6 + Math.cos(a) * 9.6, 10 - (k % 3), 1.4 + Math.sin(a) * 9.6]], 0.1, { c: 0xe8b8d0, mat: MAT.PLAIN, solid: false }, { seg: 3, caps: false }); blob(b, 2.6 + Math.cos(a) * 9.6, 9.6 - (k % 3), 1.4 + Math.sin(a) * 9.6, 0.55, 0xffd23f, k, 1, 5, 3); }
+  });
+  let seed = 2100;
+  const clear = [landing(I), [-12, 14, 11], [0, -2, 9]];
+  scatter(b, I, 34, 401, { lo: -3.6, flat: 1.1, clear, edge: 12 }, (x, y, z, r) => b.with({ detail: true }, () => { for (let k = 0; k < 3; k++) { const h = r.range(0.7, 2.6); b.at((k - 1) * 0.8, 0, (k % 2) * 0.7, () => puff(b, h, r.range(0.35, 0.75), 0x7a9a5a, [0xff6f91, 0x8ae0c0, 0xffd166, 0xc9a0ff][seed % 4], seed++)); } }));
+  const top = [I.x, ground(I, 0, -2) + 0.1, I.z - 2];
+  b.spawn({ id: 'shell', name: 'Shellback Summit', p: top, yaw: 90, desc: 'An island that breathes. Roll down the shell towards its nose.', isle: 'shell', order: 94 });
+  pier(b, I, { to: top, yaw: 90, label: 'Turtle taxi' });
+}
+
+function glim(b) {
+  const I = byId.glim, HUE = [0xff6ad5, 0x35f0e0, 0x9a7aff, 0xfff06a, 0x6ab8ff];
+  terrain(b, I);
+  b.at(I.x, 0, I.z, 0, () => {
+    // the geode: a bowl with a bright rim to grind and points of light in the bottom
+    const line = Array.from({ length: 49 }, (_, i) => { const a = i / 48 * TAU; return [Math.cos(a) * GEODE, GEODE_RIM + 0.12, Math.sin(a) * GEODE]; });
+    for (let i = 0; i < 48; i++) { const seg = [line[i], line[i + 1]]; b.coping(seg, seg.map((p) => [-p[0] / GEODE, -p[2] / GEODE]), { c: HUE[(i / 6 | 0) % 5], r: 0.1 }); }
+    for (let k = 0; k < 14; k++) { const a = k * 2.4, d = 2 + (k % 5) * 2.2, y = GEODE_RIM - 8.4 * (1 - (d / GEODE) ** 2); shard(b, Math.cos(a) * d, y, Math.sin(a) * d, 0.5 + (k % 3) * 0.25, 0.14, 0, 0, { c: HUE[k % 5], mat: MAT.GLOW, detail: true }, 4); }
+    b.glow({ p: [0, 1, 0], c: 0x59f0d8, r: 7, day: true, pool: 0 });
+  });
+  // five great crystals that can be seen from the city, and a crop of little ones
+  [[-48, -40, 36, 0], [52, -44, 26, 1], [-58, 34, 24, 2], [20, 62, 31, 3], [-6, -66, 21, 4]].forEach(([x, z, h, n]) => stand(b, I, x, z, n * 55, () => {
+    shard(b, 0, 0, 0, h, h * 0.13, h * 0.16, h * 0.08, { c: HUE[n], mat: MAT.PAINT }, 6);
+    for (let k = 0; k < 4; k++) { const a = k * 1.7 + n; shard(b, Math.cos(a) * h * 0.17, 0, Math.sin(a) * h * 0.17, h * (0.22 + (k % 3) * 0.1), h * 0.05, Math.cos(a) * h * 0.1, Math.sin(a) * h * 0.1, { c: HUE[(n + k + 1) % 5], mat: k % 2 ? MAT.GLOW : MAT.PAINT }, 5); }
+    b.cyl(0, -0.5, 0, h * 0.11, h * 0.6, h * 0.08, 6, { vis: false }); b.glow({ p: [h * 0.12, h * 0.8, h * 0.06], c: HUE[n], r: h * 0.12, day: true, pool: 0 });
+  }));
+  let seed = 3100;
+  const clear = [landing(I), [0, 0, GEODE + 7], [-48, -40, 14], [52, -44, 12], [-58, 34, 12], [20, 62, 13], [-6, -66, 11]];
+  scatter(b, I, 46, 403, { lo: -3.6, flat: 1, clear, edge: 14 }, (x, y, z, r) => b.with({ detail: true }, () => { const c = HUE[seed++ % 5]; for (let k = 0; k < 3; k++) shard(b, r.range(-0.8, 0.8), 0, r.range(-0.8, 0.8), r.range(0.7, 3.2), r.range(0.18, 0.4), r.range(-0.7, 0.7), r.range(-0.7, 0.7), { c, mat: k ? MAT.PAINT : MAT.GLOW }, 4); }));
+  scatter(b, I, 22, 405, { lo: -3.6, flat: 0.8, clear, edge: 18 }, (x, y, z, r) => b.with({ detail: true }, () => { const h = r.range(2.4, 5.4), c = HUE[seed++ % 5]; b.tube([[0, -0.3, 0], [0.5, h * 0.7, 0], [1.3, h, 0], [1.9, h - 0.5, 0]], 0.09, { c: 0x8ad8c8, mat: MAT.PLAIN, solid: false }, { seg: 4, caps: false }); egg(b, 1.9, h - 0.95, 0, 0.42, 0.52, 0.42, { c, mat: MAT.GLOW, solid: false }, 7, 5); }));
+  const rim = [I.x - GEODE - 1.4, GEODE_RIM + 0.08, I.z];
+  b.spawn({ id: 'glim', name: 'Glimmer Geode', p: rim, yaw: 90, desc: 'A bowl of crystal. Drop in and go round and round.', isle: 'glim', order: 95 });
+  pier(b, I, { to: rim, yaw: 90, label: 'Glow lift' });
+}
+
+function bones(b) {
+  const I = byId.bones, bone = { c: 0xe8e0c8, mat: MAT.CONCRETE, surf: SURF.NORIDE }, dark = { c: 0x2a2430, mat: MAT.PLAIN, solid: false };
+  terrain(b, I);
+  // a rib cage long enough to skate the length of, with the skull looking out at the far end
+  b.at(I.x, 0, I.z, 0, () => {
+    const Z = -28, g = -1.6;
+    for (let i = 0; i < 9; i++) {
+      const x = -46 + i * 10, k = 0.62 + 0.38 * Math.sin(Math.PI * (i + 1) / 10);
+      egg(b, x - 1.2, g + 0.2, Z + 9.4 * k, 1.6, 0.9, 1.6, { ...bone, solid: false }, 7, 4); egg(b, x - 1.2, g + 0.2, Z - 9.4 * k, 1.6, 0.9, 1.6, { ...bone, solid: false }, 7, 4);
+      for (const s of [-1, 1]) b.tube([[x, g - 1, Z + s * 9.4 * k], [x, g + 6 * k, Z + s * 10.6 * k], [x - 0.6, g + 12 * k, Z + s * 7.4 * k], [x - 1.2, g + 15 * k, Z + s * 2.6 * k], [x - 1.2, g + 15.4 * k, Z]], 1.15 * k + 0.2, bone, { seg: 7, caps: false });
+      egg(b, x - 1.2, g + 15.6 * k, Z, 2.4, 1.3, 1.5, { ...bone, solid: false }, 8, 5);
+    }
+    egg(b, 56, g + 3.4, Z, 9, 6, 7, { ...bone, surf: SURF.CONCRETE }, 16, 10);
+    for (const s of [-1, 1]) { egg(b, 59, g + 5.4, Z + s * 5.7, 2.2, 1.9, 1.5, dark, 8, 6); b.tube([[58, g + 1, Z + s * 5.4], [68, g + 0.6, Z + s * 3.4], [77, g + 1.6, Z + s * 0.6]], 1.9, bone, { seg: 8 }); for (let k = 0; k < 6; k++) b.cyl(62 + k * 2.6, g + 1, Z + s * (4.6 - k * 0.66), 0.42, g + 3.8 - k * 0.14, 0.04, 5, { ...bone, solid: false }, { cap: false }); }
+    egg(b, -58, g + 1.4, Z, 3, 1.6, 2.4, bone, 8, 5); egg(b, -66, g + 0.8, Z + 1, 2, 1.1, 1.6, bone, 8, 5);
+    // half a pipe made out of an old boat
+    b.channel(frames(spline([[-52, g + 0.5, 32], [-26, g + 0.5, 28], [0, g + 0.5, 32], [26, g + 0.5, 36], [48, g + 0.5, 32]], 2.5)), { w: 6, R: 4.6, h: 3, deck: 1.5, skirt: 3.2, style: { c: 0xb9976a, mat: MAT.PAINT, surf: SURF.PAINT }, deckStyle: { c: 0x8a6a48, mat: MAT.WOOD, surf: SURF.WOOD }, wallStyle: { c: 0x6b4a32, mat: MAT.WOOD, surf: SURF.NORIDE }, guide: 0.3 });
+  });
+  let seed = 4100;
+  const clear = [landing(I), [-4, 32, 20], [-44, 32, 18], [42, 32, 18], [2, -28, 14], [-40, -28, 14], [40, -28, 14], [66, -28, 16]];
+  scatter(b, I, 40, 407, { lo: -3.6, flat: 0.8, clear, edge: 16 }, (x, y, z, r) => b.with({ detail: true }, () => {
+    const h = r.range(1.2, 3.6), c = [0xf1ead8, 0xe0d0b8, 0xd9b8b0][seed++ % 3], w = { c, mat: MAT.PLAIN, solid: false };
+    b.tube([[0, -0.3, 0], [0.2, h * 0.5, 0], [-0.3, h, 0.2]], 0.13, w, { seg: 4 }); for (let k = 0; k < 3; k++) { const y0 = h * (0.25 + k * 0.22), a = k * 2.3 + r() * 2; b.tube([[0.1, y0, 0], [Math.cos(a) * 0.8, y0 + 0.5, Math.sin(a) * 0.8], [Math.cos(a) * 1.1, y0 + 1.1, Math.sin(a) * 1.1]], 0.08, w, { seg: 3 }); }
+  }));
+  scatter(b, I, 16, 409, { lo: -3.6, flat: 0.8, clear, edge: 20 }, (x, y, z, r) => b.with({ detail: true }, () => { const R = r.range(0.7, 1.5); for (let k = 0; k < 6; k++) { const q = k * 1.05; b.tube(Array.from({ length: 11 }, (_, i) => { const a = i / 10 * TAU; return [Math.cos(a) * Math.cos(q) * R, R + Math.sin(a) * R, Math.cos(a) * Math.sin(q) * R]; }), 0.045, { c: 0x9a7a48, mat: MAT.PLAIN, solid: false }, { seg: 3, caps: false }); } }));
+  const start = [I.x - 50, -1.0, I.z + 32];
+  b.spawn({ id: 'bones', name: 'The Boneyard', p: start, yaw: 101, desc: 'A boat-shaped half pipe, and ribs to skate under.', isle: 'bones', order: 96 });
+  pier(b, I, { to: start, yaw: 101, label: 'Gull line' });
+}
+
 export function build(b) {
-  for (const f of [frost, moss, ember, mesa]) f(b);
-  for (const I of ISLES) { const R = I.r * 1.18; b.zone({ name: I.name, sub: `Home of ${I.tribe}`, box: [I.x - R, -12, I.z - R, I.x + R, 420, I.z + R] }); }
+  for (const f of [frost, moss, ember, mesa, shell, glim, bones]) f(b);
+  for (const I of ISLES) { const R = I.r * 1.18; b.zone({ name: I.name, sub: I.tribe ? `Home of ${I.tribe}` : I.sub, box: [I.x - R, -12, I.z - R, I.x + R, 420, I.z + R] }); }
 }

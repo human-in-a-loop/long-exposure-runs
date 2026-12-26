@@ -9,8 +9,8 @@ import { DARES } from '../src/dares.js';
 
 const d = await buildWorld({ strict: true });
 test('every part of the city loads and stays inside the budget', () => {
-  assert.equal(d.report.length, PARTS.length); for (const p of d.report) assert.ok(p.tris > 0, `${p.id} drew nothing`); let city = 0, isles = 0; for (const c of d.chunks) { const x = (c.min[0] + c.max[0]) / 2, z = (c.min[2] + c.max[2]) / 2; if (x * x + z * z > 900 * 900) isles += c.idx.length / 3; else city += c.idx.length / 3; }
-  assert.ok(city < 480000, `${city} triangles in the city`); assert.ok(isles < 115000, `${isles} triangles out on the islands`); assert.ok(!d.b._atlas.full, 'sign atlas is full'); for (const c of d.chunks) for (const v of c.pos) if (!Number.isFinite(v)) assert.fail('NaN in the geometry');
+  assert.equal(d.report.length, PARTS.length); for (const p of d.report) assert.ok(p.tris > 0, `${p.id} drew nothing`); let city = 0, isles = 0, afar = 0; for (const c of d.chunks) { const x = (c.min[0] + c.max[0]) / 2, z = (c.min[2] + c.max[2]) / 2; if (x * x + z * z > 900 * 900) { isles += c.idx.length / 3; if (!c.detail) afar += c.idx.length / 3; } else city += c.idx.length / 3; }
+  assert.ok(city < 480000, `${city} triangles in the city`); assert.ok(isles < 185000, `${isles} triangles out on the islands`); assert.ok(afar < 130000, `${afar} of them drawn from any distance`); assert.ok(!d.b._atlas.full, 'sign atlas is full'); for (const c of d.chunks) for (const v of c.pos) if (!Number.isFinite(v)) assert.fail('NaN in the geometry');
 });
 test('start points are complete, unique and on the ground', () => {
   assert.ok(d.spawns.length >= 18); const h = {}; for (const k of ['id', 'name', 'order']) assert.equal(new Set(d.spawns.map((s) => s[k])).size, d.spawns.length, `duplicate ${k}`);

@@ -1,5 +1,6 @@
-// Who lives on the islands: four tribes in their own get-up, the animals they share them with, and the things that move
-// there (kites, windmill sails, smoke off the volcano, fireflies). Nothing on an island runs unless you are near it.
+// Who lives on the islands: four tribes in their own get-up, the animals they share them with (and the ones that have the
+// three small islands to themselves), and the things that move there (kites, windmill sails, smoke off the volcano,
+// spouting water, fireflies and crystal motes). Nothing on an island runs unless you are near it.
 import { Shape, shapeMaterial, Batch } from './shape.js';
 import { makePeople, stranger, drawPerson, gesture, PROP } from './people.js';
 import { SITES, groundOn } from '../world/isles.js';
@@ -105,6 +106,55 @@ export const BEASTS = {
   } },
 };
 
+// the strange ones, each with an island to itself
+Object.assign(BEASTS, {
+  mammoth: { n: 5, speed: 0.8, shy: 0, hip: 1.45, lz: 0.85, neck: [2.3, 1.3], stride: 3.6, draw(s) {
+    const w = 0x7a5238; s.with(c(w), () => { s.at(0, 2.05, -0.15, () => s.ball(1.05, 1.0, 1.55, 12, 8)); s.at(0, 2.85, 0.45, () => s.ball(0.75, 0.55, 0.8, 10, 6)); }); legs(s, 0.62, 0.85, 1.55, 0.27, w, 0x4a3426);
+    s.with(head(0x8a5e42), () => { s.at(0, 2.35, 1.6, () => s.ball(0.66, 0.74, 0.62, 10, 8)); const T = [[0, 2.15, 2.05], [0, 1.45, 2.4], [0, 0.8, 2.38], [0, 0.5, 2.65]]; T.forEach((p, i) => { if (i) s.rod(T[i - 1], p, 0.24 - i * 0.045); }); for (const d of [-1, 1]) s.leaf([[d * 0.55, 2.75, 1.5], [d * 1.2, 2.55, 1.25], [d * 1.05, 1.9, 1.35], [d * 0.55, 2.0, 1.55]]); });
+    s.with(head(0xf8f0dc), () => { for (const d of [-1, 1]) { s.rod([d * 0.3, 1.95, 2.05], [d * 0.55, 1.15, 2.6], 0.095); s.rod([d * 0.55, 1.15, 2.6], [d * 0.5, 1.25, 3.25], 0.07); s.rod([d * 0.5, 1.25, 3.25], [d * 0.22, 1.7, 3.45], 0.045); } });
+    s.with(head(0x1d1a22), () => { for (const d of [-1, 1]) s.at(d * 0.5, 2.5, 2.08, () => s.ball(0.06)); });
+    s.with(c(0xe8453c), () => s.at(0, 2.9, -0.5, () => s.ball(0.9, 0.3, 0.55, 8, 4)));
+  } },
+  snail: { n: 6, speed: 0.2, shy: 0, hip: 0.1, lz: 0, neck: [0.7, 0.9], stride: 3, wet: true, draw(s) {
+    s.with(c(0xd9c46a, { gloss: 0.6 }), () => { s.at(0, 0.32, 0.15, () => s.ball(0.55, 0.34, 1.6, 10, 6)); });
+    s.with(c(0x8a4fb8, { gloss: 0.5 }), () => s.at(0, 1.35, -0.45, () => s.ball(0.72, 1.05, 1.05, 14, 10)));
+    s.with(c(0xf2a0d0), () => { for (const d of [-1, 1]) for (const [y, z, r] of [[1.35, -0.45, 0.6], [1.5, -0.35, 0.4], [1.58, -0.28, 0.22]]) s.at(d * (0.5 + (0.6 - r) * 0.55), y, z, () => s.ball(0.2, r, r, 10, 6)); });
+    s.with(head(0xd9c46a), () => { s.at(0, 0.66, 1.5, () => s.ball(0.34, 0.4, 0.36)); for (const d of [-1, 1]) s.rod([d * 0.14, 0.9, 1.6], [d * 0.32, 1.65, 1.85], 0.055); });
+    s.with(head(0x1d1a22), () => { for (const d of [-1, 1]) s.at(d * 0.32, 1.7, 1.86, () => s.ball(0.11)); });
+  } },
+  salamander: { n: 8, speed: 1.4, shy: 5, hip: 0.3, lz: 0.55, neck: [0.45, 0.6], stride: 11, draw(s) {
+    const w = 0x1f1a22; s.with(c(w, { gloss: 0.6 }), () => { s.at(0, 0.42, 0, () => s.ball(0.3, 0.22, 0.8, 10, 6)); s.rod([0, 0.42, -0.6], [0.12, 0.3, -1.3], 0.13); s.rod([0.12, 0.3, -1.3], [-0.1, 0.18, -1.9], 0.07); });
+    legs(s, 0.34, 0.52, 0.34, 0.07, 0xff6a1a, 0xffb02a);
+    s.with(c(0xff8a1a), () => { for (let i = 0; i < 7; i++) s.at((i % 2 ? 0.13 : -0.13), 0.6 - Math.abs(i - 3) * 0.012, -0.55 + i * 0.18, () => s.ball(0.09, 0.05, 0.1, 6, 4)); });
+    s.with(head(w), () => s.at(0, 0.5, 0.92, () => s.ball(0.27, 0.18, 0.34))); s.with(head(0xffd23f), () => { for (const d of [-1, 1]) s.at(d * 0.17, 0.62, 1.06, () => s.ball(0.07)); });
+  } },
+  beetle: { n: 6, speed: 0.75, shy: 0, hip: 0.6, lz: 0.62, neck: [0.8, 0.6], stride: 6, draw(s) {
+    s.with(c(0x1fb8a0, { gloss: 0.9 }), () => s.at(0, 1.05, -0.15, () => s.ball(0.85, 0.66, 1.15, 14, 9))); s.with(c(0x123c38), () => s.box(-0.025, 1.6, -1.05, 0.025, 1.73, 0.6));
+    s.with(c(0xb0ff6a, { gloss: 0.8 }), () => { for (const d of [-1, 1]) for (const [y, z] of [[1.58, -0.55], [1.6, 0.05], [1.38, -0.95]]) s.at(d * 0.42, y, z, () => s.ball(0.12, 0.07, 0.15, 7, 4)); });
+    legs(s, 0.78, 0.6, 0.68, 0.075, 0x22303a);
+    s.with(head(0x22303a), () => { s.at(0, 0.82, 1.1, () => s.ball(0.42, 0.36, 0.4)); s.rod([0, 0.95, 1.4], [0, 1.45, 1.85], 0.09); s.rod([0, 1.45, 1.85], [0, 2.05, 1.75], 0.055); for (const d of [-1, 1]) s.rod([d * 0.2, 0.98, 1.35], [d * 0.55, 1.42, 1.65], 0.03); });
+    s.with(head(0xffd23f), () => { for (const d of [-1, 1]) s.at(d * 0.3, 0.92, 1.38, () => s.ball(0.09)); });
+  } },
+  drumble: { n: 14, speed: 1.9, shy: 3.5, hip: 0.1, lz: 0, neck: [0.4, 0.1], stride: 3.6, hop: 0.8, draw(s) {
+    const w = 0xbfa8ff; s.with(c(w), () => { s.at(0, 0.52, 0, () => s.ball(0.44, 0.42, 0.44, 12, 9)); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; s.at(Math.cos(a) * 0.38, 0.52 + Math.sin(i * 2) * 0.18, Math.sin(a) * 0.38, () => s.ball(0.15, 0.15, 0.15, 6, 4)); } });
+    s.with(c(0xfff4e2), () => { for (const d of [-1, 1]) s.at(d * 0.15, 0.62, 0.38, () => s.ball(0.11, 0.13, 0.08, 8, 6)); }); eyes(s, 0.15, 0.62, 0.46, 0.05);
+    s.with(c(0xffd23f), () => { s.rod([0, 0.9, 0], [0, 1.22, -0.06], 0.02); s.at(0, 1.27, -0.07, () => s.ball(0.085)); for (const d of [-1, 1]) s.box(d * 0.08, 0, -0.04, d * 0.26, 0.09, 0.2); });
+  } },
+  prism: { n: 10, speed: 1.5, shy: 4, hip: 0.24, lz: 0.08, neck: [0.34, 0.1], stride: 15, side: true, wet: true, draw(s) {
+    const w = 0x59e0f0; s.with(c(w, { gloss: 0.9 }), () => s.at(0, 0.26, 0, () => s.ball(0.34, 0.16, 0.26)));
+    for (const [x, z, h, col] of [[0, -0.02, 0.62, 0xff8ae0], [0.17, -0.08, 0.4, 0xfff06a], [-0.18, 0.02, 0.45, 0x9a8aff], [0.05, -0.16, 0.34, 0x7affc0], [-0.06, 0.1, 0.3, 0xffffff]]) s.with(c(col, { gloss: 0.9 }), () => s.at(x, 0.34, z, () => s.cyl(0, h, 0.09, 0.005, 5, { caps: false })));
+    for (const d of [-1, 1]) { s.with(c(w), () => { s.rod([d * 0.25, 0.26, 0.17], [d * 0.4, 0.32, 0.4], 0.04); s.at(d * 0.42, 0.34, 0.48, () => s.ball(0.12, 0.09, 0.14)); }); s.rod([d * 0.09, 0.36, 0.2], [d * 0.11, 0.5, 0.24], 0.02); s.with(DARK, () => s.at(d * 0.11, 0.52, 0.24, () => s.ball(0.04, 0.04, 0.04, 6, 4)));
+      for (let k = 0; k < 3; k++) s.with(c(0x35a8c8, { part: 1 + ((k + (d > 0 ? 0 : 1)) % 2) }), () => { s.rod([d * 0.28, 0.24, 0.1 - k * 0.12], [d * 0.52, 0.3, 0.12 - k * 0.15], 0.028); s.rod([d * 0.52, 0.3, 0.12 - k * 0.15], [d * 0.62, 0.02, 0.13 - k * 0.16], 0.022); }); }
+  } },
+  hermit: { n: 10, speed: 0.6, shy: 3, hip: 0.3, lz: 0.2, neck: [0.45, 0.25], stride: 11, wet: true, draw(s) {
+    const w = 0xd9684a; s.with(c(0xf1ead8), () => { s.at(0, 0.72, -0.2, () => s.ball(0.46, 0.42, 0.56, 12, 8)); s.at(0, 0.56, 0.2, () => s.ball(0.3, 0.22, 0.3)); for (const d of [-1, 1]) { s.rod([d * 0.3, 0.98, -0.2], [d * 0.62, 1.28, -0.34], 0.07); s.rod([d * 0.62, 1.28, -0.34], [d * 0.6, 1.56, -0.18], 0.035); } });
+    s.with(DARK, () => { for (const d of [-1, 1]) s.at(d * 0.19, 0.76, 0.27, () => s.ball(0.12, 0.13, 0.08, 8, 6)); });
+    s.with(c(w), () => s.at(0, 0.28, 0.2, () => s.ball(0.26, 0.13, 0.24)));
+    for (const d of [-1, 1]) { s.with(c(w), () => { s.rod([d * 0.18, 0.26, 0.36], [d * 0.28, 0.24, 0.56], 0.045); s.at(d * 0.3, 0.26, 0.64, () => s.ball(0.12, 0.09, 0.15)); }); s.rod([d * 0.07, 0.36, 0.4], [d * 0.11, 0.56, 0.5], 0.022); s.with(DARK, () => s.at(d * 0.11, 0.58, 0.5, () => s.ball(0.045, 0.045, 0.045, 6, 4)));
+      for (let k = 0; k < 2; k++) s.with(c(0xc4523a, { part: 1 + ((k + (d > 0 ? 0 : 1)) % 2) }), () => { s.rod([d * 0.2, 0.24, 0.16 - k * 0.2], [d * 0.5, 0.3, 0.2 - k * 0.26], 0.035); s.rod([d * 0.5, 0.3, 0.2 - k * 0.26], [d * 0.58, 0.02, 0.22 - k * 0.28], 0.028); }); }
+  } },
+});
+
 // iPos x y z heading · iAnim stride phase, stride size, hip height, legs forward and back · iMore size, roll, nod height, nod depth
 const VBEAST = /* glsl */`
 { float p = part.x; vec3 q = transformed, n = objectNormal;
@@ -136,7 +186,7 @@ export class Tribes {
     this.people = []; this.animals = [];
     for (const I of ISLES) {
       const T = TRIBES[I.id], S = SITES[I.id], spots = S.folk;
-      for (let i = 0; i < T.count; i++) {
+      for (let i = 0; i < (T?.count || 0); i++) {
         const spot = spots[i % spots.length], at = this._spot(I.id, spot); if (!at) continue;
         const q = Object.assign(stranger(R, i + this.people.length), { isle: I.id, x: at[0], y: at[1], z: at[2], home: at, yaw: R() * TAU, ph: R() * TAU, amp: 0, tuck: 0, look: 0, hop: 0, cheer: 0, wait: R.range(1, 7), to: null, name: `${T.names[i % T.names.length]} of the ${T.name}`, nth: i });
         q.prop = i % 7 === 3 ? PROP.BOARD : PROP.NONE; q.stance = q.prop === PROP.BOARD ? 'board' : R.pick(['hips', 'crossed', 'idle', 'idle', 'hip']); q.walks = q.prop === PROP.BOARD ? 'board' : 'idle';
@@ -151,7 +201,7 @@ export class Tribes {
     }
     const n = (k) => this.animals.filter((a) => a.kind === k).length;
     this.folk = makePeople(this.people.length);
-    this.wear = Object.fromEntries(ISLES.map((I) => [I.id, placed(`wear-${I.id}`, shaped(TRIBES[I.id].wear), this.people.filter((q) => q.isle === I.id).length, { double: true })]));
+    this.wear = Object.fromEntries(ISLES.filter((I) => TRIBES[I.id]).map((I) => [I.id, placed(`wear-${I.id}`, shaped(TRIBES[I.id].wear), this.people.filter((q) => q.isle === I.id).length, { double: true })]));
     this.beasts = Object.fromEntries(Object.entries(BEASTS).map(([k, B]) => [k, make(`beast-${k}`, shaped(B.draw), Math.max(1, n(k)), { double: true })]));
     const kite = new Shape({ gloss: 0.2 }); kite.with(c(0xffffff), () => { kite.leaf([[0, 0.8, 0], [-0.55, 0.15, 0.06], [0, -0.65, 0]]); }); kite.with(c(0xfff4e2), () => kite.leaf([[0, 0.8, 0], [0, -0.65, 0], [0.55, 0.15, 0.06]])); for (let k = 1; k <= 5; k++) kite.with(c(k % 2 ? 0xff4f8b : 0x25c0b7), () => kite.leaf([[-0.14, -0.65 - k * 0.34, 0], [0.14, -0.65 - k * 0.34 + 0.12, 0], [0.14, -0.65 - k * 0.34 - 0.12, 0]]));
     const nk = this.people.filter((q) => q.kite).length;
@@ -167,7 +217,12 @@ export class Tribes {
     const spark = new Shape({ gloss: 0 }); spark.with(c(0xe8ff7a, { lamp: 6 }), () => spark.ball(0.09, 0.09, 0.09, 5, 3));
     this.flies = placed('fireflies', spark, 70, { body: VPLACE + ' vEmit = vec3(.9, 1.2, .25);' });
     this.fly = Array.from({ length: 70 }, () => [R() * TAU, Math.sqrt(R()), R.range(1, 9), R() * TAU]);
-    const all = [this.folk, ...Object.values(this.wear), ...Object.values(this.beasts), ...this.kites, this.strings, this.sails, this.smoke, this.flies];
+    const drop = new Shape({ gloss: 0 }); drop.with(c(0xe8fbff, { lamp: 6 }), () => drop.ball(1, 1, 1, 7, 5));
+    this.spouts = SITES.ember.geysers.map(([x, z]) => [x, groundOn('ember', x, z), z]); this.steam = placed('steam', drop, this.spouts.length * 22, { body: VPLACE + ' vEmit = vec3(.22, .3, .34);' });
+    const mote = new Shape({ gloss: 0 }); mote.with(c(0x9affea, { lamp: 6 }), () => mote.ball(0.12, 0.12, 0.12, 5, 3));
+    this.motes = placed('motes', mote, 60, { body: VPLACE + ' vEmit = vec3(.4, 1.1, 1.);' });
+    this.mote = Array.from({ length: 60 }, () => [R() * TAU, Math.sqrt(R()), R.range(3, 24), R() * TAU]);
+    const all = [this.steam, this.motes, this.folk, ...Object.values(this.wear), ...Object.values(this.beasts), ...this.kites, this.strings, this.sails, this.smoke, this.flies];
     scene?.add(...all.map((b) => b.mesh)); this.all = all;
   }
 
@@ -196,12 +251,18 @@ export class Tribes {
     if (this.hot <= 0 && Math.abs(p[0] - L.p[0]) < L.r && Math.abs(p[2] - L.p[2]) < L.r && Math.hypot(p[0] - L.p[0], p[2] - L.p[2]) < L.r && p[1] < L.p[1] + 1.4 && p[1] > L.p[1] - 3) {
       this.hot = 1.5; const a = this.r() * TAU; if (sk.fling(Math.cos(a) * 9, 31, Math.sin(a) * 9)) this.events.push({ type: 'lava', p: [...p] });
     }
+    if (this.hot <= 0) for (const [k, [x, y, z]] of this.spouts.entries()) {
+      if (this.spouting(k) <= 0 || Math.abs(p[0] - x) > 2.8 || Math.abs(p[2] - z) > 2.8 || Math.hypot(p[0] - x, p[2] - z) > 2.8 || p[1] < y - 1.5 || p[1] > y + 2) continue;
+      this.hot = 1.5; if (sk.fling(sk.v[0] * 0.5, 27, sk.v[2] * 0.5)) this.events.push({ type: 'geyser', p: [...p] });
+    }
     if (this.say > 0) return;
     for (const q of this.people) {
       if (Math.abs(q.x - p[0]) > 6 || Math.abs(q.z - p[2]) > 6 || Math.abs(q.y - p[1]) > 2.5 || (q.x - p[0]) ** 2 + (q.z - p[2]) ** 2 > 30) continue;
       const T = TRIBES[q.isle]; this.say = 9; q.cheer = 1.6; this.events.push({ type: 'talk', who: q.name, text: T.say[q.nth++ % T.say.length] }); break;
     }
   }
+  /** How hard spout k is going just now, 0 to 1: a second and a half in every eight. */
+  spouting(k) { const u = (this.t + k * 2.3) % 8; return u < 1.6 ? Math.sin(u / 1.6 * Math.PI) : 0; }
   drain() { const e = this.events; if (!e.length) return e; this.events = []; return e; }
 
   /** Move and draw. eye: the camera; me: where the skater is. */
@@ -241,6 +302,13 @@ export class Tribes {
     const [sx, sy, sz] = SITES.ember.smoke, M = this.smoke.data;
     for (let k = 0; k < 26; k++) { const u = (t * 0.035 + k / 26) % 1, i = k * 4; M.iPos[i] = sx + u * u * 70 + Math.sin(k * 7.3 + u * 6) * (2 + u * 9); M.iPos[i + 1] = sy + u * 120; M.iPos[i + 2] = sz + u * u * 30 + Math.cos(k * 3.1 + u * 5) * (2 + u * 9); M.iPos[i + 3] = k; M.iMore[i] = (2.2 + u * 12) * clamp((1 - u) * 4, 0, 1) * clamp(u * 12, 0, 1); }
     this.smoke.flush(26);
+    let ne = 0; if (on.has('ember')) for (const [k, [x, y, z]] of this.spouts.entries()) {
+      const hard = this.spouting(k), S = this.steam.data;
+      for (let j = 0; j < 22; j++) { const u = (t * 1.7 + j / 22 + k * 0.31) % 1, i = ne++ * 4, wide = 0.3 + u * 2.2; S.iPos[i] = x + Math.sin(j * 7.1) * wide * 0.7; S.iPos[i + 1] = y + u * (hard > 0 ? 4 + hard * 15 : 1.6); S.iPos[i + 2] = z + Math.cos(j * 4.3) * wide * 0.7; S.iPos[i + 3] = 0; S.iMore[i] = (0.14 + u * (hard > 0 ? 0.75 : 0.2)) * (1 - u * 0.4); }
+    }
+    this.steam.flush(ne);
+    let nm = 0; if (on.has('glim')) { const [gx, gz, gr] = SITES.glim.motes, M2 = this.motes.data; for (const [a, d, h, k] of this.mote) { const i = nm++ * 4; M2.iPos[i] = gx + Math.cos(a + t * 0.05) * d * gr; M2.iPos[i + 1] = h + Math.sin(t * 0.8 + k) * 1.8; M2.iPos[i + 2] = gz + Math.sin(a + t * 0.05) * d * gr; M2.iPos[i + 3] = 0; M2.iMore[i] = 0.7 + 0.5 * Math.sin(t * 2 + k * 3); } }
+    this.motes.flush(nm);
     let nf = 0; if (on.has('moss')) { const [fx, fz, fr] = SITES.moss.fireflies, F = this.flies.data; for (const [a, d, h, k] of this.fly) { const i = nf++ * 4; F.iPos[i] = fx + Math.cos(a) * d * fr + Math.sin(t * 0.6 + k) * 1.6; F.iPos[i + 2] = fz + Math.sin(a) * d * fr + Math.cos(t * 0.5 + k * 2) * 1.6; F.iPos[i + 1] = 4.6 + h + Math.sin(t * 1.1 + k * 3) * 0.7; F.iMore[i] = 0.5 + 0.5 * Math.abs(Math.sin(t * 2.2 + k * 5)); } } this.flies.flush(nf);
   }
 

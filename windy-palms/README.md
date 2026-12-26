@@ -1,6 +1,6 @@
 # Windy Palms
 
-An original free-roam skateboarding game that runs in a phone browser. No timer, no missions you have to do: one open city, four islands round it, twenty-four places to start, and a lot of very large ramps.
+An original free-roam skateboarding game that runs in a phone browser. No timer, no missions you have to do: one open city, seven islands round it, a sea floor to dive to, twenty-seven places to start, and a lot of very large ramps.
 
 Windy Palms is an invented city: a steel-and-brick midwestern downtown with an elevated railway and a river, dropped onto a west-coast beach with palms, canyons and a concrete flood channel. Name, city, parks, characters, art, sounds and music were all made for this project.
 
@@ -31,6 +31,7 @@ Needs WebGL 2: Safari on iOS 15 or newer, or any current desktop browser. On an 
 | Falling from a great height | one thumb steers the dive; **tap the parachute button**. Nothing opens it for you |
 | Glider button, next to a hang glider | pick it up: run off an edge, then push up to dive and pull back to float |
 | Walking, rolling or falling into water | swim: one thumb steers, a tap is a big stroke, pushing into a low bank climbs out, the round button goes back to land |
+| Down and up arrows, in the water | dive, and come back up; let go and you hang at that depth, and a tap is a big kick |
 | Boat button, next to a boat | climb aboard: one thumb steers and throttles, a tap on the other side hops a wave |
 | Rod button, with a fishing pole, near water | cast; tap again when something bites |
 | On the squid | one thumb steers, slide the other down to dive and up to rise, a tap squirts ink, the round button takes you up and off |
@@ -54,11 +55,17 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 - **Helicopters**: four bumblebees with skateboards for skids (`src/core/fly.js`). They land on roofs, hills and water. Jump out up there and you drop onto your board, then pull your own parachute; the bee comes down by itself.
 - **Skyscrapers and helipads**: the five towers stand ten times as tall as they used to, the highest about 1,590 m. Each has a lift from the street, or use *Skyscraper helipad* on the map page. Jump off any of them (`src/core/dive.js`).
 - **The parachute is manual**: a red PULL! warning flashes on the way down. Ignore it and you hit the ground.
-- **Four islands** (`src/world/isles.js`, `src/life/tribes.js`): each has its own land, people, animals and a drop to ride. Travel from the *Islands* chart on the map page, or go by boat, swimming, helicopter or glider. A boat is tied up at every jetty.
-  - **Frostpeak**, the Longscarf Clan: a 150 m snow mountain with pine woods and igloos, goats and penguins. An ice run goes from the summit into the sea.
-  - **Mossgrove**, the Fernfolk: a giant forest with treehouses, rope bridges, deer and frogs. A spiral ramp winds down the mother tree.
-  - **Emberhead**, the Cinder Cooks: a smoking volcano with tortoises and crabs. Skate the crater (the lava throws you out) and the black lava run.
-  - **Red Kite Mesa**, the Kite Riders: red buttes, cacti, kites and windmills, llamas and long-legged striders. A slickrock ramp drops into a winding halfpipe.
+- **Seven islands** (`src/world/isles.js`, `src/life/tribes.js`): each has its own land, plants, animals and something to ride. Travel from the *Islands* chart on the map page, or go by boat, swimming, helicopter or glider. A boat is tied up at every jetty.
+  - **Frostpeak**, the Longscarf Clan: the biggest but one, a 150 m snow mountain with pine woods and igloos, goats, penguins and woolly tuskers, a rim of ice teeth and a ship frozen far up the beach. An ice run goes from the summit into the sea.
+  - **Mossgrove**, the Fernfolk: the biggest, a giant forest with treehouses and rope bridges, deer, frogs and enormous snails, pitcher plants, and a wood of glowing mushrooms tall as houses. A spiral ramp winds down the mother tree.
+  - **Emberhead**, the Cinder Cooks: a smoking volcano with tortoises, crabs and salamanders, black glass spikes, flowers that stay lit, and four hot spouts that throw you in the air. Skate the crater (the lava throws you out too) and the black lava run.
+  - **Red Kite Mesa**, the Kite Riders: red buttes, cacti, balloon plants and balancing rocks, kites and windmills, llamas, long-legged striders and giant beetles. A slickrock ramp drops into a winding halfpipe.
+  - **Shellback**: a small island that is a turtle, fast asleep. Roll down its shell, among puff bushes and hopping drumbles.
+  - **Glimmer Key**: violet rock, crystals you can see from the city, crystal crabs, and a geode bowl to drop into.
+  - **The Boneyard**: a sand bar with a rib cage to skate the length of, a half pipe made from an old boat, and crabs wearing skulls.
+- **Diving** (`src/core/swim.js`): in any water deep enough, hold the down arrow (Q or Shift on a keyboard) and you go under in a bubble helmet, with as much air as you like.
+- **The sea floor** (`src/world/seafloor.js`, `src/life/floor.js`): the *Sea floor* chart on the map page shows it and drops you over the side. Candy Reef with its blue hole, the Long Crack with its black chimneys and a whale skeleton, three drowned mountains with old stones on the tallest, and the Mirror Pools, lakes of brine on the bottom. The water is in layers in places: a yellow cloud in the hole, a salt line over the pools, a cold blue one among the mountains and a violet one in the crack.
+- **Life out at sea** (`src/life/ocean.js`): patches of jellyfish (two kinds sting), shoals of squid, and thirty-five kinds of creature to meet, from seahorses to a blue whale, a few rare ones and a few invented ones. The sea log on the *Sea floor* page keeps count.
 - **An island**: a rounded, natural coast with beaches, coves and rocks, and open sea on every side that you can walk into and swim (`src/world/isle.js`, `src/world/coast.js`).
 - **The dock and boats**: four speedboats at the dock on the west beach. *Take a boat out* on the map page goes there. Head as far out to sea as you like (`src/world/dock.js`, `src/core/boat.js`).
 - **Fish**: ten kinds, from sardines and clownfish to jellyfish, rays, sharks and dolphins (`src/life/fish.js`).

@@ -75,7 +75,7 @@ function homes(world) {
   for (let i = 0; i < 35; i++) { const [x, z] = shoreAt((i + 0.4) / 35 * TAU + r() * 0.1, 90 + ((i * 131) % 7) * 85 + r() * 40); add(far[i % far.length], x, z); }
   // and round the other islands
   const reef = ['clown', 'tang', 'angel', 'sardine', 'ray', 'puffer', 'jelly', 'dolphin'];
-  ISLES.forEach((I, n) => { for (let i = 0; i < 8; i++) { const a = (i + r() * 0.7) / 8 * TAU, [x, z] = along(I, a, isleRadius(I, a) + 14 + r() * 34); add(reef[(i + n * 3) % reef.length], x, z); } });
+  ISLES.forEach((I, n) => { const many = I.sub ? 4 : 8; for (let i = 0; i < many; i++) { const a = (i + r() * 0.7) / many * TAU, [x, z] = along(I, a, isleRadius(I, a) + 14 + r() * 34); add(reef[(i + n * 3) % reef.length], x, z); } });
   for (const [k, x] of [['tang', -230], ['sardine', -140], ['clown', -60], ['puffer', 20], ['angel', 110], ['sardine', 165]]) add(k, x, (RIVER.z0 + RIVER.z1) / 2);
   return out;
 }
@@ -83,7 +83,7 @@ function homes(world) {
 const HEAD = /* glsl */`in vec4 iPos, iTurn; in vec2 iWag; vec3 turned(vec3 v) { vec3 t = 2. * cross(iTurn.xyz, v); return v + iTurn.w * t + cross(iTurn.xyz, t); }`;
 export const BODY = /* glsl */`{ vec3 q = transformed, n = objectNormal; float p = part.x, a = iWag.x, len = iWag.y;
   if (p > .5 && p < 1.5) { float back = clamp(.25 - q.z / len, 0., 1.2); q.x += sin(a + q.z / len * 4.) * back * back * len * .16; }
-  else if (p < 2.5 && p > 1.5) q.y += sin(a * .5 - abs(q.x) * 1.4) * q.x * q.x * .24;
+  else if (p < 2.5 && p > 1.5) { float w = max(1., len * .5); q.y += sin(a * .5 - abs(q.x) * 1.4 / w) * q.x * q.x * .24 / (w * w); }
   else if (p < 3.5 && p > 2.5) { float k = 1. + .22 * sin(a * .6); q.xz *= k; q.y *= q.y > 0. ? 2. - k : 1. + .12 * sin(a * .6 - 1.6); }
   else if (p > 3.5) { float back = clamp(.2 - q.z / len, 0., 1.2); q.y += sin(a + q.z / len * 3.4) * back * back * len * .12; }
   if (part.z > 5.5) vEmit = vDye.rgb * (.12 + .9 * uNight);

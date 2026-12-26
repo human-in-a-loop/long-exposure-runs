@@ -32,6 +32,10 @@ export class SkaterView {
     else if (e.type === 'respawn' || e.type === 'lift') this.reset();
   }
   settled() { return !this.doll.on || this.doll.settled; }
+  /** Where the middle of the head is in the world, as last posed. */
+  headAt(out) {
+    const i = B.head * 3, { t, R, O, q } = this, up = 0.13 * this.rig.headS; qRot(t, 0, R, B.head * 4, 0, up, 0); qRot(t, 3, q, 0, O[i] + t[0], O[i + 1] + t[1], O[i + 2] + t[2]); const p = this.root.position; out[0] = p.x + t[3]; out[1] = p.y + t[4]; out[2] = p.z + t[5]; return out;
+  }
   /** The falling body has reached water. */
   get wet() { return this.doll.on && !!this.doll.wet; }
 

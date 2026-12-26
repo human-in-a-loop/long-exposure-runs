@@ -1,6 +1,7 @@
 // The shape of the island: an uneven oval round the city, with a bay on the west where the beach already was. Plain
 // numbers, so the ground, the water, the shader that draws the surf and the map all agree about where the shore is.
 import { smoothstep, lerp } from '../core/math.js';
+import { seafloor } from './seafloor.js';
 
 export const ISLE = { x: 30, z: -40, ae: 640, aw: 590, bn: 720, bs: 660 };
 /** The bay: the direction it faces (radians, 0 east, turning towards south), how wide it is, and where its sand is. */
@@ -21,10 +22,14 @@ export function beyond(x, z) { const dx = x - ISLE.x, dz = z - ISLE.z; return Ma
 export function shoreAt(a, out = 0) { const r = radius(a) + out; return [ISLE.x + Math.cos(a) * r, ISLE.z + Math.sin(a) * r]; }
 /** The islands round about: the middle of each, how big it is and how its coast wobbles. */
 export const ISLES = [
-  { id: 'frost', name: 'Frostpeak', tribe: 'the Longscarf Clan', x: -260, z: -1390, r: 270, ph: [1.2, 4, 0.7], off: -0.22, boat: 'Cold Feet' },
-  { id: 'moss', name: 'Mossgrove', tribe: 'the Fernfolk', x: -1280, z: -260, r: 250, ph: [3.1, 0.4, 2.2], off: 0, boat: 'Leaf Me Alone' },
+  { id: 'frost', name: 'Frostpeak', tribe: 'the Longscarf Clan', x: -260, z: -1390, r: 325, ph: [1.2, 4, 0.7], off: -0.22, boat: 'Cold Feet' },
+  { id: 'moss', name: 'Mossgrove', tribe: 'the Fernfolk', x: -1300, z: -260, r: 335, ph: [3.1, 0.4, 2.2], off: 0, boat: 'Leaf Me Alone' },
   { id: 'ember', name: 'Emberhead', tribe: 'the Cinder Cooks', x: 880, z: 1200, r: 240, ph: [0.3, 2.6, 5.1], off: 0.27, boat: 'Hot Sauce' },
   { id: 'mesa', name: 'Red Kite Mesa', tribe: 'the Kite Riders', x: 1220, z: -920, r: 240, ph: [5, 1.1, 3.3], off: 0.1, boat: 'Kite Runoff' },
+  // three small odd ones, with nobody living on them but what grew there. blend: how far in from the beach the land reaches its own height
+  { id: 'shell', name: 'Shellback', sub: 'Please do not wake it', x: 420, z: -1380, r: 108, ph: [1.57, 1.2, 0], off: 0, boat: 'Slow Going', blend: [4, 16] },
+  { id: 'glim', name: 'Glimmer Key', sub: 'Everything here glows', x: -1060, z: 1370, r: 112, ph: [2.2, 5.3, 1], off: 0.1, boat: 'Shiny Thing', blend: [8, 28] },
+  { id: 'bones', name: 'The Boneyard', sub: 'Where old giants rest', x: -1380, z: 440, r: 130, ph: [0.4, 3.2, 4], off: 0, boat: 'Bare Bones', blend: [8, 30] },
 ];
 /** Metres from the middle of one of them to its shore in one direction. */
 export function isleRadius(I, a) { return I.r * (1 + 0.1 * Math.sin(2 * a + I.ph[0]) + 0.07 * Math.sin(3 * a + I.ph[1]) + 0.04 * Math.sin(7 * a + I.ph[2])); }
@@ -48,13 +53,14 @@ export const CAVE = { x: 880, z: -210, floor: -88, r: 56, h: 42, mouth: Math.PI,
 
 /** Height of the sea bed. Under the beach it follows the coast, then it drops away into the deep. */
 export function seabed(x, z) {
-  let rise = -1e9; for (const I of ISLES) if (Math.abs(x - I.x) < I.r * 1.25 + 130 && Math.abs(z - I.z) < I.r * 1.25 + 130) rise = Math.max(rise, shelf(isleBeyond(I, x, z)));
+  let rise = -1e9; for (const I of ISLES) if (Math.abs(x - I.x) < I.r * 1.25 + 130 && Math.abs(z - I.z) < I.r * 1.25 + 130) { const s = shelf(isleBeyond(I, x, z)); if (s > -91) rise = Math.max(rise, s); }   // a shelf only lifts the floor, it never fills a hole in it
   return Math.max(rise, mainBed(x, z));
 }
 function mainBed(x, z) {
   const b = beyond(x, z); if (b < 24) return -6.4 - Math.max(0, b) * 0.254; if (b < 75) return -12.5 - (b - 24) * 0.343;
   const flat = smoothstep(CAVE.r + 8, CAVE.r + 45, Math.hypot(x - CAVE.x, z - CAVE.z));
-  return lerp(CAVE.floor, lerp(-30, -88 + Math.sin(x * 0.043) * 3.2 + Math.sin(z * 0.057 + x * 0.021) * 3.4, smoothstep(75, 112, b)), Math.max(flat, 1 - smoothstep(90, 112, b)));
+  const y = lerp(CAVE.floor, lerp(-30, -88 + Math.sin(x * 0.043) * 3.2 + Math.sin(z * 0.057 + x * 0.021) * 3.4, smoothstep(75, 112, b)), Math.max(flat, 1 - smoothstep(90, 112, b)));
+  return b > 140 ? seafloor(x, z, y) : y;
 }
 /** Where a point stands against the cave's dome: under 1 inside, over 1 outside. */
 export function caveE(x, y, z) { return Math.hypot((x - CAVE.x) / CAVE.r, Math.max(0, y - CAVE.floor) / CAVE.h, (z - CAVE.z) / CAVE.r); }

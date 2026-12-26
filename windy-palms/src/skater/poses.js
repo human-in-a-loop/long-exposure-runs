@@ -195,7 +195,7 @@ export class Poser {
   _hand(G, a, o, up, fw, tilt) { const c = Math.cos(tilt), s = Math.sin(tilt); G[C[a + 'o']] = o; G[C[a + 'u']] = up * c + fw * s; G[C[a + 'f']] = fw * c - up * s; }
   /** Treading water when still, front crawl when going somewhere. */
   _swim(k, v, sp, ph, t) {
-    const H = _w; H.set(this.G); const go = Math.max(ss(0.5, 1.9, sp), clamp01(v.burst * 1.6)), w = ph * Math.PI * 2, top = DEPTH - DECK.top, tr = t * 3.4;
+    const H = _w; H.set(this.G); const go = Math.max(ss(0.5, 1.9, sp), clamp01(v.burst * 1.6), v.dive ? 0.86 : 0), w = (v.dive && sp < 1 ? t * 0.55 : ph) * Math.PI * 2, top = DEPTH - DECK.top, tr = t * 3.4;
     // upright: sculling hands, bicycle legs
     const A = {}, F = {}; A.hh = (top + 0.09 - this.trunk + 0.025 * Math.sin(tr)) / this.leg; A.hz = -0.04; A.hpitch = 0.12; A.cpitch = 0.08; A.lpitch = -0.12; A.hyaw = 0; A.cyaw = 0.06 * Math.sin(tr * 0.5); A.croll = 0; A.lyaw = 0.4 * Math.sin(t * 0.5);
     // prone: hips just under the surface

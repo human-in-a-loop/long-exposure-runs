@@ -24,7 +24,7 @@ export const RIDES = [
   { id: 'quacksalot', name: 'Sir Quacksalot', kind: 'boat', at: [-472.8, -6, 222, 180], c1: 0xffd23f, c2: 0xff7a1f },
   { id: 'buoy', name: 'Nauti Buoy', kind: 'boat', at: [-414.7, -6, 242, 0], c1: 0x2bb8b0, c2: 0xf2477f },
   // one tied up at each island's jetty, to get home in
-  ...ISLES.map((I, i) => { const J = jetty(I), [x, z] = along(I, J.a, J.to - 6, 4.4); return { id: `boat_${I.id}`, name: I.boat, kind: 'boat', at: [x, -6, z, Math.atan2(Math.cos(J.a), Math.sin(J.a)) * 180 / Math.PI], c1: [0x3fa9ff, 0x7ac943, 0xff5a2a, 0xf2ac2e][i], c2: 0xfff4e2 }; }),
+  ...ISLES.map((I, i) => { const J = jetty(I), [x, z] = along(I, J.a, J.to - 6, 4.4); return { id: `boat_${I.id}`, name: I.boat, kind: 'boat', at: [x, -6, z, Math.atan2(Math.cos(J.a), Math.sin(J.a)) * 180 / Math.PI], c1: [0x3fa9ff, 0x7ac943, 0xff5a2a, 0xf2ac2e, 0x8ab84a, 0xc07aff, 0xf1ead8][i], c2: 0xfff4e2 }; }),
   // only there when called for
   { id: 'tiny', name: 'Tiny', kind: 'squid', at: [-520, -40, 180, 90], c1: 0xc4405a, c2: 0xf49a86 },
 ];

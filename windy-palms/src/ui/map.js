@@ -1,6 +1,7 @@
 // The city map: a poster drawn once from the same numbers the city is built from.
 import { ROADS, BLOCKS, PLOTS, EL, RIBBONS, DOME, LETTERS, PIER, WHEEL, DAM, RIVER, BEACH, CITY, BOUNDS, SOUTH, hillY } from '../world/layout.js';
-import { MAPBOX, DOCK, CAVE, ISLES, isleRadius, beyond, shoreAt } from '../world/isle.js';
+import { MAPBOX, DOCK, CAVE, ISLES, isleRadius, beyond, shoreAt, seabed } from '../world/isle.js';
+import { LAYERS, BRINE, CRACK } from '../world/seafloor.js';
 
 const [X0, Z0, X1, Z1] = MAPBOX, W = X1 - X0, H = Z1 - Z0;
 export const ASPECT = W / H;
@@ -73,12 +74,12 @@ export function drawMap(k = 1.3) {
 }
 
 /** The wider chart: the city's island and the four round it. */
-const CHART = [-1640, -1860, 1640, 1880];
+const CHART = [-1780, -1880, 1660, 1900];
 export const CHART_ASPECT = (CHART[2] - CHART[0]) / (CHART[3] - CHART[1]);
 export const toChart = (x, z) => [Math.min(97, Math.max(3, (x - CHART[0]) / (CHART[2] - CHART[0]) * 100)), Math.min(97, Math.max(3, (z - CHART[1]) / (CHART[3] - CHART[1]) * 100))];
 /** Is this on the city map, or away across the water? */
 export const inCity = (x, z) => x > MAPBOX[0] && x < MAPBOX[2] && z > MAPBOX[1] && z < MAPBOX[3];
-const LOOK = { frost: ['#eef4ff', '#9fb4d0'], moss: ['#4f8a3c', '#2f5c2c'], ember: ['#4a3c40', '#ff7a2a'], mesa: ['#c9744a', '#e8b877'] };
+const LOOK = { frost: ['#eef4ff', '#9fb4d0'], moss: ['#4f8a3c', '#2f5c2c'], ember: ['#4a3c40', '#ff7a2a'], mesa: ['#c9744a', '#e8b877'], shell: ['#8aa84a', '#3f6a30'], glim: ['#584a7a', '#59f0d8'], bones: ['#e2d3ac', '#fff6e0'] };
 export function drawChart(k = 0.22) {
   const [x0, z0, x1, z1] = CHART, cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((z1 - z0) * k);
   const g = cv.getContext('2d'); g.scale(k, k); g.translate(-x0, -z0); g.lineJoin = g.lineCap = 'round';
@@ -92,11 +93,47 @@ export function drawChart(k = 0.22) {
     if (I.id === 'frost') { disc(I.x, I.z - 40, 95, inner); disc(I.x, I.z - 40, 42, '#fff'); }
     else if (I.id === 'ember') { disc(I.x, I.z, 62, '#2b2428'); disc(I.x, I.z, 30, inner); }
     else if (I.id === 'moss') { for (let i = 0; i < 26; i++) disc(I.x + Math.cos(i * 2.4) * (30 + i * 6), I.z + Math.sin(i * 2.4) * (30 + i * 6), 24, inner); }
+    else if (I.id === 'shell') { g.fillStyle = inner; g.beginPath(); g.ellipse(I.x, I.z, 64, 76, 0, 0, 7); g.fill(); disc(I.x + 96, I.z, 15, fill); for (const [dx, dz] of [[52, 72], [52, -72], [-50, 72], [-50, -72]]) disc(I.x + dx, I.z + dz, 17, fill); }
+    else if (I.id === 'glim') { disc(I.x, I.z, 26, '#332e54'); for (const [dx, dz] of [[-48, -40], [52, -44], [-58, 34], [20, 62], [-6, -66], [0, 0]]) disc(I.x + dx, I.z + dz, 11, inner); }
+    else if (I.id === 'bones') { g.strokeStyle = inner; g.lineWidth = 9; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(I.x - 46 + i * 10, I.z - 40); g.lineTo(I.x - 46 + i * 10, I.z - 16); g.stroke(); } disc(I.x + 58, I.z - 28, 11, inner); g.strokeStyle = '#8a6a48'; g.lineWidth = 12; g.beginPath(); g.moveTo(I.x - 52, I.z + 32); g.lineTo(I.x + 48, I.z + 32); g.stroke(); }
     else { for (const [dx, dz, r] of [[40, -50, 40], [-60, -100, 26], [122, 42, 22], [-20, 128, 17], [92, -122, 14]]) disc(I.x + dx, I.z + dz, r, '#8f3f2e'); g.strokeStyle = inner; g.lineWidth = 18; g.beginPath(); g.moveTo(I.x - 34, I.z + 5); g.quadraticCurveTo(I.x - 70, I.z + 80, I.x + 20, I.z + 95); g.quadraticCurveTo(I.x + 40, I.z + 150, I.x - 22, I.z + 186); g.stroke(); }
   }
   g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 70, 0, 7); g.fill();
   const label = (t, x, z, size, c, font = 'Bungee') => { g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
   label('?', CAVE.x, CAVE.z + 2, 100, '#8ff0ff'); label('Windy Palms', 30, 700, 130, C.road);
-  for (const I of ISLES) { const z = I.z + I.r * 1.12; label(I.name, I.x, z, 125, C.road); label(I.tribe, I.x, z + 118, 86, '#ffe9b8', 'Barlow Condensed'); }
+  for (const I of ISLES) { const z = I.z + I.r * 1.12; label(I.name, I.x, z, I.tribe ? 125 : 96, C.road); if (I.tribe) label(I.tribe, I.x, z + 118, 86, '#ffe9b8', 'Barlow Condensed'); }
+  return cv;
+}
+
+/** How deep the water is, palest where it is shallow. */
+const DEPTHS = [[6, 112, 214, 206], [16, 76, 176, 196], [34, 50, 136, 180], [60, 36, 100, 154], [88, 28, 72, 124], [104, 25, 60, 108], [150, 30, 30, 78], [240, 16, 10, 38]];
+function deepColour(d) {
+  let i = 1; while (i < DEPTHS.length - 1 && d > DEPTHS[i][0]) i++; const a = DEPTHS[i - 1], b = DEPTHS[i], t = Math.min(1, Math.max(0, (d - a[0]) / (b[0] - a[0])));
+  return [1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * t);
+}
+/** The same sheet of sea with the water drained off it, near enough: the bed shaded by depth, the lie of it lit from the north-west. */
+export function drawBed(k = 0.22) {
+  const [x0, z0, x1, z1] = CHART, W2 = Math.round((x1 - x0) * k), H2 = Math.round((z1 - z0) * k), cv = document.createElement('canvas'); cv.width = W2; cv.height = H2;
+  const g = cv.getContext('2d'), step = 2, w = Math.ceil(W2 / step) + 1, h = Math.ceil(H2 / step) + 1, Y = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) Y[j * w + i] = seabed(x0 + i * step / k, z0 + j * step / k);
+  const img = g.createImageData(w - 1, h - 1), D = img.data;
+  for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
+    const y = Y[j * w + i], lit = Math.max(-0.45, Math.min(0.45, (Y[j * w + i] - Y[(j + 1) * w + i + 1]) * 0.035)), c = deepColour(-6 - y), o = (j * (w - 1) + i) * 4, line = Math.floor(y / 20) !== Math.floor(Y[j * w + i + 1] / 20) || Math.floor(y / 20) !== Math.floor(Y[(j + 1) * w + i] / 20) ? 1.16 : 1;
+    for (let m = 0; m < 3; m++) D[o + m] = Math.max(0, Math.min(255, c[m] * (1 + lit) * line)); D[o + 3] = 255;
+  }
+  const small = document.createElement('canvas'); small.width = w - 1; small.height = h - 1; small.getContext('2d').putImageData(img, 0, 0); g.drawImage(small, 0, 0, (w - 1) * step, (h - 1) * step);
+  g.scale(k, k); g.translate(-x0, -z0); g.lineJoin = g.lineCap = 'round';
+  const ring = (pts, fill, rim, wd) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.strokeStyle = rim; g.lineWidth = wd; g.stroke(); g.fillStyle = fill; g.fill(); };
+  ring(Array.from({ length: 140 }, (_, i) => shoreAt(i / 140 * Math.PI * 2)), '#b9a98a', C.sand, 30);
+  for (const I of ISLES) ring(Array.from({ length: 90 }, (_, i) => { const a = i / 90 * Math.PI * 2, r = isleRadius(I, a); return [I.x + Math.cos(a) * r, I.z + Math.sin(a) * r]; }), '#b9a98a', C.sand, 30);
+  for (const [px, pz, r] of BRINE.pools) { g.fillStyle = '#8fe0c0'; g.beginPath(); g.arc(BRINE.x + px, BRINE.z + pz, r * 0.8, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(16,44,70,.85)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 62, 0, 7); g.fill();
+  const label = (t, x, z, size, c, font = 'Bungee') => { g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
+  label('Candy Reef', -900, 1130, 100, '#ffd0dc'); label('11 m', -900, 1230, 76, '#cfeff0', 'Barlow Condensed');
+  label('Long Crack', 1190, 560, 100, '#d9c0ff'); label('226 m', 1200, 660, 76, '#cfeff0', 'Barlow Condensed');
+  label('Drowned Sisters', 40, 1760, 100, '#cfd8ff'); label('20 m at the top', 40, 1852, 70, '#cfeff0', 'Barlow Condensed');
+  label('Mirror Pools', BRINE.x, BRINE.z - 320, 100, '#baf5dc'); label('100 m', BRINE.x, BRINE.z - 220, 76, '#cfeff0', 'Barlow Condensed');
+  label('Cave', CAVE.x, CAVE.z + 130, 92, '#8ff0ff'); label('Windy Palms', 30, -40, 130, '#fff4e2');
+  for (const I of ISLES) label(I.name, I.x, I.z, 92, '#fff4e2');
   return cv;
 }

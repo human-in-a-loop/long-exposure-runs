@@ -89,7 +89,8 @@ export class Renderer {
     this.particles.update(dt, cam);
     this.actorScene.add(this.actors); this.shadows.update(this.cityScene, f, cam.getWorldDirection(_d), this.box, acting ? this.actorScene : null, dt); this.scene.add(this.actors);
     for (const m of this.chunks) if (m.userData.detail) m.visible = m.userData.near;
-    gl.autoClear = true; gl.render(this.cityScene, cam); gl.autoClear = false; gl.render(this.scene, cam); gl.autoClear = true;
+    // well under, and out in open water, nothing of the city can be seen through the murk: it is not drawn
+    gl.autoClear = true; if (!this.sunk) { gl.render(this.cityScene, cam); gl.autoClear = false; } gl.render(this.scene, cam); gl.autoClear = true;
     const g = gl.getContext(); g.invalidateFramebuffer(g.FRAMEBUFFER, [g.DEPTH]);                     // nobody reads the depth again, so the phone need not store it
   }
   get stats() { const i = this.gl.info.render; return { calls: i.calls, tris: i.triangles, ms: +this.ms.toFixed(1), scale: +this.scale.toFixed(2), px: this.gl.domElement.width + 'x' + this.gl.domElement.height }; }

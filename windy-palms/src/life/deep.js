@@ -20,13 +20,20 @@ void main() {
   vec3 L = uLamp.xyz - vP; float d = max(length(L), .001), lamp = uLamp.w * (max(dot(n, L / d), 0.) * .8 + .2) / (1. + d * d * .0016);
   vec3 amb = mix(vec3(.018, .04, .075), vec3(.09, .22, .3), n.y * .5 + .5) * (1. + 1.6 * (1. - smoothstep(6., 60., -6. - vP.y)));
   vec3 c = vCol * (amb + vec3(.55, .82, 1.) * lamp * 1.5) + vCol * vGlow * (1.5 + .45 * sin(uTime * 1.7 + vP.x * .31 + vP.z * .23)) + vec3(.02, .09, .12) * pow(1. - max(dot(n, V), 0.), 3.);
-  float far = 1. - exp(-length(vP - uEye) * .0082); c = mix(c, deepCol(uEye.y), far * (1. - .72 * vGlow)); outCol = vec4(tone(c), 1.);
+  float far = 1. - exp(-length(vP - uEye) * .0082 * uMurk); c = mix(c, deepCol(uEye.y), far * (1. - .72 * vGlow));
+#ifdef GLASS
+  outCol = vec4(tone(c), clamp(.24 + .62 * pow(1. - abs(dot(n, V)), 1.4) + .3 * vGlow, 0., .93) * (1. - .7 * far));      // you can see through these
+#else
+  outCol = vec4(tone(c), 1.);
+#endif
 }`;
-const material = () => new ShaderMaterial({ name: 'deep', glslVersion: GLSL3, uniforms: G, vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide });
-const SPEC = { iPos: [4, 'f32'], iTurn: [4, 'f32'], iWag: [2, 'f32'] };
+/** The light of the deep, for whatever is drawn down there. glass: see-through, for jellies and the like. */
+export const material = (glass = false) => new ShaderMaterial({ name: glass ? 'deep-glass' : 'deep', glslVersion: GLSL3, uniforms: G, vertexShader: VERT, fragmentShader: (glass ? '#define GLASS\n' : '') + FRAG, side: DoubleSide, transparent: glass, depthWrite: !glass });
+export { FRAG };
+export const SPEC = { iPos: [4, 'f32'], iTurn: [4, 'f32'], iWag: [2, 'f32'] };
 
 /** World-sized surfaces are written out triangle by triangle: [x, y, z] corners and a colour each. */
-function sheet(tris, mat) {
+export function sheet(tris, mat) {
   const n = tris.length, pos = new Float32Array(n * 9), nrm = new Float32Array(n * 9), dye = new Uint8Array(n * 12), part = new Uint8Array(n * 12);
   tris.forEach(([a, b, c, col, glow = 0], i) => {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; const l = Math.hypot(X, Y, Z) || 1; X /= l; Y /= l; Z /= l;
@@ -37,12 +44,12 @@ function sheet(tris, mat) {
   g.setAttribute('iPos', new BufferAttribute(Float32Array.from({ length: n * 3 * 4 }, (_, i) => (i % 4 === 3 ? 1 : 0)), 4)); g.setAttribute('iTurn', new BufferAttribute(Float32Array.from({ length: n * 3 * 4 }, (_, i) => (i % 4 === 3 ? 1 : 0)), 4)); g.setAttribute('iWag', new BufferAttribute(new Float32Array(n * 6).fill(0), 2));
   const m = new Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; return m;
 }
-const tint = (c, k) => (Math.min(255, (c >> 16 & 255) * k) << 16) | (Math.min(255, (c >> 8 & 255) * k) << 8) | Math.min(255, (c & 255) * k);
+export const tint = (c, k) => (Math.min(255, (c >> 16 & 255) * k) << 16) | (Math.min(255, (c >> 8 & 255) * k) << 8) | Math.min(255, (c & 255) * k);
 const hill = (x, z) => (noise2(x / 9 + 3, z / 9) - 0.5) * 2;
 
 /** The sea bed from where the coast leaves off out into the dark, as a ring round the island. */
 function abyss(r) {
-  const OUT = [74, 86, 98, 112, 150, 200, 290, 470, 760], N = 132, at = (i, k) => { const a = i / N * TAU, d = radius(a) + OUT[k], x = ISLE.x + Math.cos(a) * d, z = ISLE.z + Math.sin(a) * d; return [x, seabed(x, z) + (Math.hypot(x - CAVE.x, z - CAVE.z) < CAVE.r + 40 ? -2 : k ? hill(x, z) * 1.6 : 0), z]; }, out = [];
+  const OUT = [74, 86, 98, 112, 130, 165], N = 132, at = (i, k) => { const a = i / N * TAU, d = radius(a) + OUT[k], x = ISLE.x + Math.cos(a) * d, z = ISLE.z + Math.sin(a) * d; return [x, seabed(x, z) + (Math.hypot(x - CAVE.x, z - CAVE.z) < CAVE.r + 40 ? -2 : k ? hill(x, z) * 1.6 : 0), z]; }, out = [];
   for (let i = 0; i < N; i++) for (let k = 0; k + 1 < OUT.length; k++) { const a = at(i, k), b = at((i + 1) % N, k), c = at((i + 1) % N, k + 1), d = at(i, k + 1), col = tint(k < 2 ? 0x9a8a6a : 0x54606a, 0.85 + r() * 0.3); out.push([a, b, c, col], [a, c, d, col]); }
   return out;
 }
@@ -142,13 +149,14 @@ export class Deep {
     add('oarfish', C.x, C.floor + 27, C.z, 34, 3.2, 1.1); add('oarfish', C.x - 40, C.floor + 16, C.z + 10, 82, -4.4, 1.4); add('oarfish', 120, -40, -840, 40, 4, 1.2);
     for (let i = 0; i < 60; i++) add('lantern', C.x - C.r - 8 + (r() - 0.5) * 14, C.floor + 12 + (r() - 0.5) * 9, C.z + (r() - 0.5) * 14, 3 + r() * 9, 2.2 + r() * 1.4, 1 + r() * 0.6);
   }
-  /** eye: where we look from. p: the player. ridden: on the squid. parts: particles, for bubbles. */
-  update(dt, eye, p, ridden, parts) {
+  /** eye: where we look from. p: the player. ridden: on the squid. parts: particles, for bubbles. head: a diver's, when the player is one. */
+  update(dt, eye, p, ridden, parts, head = null) {
     this.t += dt; const t = this.t, under = eye.y < WATER_Y - 0.2, deep = p[1] < WATER_Y - 1.5;
     this.group.visible = under;
-    // a soft light goes wherever the squid does
-    G.uLamp.value.set(p[0], p[1] + 2.4, p[2], ridden ? clamp((WATER_Y - 0.6 - p[1]) / 4, 0, 1) : 0);
-    this.helmet.visible = ridden && deep; if (this.helmet.visible) this.helmet.position.set(p[0], p[1] + 2.62, p[2]);
+    // a soft light goes wherever the squid does, and a diver carries their own
+    G.uLamp.value.set(p[0], p[1] + (ridden ? 2.4 : 1.6), p[2], ridden ? clamp((WATER_Y - 0.6 - p[1]) / 4, 0, 1) : head ? clamp((WATER_Y - 4 - p[1]) / 8, 0, 1) : 0);
+    this.helmet.visible = ridden ? deep : !!head; if (this.helmet.visible) { if (ridden) this.helmet.position.set(p[0], p[1] + 2.62, p[2]); else this.helmet.position.set(head[0], head[1], head[2]); this.helmet.scale.setScalar(ridden ? 1 : 0.66); }
+    if (parts && dt > 0 && head && Math.random() < dt * 3.5) parts.burst('bubble', [head[0], head[1] + 0.3, head[2]], [0, 0.9, 0], 2, { spread: 0.25, up: 0.5, size: 0.35 });
     if (parts && dt > 0) {
       if (ridden && deep && Math.random() < dt * 14) parts.burst('bubble', [p[0] + (Math.random() - 0.5) * 3, p[1] + 0.6 + Math.random() * 2, p[2] + (Math.random() - 0.5) * 3], [0, 0.6, 0], 1, { spread: 0.5, up: 0.4, size: 0.6 + Math.random() });
       if (under && Math.random() < dt * 8) parts.burst('bubble', [eye.x + (Math.random() - 0.5) * 30, eye.y - 4 - Math.random() * 8, eye.z + (Math.random() - 0.5) * 30], [0, 1, 0], 2, { spread: 0.8, up: 0.3, size: 0.5 + Math.random() });

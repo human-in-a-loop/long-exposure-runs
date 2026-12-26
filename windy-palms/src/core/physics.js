@@ -653,7 +653,7 @@ export class Skater {
     const { p, v, w } = this; if (this.mode === 'bail') return;
     const on = this.foot?.horse; if (on?.kind) { if (w.boxes.length) { if (on.kind === 'car') bump(this, ENDS, 0.95, 0.75); else bump(this, MIDDLE, 1.5, 1.4); } if (this.foot && this.steeds.length) round(this); this.near = null; return; }
     const wy = w.waterAt(p[0], p[2]); if (this.swims) { if (p[1] < wy + 0.05 && enter(this, wy) || this.foot?.swim) return; } else if (p[1] < wy + 0.05) { this.emit('splash', { speed: this.speed, p: v3(...p), v: v3(...v) }); this.mode = 'bail'; this.foot = null; this.bailT = 0; this.wet = 1; this.trick = null; this.grab = null; this.gr = null; this.manual = null; return; }
-    if (p[1] < -70 || p[0] < this.bounds[0] || p[2] < this.bounds[1] || p[0] > this.bounds[2] || p[2] > this.bounds[3]) { this.emit('lost', {}); this.wet = 1; this.respawn(); return; }
+    if (p[1] < -70 && !this.foot?.swim || p[0] < this.bounds[0] || p[2] < this.bounds[1] || p[0] > this.bounds[2] || p[2] > this.bounds[3]) { this.emit('lost', {}); this.wet = 1; this.respawn(); return; }
     if (this.steeds.length) round(this);
     const b = w.boxes.length ? w.boxHit(p[0], p[1] + 0.45, p[2], 0.3) : null;
     if (b) {
@@ -684,7 +684,7 @@ export class Skater {
     const g = this.gr; o.grind = g ? g.id : null; o.grindKind = g ? g.kind : null; o.grindSide = g ? g.left : 0; o.grindBack = g ? g.back : 1; o.grindT = g ? g.time : 0;
     o.high = this.mode === 'air' && !!this.high; o.tow = this.tow ? 1 : 0; o.towD = this.tow ? this.tow.d : 0; o.towX = this.tow ? clamp(this.tow.x / this.tow.b.hx, -1.5, 1.5) : 0; o.bailT = this.bailT; o.wet = this.wet; o.wallride = this.wallride > 0; o.liftT = this.liftT;
     const w = this.foot; o.walk = w ? w.phase : 0; o.footAir = w ? w.air : 0; o.skid = w && w.skid > 0.05 ? 1 : 0; o.climb = w && w.climb ? w.climb.t / w.climb.dur : 0; o.climbH = w && w.climb ? w.climb.h : 0;
-    o.swim = w && w.swim ? 1 : 0; o.burst = w && w.swim ? w.burst : 0; o.mount = w && w.horse ? w.horse.id : null; o.pace = w && w.horse ? (w.horse.kind === 'heli' ? w.spool : w.sp) : 0; o.kind = w && w.horse ? w.horse.kind || 'horse' : null; o.wheel = w && w.horse ? w.wheel : 0; o.alt = w && w.horse ? w.alt : 0; o.chute = !!this.chute; o.urgent = this.mode === 'air' && !!this.shouted && !!this.high && !this.chute; o.near = this.steed ? this.steed.id : null; o.nearKind = this.steed ? this.steed.kind || 'horse' : null; if (this.mode === 'air' && this.high) { const cut = this.chute && this.alt > 105; if (!this.chute || cut) { o.near = 'chute'; o.nearKind = cut ? 'cut' : 'chute'; } } return o;
+    o.swim = w && w.swim ? 1 : 0; o.dive = w && w.swim && w.dive ? 1 : 0; o.burst = w && w.swim ? w.burst : 0; o.mount = w && w.horse ? w.horse.id : null; o.pace = w && w.horse ? (w.horse.kind === 'heli' ? w.spool : w.sp) : 0; o.kind = w && w.horse ? w.horse.kind || 'horse' : null; o.wheel = w && w.horse ? w.wheel : 0; o.alt = w && w.horse ? w.alt : 0; o.chute = !!this.chute; o.urgent = this.mode === 'air' && !!this.shouted && !!this.high && !this.chute; o.near = this.steed ? this.steed.id : null; o.nearKind = this.steed ? this.steed.kind || 'horse' : null; if (this.mode === 'air' && this.high) { const cut = this.chute && this.alt > 105; if (!this.chute || cut) { o.near = 'chute'; o.nearKind = cut ? 'cut' : 'chute'; } } return o;
   }
 }
 

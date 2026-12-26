@@ -44,7 +44,7 @@ test('a boat waits at every jetty and can be boarded from it', () => {
 });
 test('the villagers speak when you come by, the lava throws you out and nobody wanders into the sea', () => {
   const T = new Tribes(null, w); assert.equal(new Set(T.people.map((q) => q.isle)).size, 4); assert.ok(T.people.length >= 30 && T.animals.length >= 50, `${T.people.length} people, ${T.animals.length} animals`);
-  for (const I of ISLES) {
+  for (const I of ISLES.filter((q) => q.tribe)) {
     T.say = 0; const q = T.people.find((o) => o.isle === I.id); T.step(STEP, { p: [q.x + 1, q.y, q.z], fling: () => false });
     const said = T.drain().find((e) => e.type === 'talk'); assert.ok(said?.who && said.text, `nobody speaks on ${I.id}`);
     for (let k = 0; k < 900; k++) T.update(1 / 30, { x: I.x, y: 30, z: I.z }, [I.x, 0, I.z], 4);
