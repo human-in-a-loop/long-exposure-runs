@@ -1,6 +1,6 @@
 // The city map: a poster drawn once from the same numbers the city is built from.
 import { ROADS, BLOCKS, PLOTS, EL, RIBBONS, DOME, LETTERS, PIER, WHEEL, DAM, RIVER, BEACH, CITY, BOUNDS, SOUTH, hillY } from '../world/layout.js';
-import { MAPBOX, DOCK, CAVE, beyond, shoreAt } from '../world/isle.js';
+import { MAPBOX, DOCK, CAVE, ISLES, isleRadius, beyond, shoreAt } from '../world/isle.js';
 
 const [X0, Z0, X1, Z1] = MAPBOX, W = X1 - X0, H = Z1 - Z0;
 export const ASPECT = W / H;
@@ -69,5 +69,34 @@ export function drawMap(k = 1.3) {
   rect(DOCK.x0, DOCK.z - 4, DOCK.x1, DOCK.z + 4, '#8a6242'); for (const [dx, dz] of [[20, -13], [52, 13], [84, -13]]) { g.fillStyle = C.road; g.beginPath(); g.ellipse(DOCK.x0 + dx, DOCK.z + dz, 10, 4.5, 0, 0, 7); g.fill(); }
   g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 30, 0, 7); g.fill(); label('?', CAVE.x, CAVE.z + 1, 34, '#8ff0ff');
   label('Lake Pacifigan', -520, 40, 31, '#c9f0ea', { rot: -Math.PI / 2, gap: 2 }); label('The Ditch', -190, 338, 25, C.ink, { halo: '#cfc9d4' }); label('Halsted Hills', 160, -530, 27, C.ink);
+  return cv;
+}
+
+/** The wider chart: the city's island and the four round it. */
+const CHART = [-1640, -1860, 1640, 1880];
+export const CHART_ASPECT = (CHART[2] - CHART[0]) / (CHART[3] - CHART[1]);
+export const toChart = (x, z) => [Math.min(97, Math.max(3, (x - CHART[0]) / (CHART[2] - CHART[0]) * 100)), Math.min(97, Math.max(3, (z - CHART[1]) / (CHART[3] - CHART[1]) * 100))];
+/** Is this on the city map, or away across the water? */
+export const inCity = (x, z) => x > MAPBOX[0] && x < MAPBOX[2] && z > MAPBOX[1] && z < MAPBOX[3];
+const LOOK = { frost: ['#eef4ff', '#9fb4d0'], moss: ['#4f8a3c', '#2f5c2c'], ember: ['#4a3c40', '#ff7a2a'], mesa: ['#c9744a', '#e8b877'] };
+export function drawChart(k = 0.22) {
+  const [x0, z0, x1, z1] = CHART, cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((z1 - z0) * k);
+  const g = cv.getContext('2d'); g.scale(k, k); g.translate(-x0, -z0); g.lineJoin = g.lineCap = 'round';
+  g.fillStyle = C.lake; g.fillRect(x0, z0, x1 - x0, z1 - z0);
+  const ring = (pts, fill, rim, w) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.strokeStyle = rim; g.lineWidth = w; g.stroke(); g.fillStyle = fill; g.fill(); };
+  const disc = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); };
+  ring(Array.from({ length: 140 }, (_, i) => shoreAt(i / 140 * Math.PI * 2)), C.land, '#5cc4b4', 80);
+  g.fillStyle = C.block; g.fillRect(-300, CITY.z0, CITY.x1 + 300, BOUNDS[3] - CITY.z0); g.fillStyle = C.road; for (const r of ROADS) { const [ax, az, bx, bz] = r.axis === 'z' ? [r.c, r.a, r.c, r.b] : [r.a, r.c, r.b, r.c]; g.strokeStyle = C.road; g.lineWidth = 14; g.beginPath(); g.moveTo(ax, az); g.lineTo(bx, bz); g.stroke(); }
+  for (const I of ISLES) {
+    const [fill, inner] = LOOK[I.id]; ring(Array.from({ length: 90 }, (_, i) => { const a = i / 90 * Math.PI * 2, r = isleRadius(I, a); return [I.x + Math.cos(a) * r, I.z + Math.sin(a) * r]; }), fill, C.sand, 55);
+    if (I.id === 'frost') { disc(I.x, I.z - 40, 95, inner); disc(I.x, I.z - 40, 42, '#fff'); }
+    else if (I.id === 'ember') { disc(I.x, I.z, 62, '#2b2428'); disc(I.x, I.z, 30, inner); }
+    else if (I.id === 'moss') { for (let i = 0; i < 26; i++) disc(I.x + Math.cos(i * 2.4) * (30 + i * 6), I.z + Math.sin(i * 2.4) * (30 + i * 6), 24, inner); }
+    else { for (const [dx, dz, r] of [[40, -50, 40], [-60, -100, 26], [122, 42, 22], [-20, 128, 17], [92, -122, 14]]) disc(I.x + dx, I.z + dz, r, '#8f3f2e'); g.strokeStyle = inner; g.lineWidth = 18; g.beginPath(); g.moveTo(I.x - 34, I.z + 5); g.quadraticCurveTo(I.x - 70, I.z + 80, I.x + 20, I.z + 95); g.quadraticCurveTo(I.x + 40, I.z + 150, I.x - 22, I.z + 186); g.stroke(); }
+  }
+  g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 70, 0, 7); g.fill();
+  const label = (t, x, z, size, c, font = 'Bungee') => { g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
+  label('?', CAVE.x, CAVE.z + 2, 100, '#8ff0ff'); label('Windy Palms', 30, 700, 130, C.road);
+  for (const I of ISLES) { const z = I.z + I.r * 1.12; label(I.name, I.x, z, 125, C.road); label(I.tribe, I.x, z + 118, 86, '#ffe9b8', 'Barlow Condensed'); }
   return cv;
 }

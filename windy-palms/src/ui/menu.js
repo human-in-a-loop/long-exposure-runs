@@ -1,6 +1,6 @@
 // The pause menu: map, dares, tricks, skater, settings.
 import { h, num, play, text, slide, ICON } from './dom.js';
-import { drawMap, toMap, spread, ASPECT } from './map.js';
+import { drawMap, toMap, spread, ASPECT, drawChart, toChart, inCity, CHART_ASPECT } from './map.js';
 import { flips, grabs, grinds } from './book.js';
 import { KEY_HELP, PAD_HELP } from './keys.js';
 import { LOOKS, TOPS } from '../skater/index.js';
@@ -17,7 +17,7 @@ export class Menu {
     this.root = h('div', { class: 'menu', role: 'dialog', 'aria-label': 'Game menu', hidden: true },
       h('nav', { class: 'side' }, btn('Skate on', () => ui.resume(), 'go', 'play'), h('div', { class: 'tabs', role: 'tablist' }, Object.values(this.tabs))), this.panel = h('section', { class: 'panel', id: 'panel', role: 'tabpanel', tabindex: '-1' }));
   }
-  show(on) { if (on === this.isOpen) return; this.isOpen = on; this.root.hidden = !on; if (on) { this.open(this.tab, true); if (this.ui.root.dataset.input === 'keys') this.tabs[this.tab].focus({ preventScroll: true }); play(this.root, [{ opacity: 0 }, { opacity: 1 }], 140); } else { this.panel.textContent = ''; this.ui.showroom(false); } }
+  show(on) { if (on === this.isOpen) return; this.isOpen = on; this.root.hidden = !on; if (on) { this.wide = undefined; this.open(this.tab, true); if (this.ui.root.dataset.input === 'keys') this.tabs[this.tab].focus({ preventScroll: true }); play(this.root, [{ opacity: 0 }, { opacity: 1 }], 140); } else { this.panel.textContent = ''; this.ui.showroom(false); } }
   open(id, quiet) {
     this.tab = id; if (!this.isOpen) return; for (const [k, b] of Object.entries(this.tabs)) { b.setAttribute('aria-selected', k === id); b.tabIndex = k === id ? 0 : -1; }
     this.root.dataset.tab = id; this.panel.setAttribute('aria-labelledby', `tab-${id}`); this.panel.textContent = ''; this.panel.scrollTop = 0; this.panel.append(...this[id]()); this.ui.showroom(id === 'skater'); if (id === 'map') this._centre(); if (!quiet) play(this.panel, [{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 160);
@@ -29,15 +29,20 @@ export class Menu {
 
   // ------------------------------------------------------------------ map
   map() {
-    const g = this.ui.g, seen = g.records.visited || {}, p = g.view.p, spots = g.spawns || []; this.canvas ||= Object.assign(drawMap(), { className: 'poster' });
-    const go = (s) => () => this.ui.travel(s), yaw = Math.atan2(g.view.f[0], g.view.f[2]), [px, py] = toMap(p[0], p[2]), pins = spread(spots.map((s) => toMap(s.p[0], s.p[2])), 9.8);
-    this.sheet = h('div', { class: 'sheet', style: `aspect-ratio:${ASPECT.toFixed(4)}` }, this.canvas,
-      spots.map((s, i) => { const [x, y] = pins[i]; return h('button', { type: 'button', class: `pin${seen[s.id] ? ' seen' : ''}`, style: `left:${x}%;top:${y}%`, 'aria-label': `Travel to ${s.name}`, on: { click: go(s) } }, h('b', {}, String(i + 1))); }),
-      [...(g.horses?.list || []), ...(g.rides?.list || [])].map((q) => h('div', { class: `steed ${q.kind || ''}`, style: `left:${toMap(q.p[0], 0)[0]}%;top:${toMap(0, q.p[2])[1]}%`, 'aria-hidden': 'true', svg: ICON[q.kind || 'horse'] })), g.marker && h('div', { class: 'mflag', style: `left:${toMap(g.marker.p[0])[0]}%;top:${toMap(0, g.marker.p[2])[1]}%`, svg: ICON.flag }), this.me = h('div', { class: 'me', style: `left:${px}%;top:${py}%`, 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: '<svg viewBox="0 0 24 24"><path d="M12 1l8 20-8-5-8 5z" fill="#ff4f8b" stroke="#26222e" stroke-width="2.500" stroke-linejoin="round"/></svg>' })));
+    const g = this.ui.g, seen = g.records.visited || {}, p = g.view.p, spots = g.spawns || [];
+    // two charts: the city, or the whole archipelago. Away across the water it opens on the second.
+    const wide = this.wide ?? !inCity(p[0], p[2]), to = wide ? toChart : toMap, aspect = wide ? CHART_ASPECT : ASPECT;
+    if (wide) this.chart ||= Object.assign(drawChart(), { className: 'poster' }); else this.canvas ||= Object.assign(drawMap(), { className: 'poster' });
+    const shown = spots.map((s, i) => [s, i]).filter(([s], i) => (wide ? s.isle || i === 0 : !s.isle));
+    const go = (s) => () => this.ui.travel(s), yaw = Math.atan2(g.view.f[0], g.view.f[2]), [px, py] = to(p[0], p[2]), pins = spread(shown.map(([s]) => to(s.p[0], s.p[2])), 9.8);
+    const steeds = [...(g.horses?.list || []), ...(g.rides?.list || [])].filter((q) => !q.gone && !wide && inCity(q.p[0], q.p[2]));
+    this.sheet = h('div', { class: 'sheet', style: `aspect-ratio:${aspect.toFixed(4)}` }, wide ? this.chart : this.canvas,
+      shown.map(([s, i], k) => { const [x, y] = pins[k]; return h('button', { type: 'button', class: `pin${seen[s.id] ? ' seen' : ''}`, style: `left:${x}%;top:${y}%`, 'aria-label': `Travel to ${s.name}`, on: { click: go(s) } }, h('b', {}, String(i + 1))); }),
+      steeds.map((q) => h('div', { class: `steed ${q.kind || ''}`, style: `left:${to(q.p[0], q.p[2])[0]}%;top:${to(q.p[0], q.p[2])[1]}%`, 'aria-hidden': 'true', svg: ICON[q.kind || 'horse'] })), g.marker && h('div', { class: 'mflag', style: `left:${to(g.marker.p[0], g.marker.p[2])[0]}%;top:${to(g.marker.p[0], g.marker.p[2])[1]}%`, svg: ICON.flag }), this.me = h('div', { class: 'me', style: `left:${px}%;top:${py}%`, 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: '<svg viewBox="0 0 24 24"><path d="M12 1l8 20-8-5-8 5z" fill="#ff4f8b" stroke="#26222e" stroke-width="2.500" stroke-linejoin="round"/></svg>' })));
     this.wrap = h('div', { class: 'mapwrap' }, this.sheet); const zoomB = h('button', { type: 'button', class: 'zoom', 'aria-label': 'Zoom the map', svg: ICON[this.zoom > 1 ? 'minus' : 'plus'], on: { click: () => { this.zoom = this.zoom > 1 ? 1 : 2.1; zoomB.innerHTML = ICON[this.zoom > 1 ? 'minus' : 'plus']; this._centre(); } } });
     const found = spots.filter((s) => seen[s.id]).length;
     return [h('div', { class: 'mapbox' }, this.wrap, zoomB),
-      h('div', { class: 'places' }, h('header', {}, h('h2', {}, 'Where to?'), h('p', {}, `${found} of ${spots.length} found`)), h('div', { class: 'row' }, btn('Set marker', () => { g.setMarker(); this.ui.resume(); }, '', 'flag'), g.marker && btn('To marker', () => { this.ui.resume(); this.ui.retry(); }, '', 'back'), btn('Drive a car', () => this.ui.toRide('car'), '', 'car'), btn('Take a boat out', () => this.ui.toRide('boat'), '', 'boat'), btn('Summon the squid', () => this.ui.summonSquid(), '', 'squid'), btn('Fly a helicopter', () => this.ui.toRide('heli'), '', 'heli'), btn('Skyscraper helipad', () => this.ui.toRoof(), '', 'glider'), btn('Make it rain whales', () => this.ui.rainWhales(), '', 'wave'), btn('Cause some chaos', () => this.ui.causeChaos(), '', 'trick'), btn('Call a tsunami', () => this.ui.callTsunami(), '', 'wave'), btn('Ride a horse', () => this.ui.toHorse(), '', 'horse'), btn('Go for a swim', () => this.ui.toWater(), '', 'wave')),
+      h('div', { class: 'places' }, h('header', {}, h('h2', {}, 'Where to?'), h('p', {}, `${found} of ${spots.length} found`)), this._seg([['city', 'City'], ['isles', 'Islands']], wide ? 'isles' : 'city', (v) => { this.wide = v === 'isles'; this.open('map', true); }, 'Which map'), h('div', { class: 'row' }, btn('Set marker', () => { g.setMarker(); this.ui.resume(); }, '', 'flag'), g.marker && btn('To marker', () => { this.ui.resume(); this.ui.retry(); }, '', 'back'), btn('Drive a car', () => this.ui.toRide('car'), '', 'car'), btn('Take a boat out', () => this.ui.toRide('boat'), '', 'boat'), btn('Summon the squid', () => this.ui.summonSquid(), '', 'squid'), btn('Fly a helicopter', () => this.ui.toRide('heli'), '', 'heli'), btn('Skyscraper helipad', () => this.ui.toRoof(), '', 'glider'), btn('Make it rain whales', () => this.ui.rainWhales(), '', 'wave'), btn('Cause some chaos', () => this.ui.causeChaos(), '', 'trick'), btn('Call a tsunami', () => this.ui.callTsunami(), '', 'wave'), btn('Ride a horse', () => this.ui.toHorse(), '', 'horse'), btn('Go for a swim', () => this.ui.toWater(), '', 'wave')),
         h('ol', {}, spots.map((s, i) => h('li', {}, h('button', { type: 'button', class: `place${seen[s.id] ? ' seen' : ''}`, on: { click: go(s) } }, h('b', { class: 'n' }, String(i + 1)), h('span', {}, h('strong', {}, s.name), s.desc && h('small', {}, s.desc)), !seen[s.id] && h('em', {}, 'New'))))))];
   }
   _centre() { const z = this.zoom, s = this.sheet, w = this.wrap; if (!s) return; s.style.setProperty('--z', z); const k = [parseFloat(this.me.style.left) / 100, parseFloat(this.me.style.top) / 100]; w.scrollLeft = s.offsetWidth * k[0] - w.clientWidth / 2; w.scrollTop = s.offsetHeight * k[1] - w.clientHeight / 2; }

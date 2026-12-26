@@ -3,7 +3,7 @@
 //
 // `p` is the middle of its head. o.sp: metres a second forwards, o.auto: it is steering, o.rise: taking you back up.
 import { v3, set, copy, clamp, damp, wrapPi } from './math.js';
-import { CAVE, ISLE, beyond, seabed, caveE, atMouth, radius } from '../world/isle.js';
+import { CAVE, ISLE, ISLES, beyond, isleBeyond, seabed, caveE, atMouth, radius } from '../world/isle.js';
 import { WATER_Y } from '../world/layout.js';
 import { dismount } from './ride.js';
 
@@ -48,6 +48,10 @@ export function dive(s, dt, inp) {
   }
   // the island, the bottom and the top
   const b = beyond(p[0], p[2]), least = keep(p[1]); if (b < least) { const dx = p[0] - ISLE.x, dz = p[2] - ISLE.z, l = Math.hypot(dx, dz) || 1, k = Math.min(least - b, 30 * dt); p[0] += dx / l * k; p[2] += dz / l * k; if (b < least - 6) { p[1] += 7 * dt; o.sp *= 0.96; } }
+  for (const I of ISLES) {
+    const dx = p[0] - I.x, dz = p[2] - I.z; if (Math.abs(dx) > I.r + 250 || Math.abs(dz) > I.r + 250) continue;
+    const ib = isleBeyond(I, p[0], p[2]), room = keep(p[1]); if (ib < room) { const l = Math.hypot(dx, dz) || 1, k = Math.min(room - ib, 30 * dt); p[0] += dx / l * k; p[2] += dz / l * k; o.sp *= 0.98; }
+  }
   const floor = Math.min(SURFACE - 0.2, seabed(p[0], p[2]) + CLEAR); if (p[1] < floor) { p[1] += Math.min(floor - p[1], 16 * dt); o.vy = Math.max(o.vy, 0); }
   if (p[1] > SURFACE) { if (oy < SURFACE - 0.4 && o.vy > 3) s.emit('dive', { speed: o.vy, p: v3(p[0], WATER_Y, p[2]), v: v3(...v), horse: true }); p[1] = SURFACE; o.vy = Math.min(0, o.vy); }
   else if (oy >= SURFACE - 0.05 && p[1] < SURFACE - 0.05) s.emit('dive', { speed: 6, p: v3(p[0], WATER_Y, p[2]), v: v3(...v), horse: true });

@@ -1,6 +1,6 @@
 # Windy Palms
 
-An original free-roam skateboarding game that runs in a phone browser. No timer, no missions you have to do: one open city, twenty places to start, and a lot of very large ramps.
+An original free-roam skateboarding game that runs in a phone browser. No timer, no missions you have to do: one open city, four islands round it, twenty-four places to start, and a lot of very large ramps.
 
 Windy Palms is an invented city: a steel-and-brick midwestern downtown with an elevated railway and a river, dropped onto a west-coast beach with palms, canyons and a concrete flood channel. Name, city, parks, characters, art, sounds and music were all made for this project.
 
@@ -54,6 +54,11 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 - **Helicopters**: four bumblebees with skateboards for skids (`src/core/fly.js`). They land on roofs, hills and water. Jump out up there and you drop onto your board, then pull your own parachute; the bee comes down by itself.
 - **Skyscrapers and helipads**: the five towers stand ten times as tall as they used to, the highest about 1,590 m. Each has a lift from the street, or use *Skyscraper helipad* on the map page. Jump off any of them (`src/core/dive.js`).
 - **The parachute is manual**: a red PULL! warning flashes on the way down. Ignore it and you hit the ground.
+- **Four islands** (`src/world/isles.js`, `src/life/tribes.js`): each has its own land, people, animals and a drop to ride. Travel from the *Islands* chart on the map page, or go by boat, swimming, helicopter or glider. A boat is tied up at every jetty.
+  - **Frostpeak**, the Longscarf Clan: a 150 m snow mountain with pine woods and igloos, goats and penguins. An ice run goes from the summit into the sea.
+  - **Mossgrove**, the Fernfolk: a giant forest with treehouses, rope bridges, deer and frogs. A spiral ramp winds down the mother tree.
+  - **Emberhead**, the Cinder Cooks: a smoking volcano with tortoises and crabs. Skate the crater (the lava throws you out) and the black lava run.
+  - **Red Kite Mesa**, the Kite Riders: red buttes, cacti, kites and windmills, llamas and long-legged striders. A slickrock ramp drops into a winding halfpipe.
 - **An island**: a rounded, natural coast with beaches, coves and rocks, and open sea on every side that you can walk into and swim (`src/world/isle.js`, `src/world/coast.js`).
 - **The dock and boats**: four speedboats at the dock on the west beach. *Take a boat out* on the map page goes there. Head as far out to sea as you like (`src/world/dock.js`, `src/core/boat.js`).
 - **Fish**: ten kinds, from sardines and clownfish to jellyfish, rays, sharks and dolphins (`src/life/fish.js`).

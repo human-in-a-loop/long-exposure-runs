@@ -13,7 +13,7 @@ const FAR = 94, WALKERS = 0.36, OWNERS = [4, 9, 15, 20, 26, 31, 37, 42];
 export class Crowd {
   /** data: what buildWorld returned; only its start points, gaps, edges and guide lines are read. */
   constructor(world, groundAt, data = {}) {
-    const R = this.r = rng(404), keep = startLanes(data.spawns); this.w = world; this.ground = groundAt; this.ways = findWays(world, groundAt, keep); this.stands = findStands({ ...data, world }, keep); this.events = null; this.posts = []; this.last = [1e9, 0]; this.turn = 0; this.t = 0; this.hit = {};
+    const spawns = (data.spawns || []).filter((s) => !s.isle), R = this.r = rng(404), keep = startLanes(spawns); data = { ...data, spawns }; this.w = world; this.ground = groundAt; this.ways = findWays(world, groundAt, keep); this.stands = findStands({ ...data, world }, keep); this.events = null; this.posts = []; this.last = [1e9, 0]; this.turn = 0; this.t = 0; this.hit = {};
     for (const w of this.ways) for (let s = 3; s < w.len; s += 7) this.posts.push({ w, s, x: w.ax + (w.bx - w.ax) * s / w.len, y: w.ya + (w.yb - w.ya) * s / w.len, z: w.az + (w.bz - w.az) * s / w.len });
     this.batch = makePeople(PEOPLE);
     this.people = Array.from({ length: PEOPLE }, (_, i) => {

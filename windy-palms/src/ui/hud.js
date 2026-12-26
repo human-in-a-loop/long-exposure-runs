@@ -63,6 +63,7 @@ export class Hud {
       case 'tsunamiHere': this.queue = []; this.shown = Math.min(this.shown, 0.01); this.banner('gap', 'Here it comes', 'Hold on', 1500, 5); break;
       case 'washed': this.toast('Swept away!', 'wave'); break; case 'dry': this.toast('It went right past you', 'wave'); break; case 'tsunamiGone': this.toast('The sea has gone back where it belongs', 'wave'); break;
       case 'whales': this.banner('gap', 'Whale warning', 'Look up', 2600, 4); break; case 'rebuilt': this.toast('The city has put itself back together', 'ramp'); break;
+      case 'lava': this.banner('gap', 'Too hot!', 'Emberhead spits you back out', 1600, 4); break;
       case 'squidRise': this.toast('Taking you up first. Hold tight', 'squid'); break; case 'squidUp': this.toast('Back at the surface', 'squid'); break; case 'squidAuto': this.toast('The squid takes over', 'squid'); break; case 'squidYours': this.toast('You have the reins', 'squid'); break;
       case 'squidCave': this.queue = []; this.shown = Math.min(this.shown, 0.01); this.banner('gap', 'The Glowing Grotto', 'Anglerfish, giant isopods, and something very long', 4200, 5); break;
       case 'gotRod': this.toast('A fishing pole! Take it to the water and tap the rod button', 'rod', 'long'); break;

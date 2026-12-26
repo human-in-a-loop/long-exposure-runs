@@ -28,7 +28,7 @@ for (const [id, want] of Object.entries(RIDES)) test(`${want.name}: hold push an
 
 test('twenty seconds from any start point with nothing but pushing: no falls, and never boring', () => {
   const dull = [], falls = [];
-  for (const s of d.spawns) {
+  for (const s of d.spawns.filter((q) => !q.isle)) {
     const sk = new Skater(d.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS }); sk.reset([...s.p], s.yaw * Math.PI / 180, 0); let way = 0, slow = 0, last = [...sk.p];
     const r = ride(sk, 20, (t, k, i) => { i.drive = 1; i.steer = 0; way += Math.min(1, Math.hypot(k.p[0] - last[0], k.p[2] - last[2])); last = [...k.p]; if (t > 1 && k.speed < 1.5) slow += 1 / 120; });
     for (const e of r.has('bail')) falls.push(`${s.id}: ${e.why} after ${e.t.toFixed(1)} s at ${e.p.map((v) => v.toFixed(0))}`);

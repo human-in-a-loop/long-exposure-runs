@@ -536,7 +536,7 @@ export class Builder {
 
   // ---------------------------------------------------------------- things that are not triangles
   /** Fast-travel spot. yaw in degrees, local. */
-  spawn({ id, name, p = [0, 0, 0], yaw = 0, desc = '', icon = '', order = 50 }) { this.spawns.push({ id, name, p: this.pt(...p), yaw: this.yaw(yaw), desc, icon, order }); }
+  spawn({ id, name, p = [0, 0, 0], yaw = 0, desc = '', icon = '', order = 50, isle }) { this.spawns.push({ id, name, isle, p: this.pt(...p), yaw: this.yaw(yaw), desc, icon, order }); }
   /** Lift pad: rolling onto it carries the skater to `to`. Draws a glowing ring and arrow. */
   lift({ p = [0, 0, 0], r = 1.4, to, yaw = 0, label = 'Lift' }) {
     this.at(p[0], p[1], p[2], 0, () => { this.with({ c: PAL.flagBlue, mat: MAT.GLOW, solid: false }, () => { this.cyl(0, 0.005, 0, r, 0.03, r, 24); this.revolve([[r, 0.03], [r, 2.6]], 24, { aux: 40 }, { side: 'out' }); }); this.with({ c: PAL.white, mat: MAT.GLOW, solid: false }, () => { for (const z of [-0.35, 0.35]) this.poly([[-0.6, 0.05, z + 0.3], [0, 0.05, z - 0.3], [0.6, 0.05, z + 0.3], [0.6, 0.05, z + 0.55], [0, 0.05, z - 0.02], [-0.6, 0.05, z + 0.55]].reverse()); }); });
@@ -585,7 +585,7 @@ export class Builder {
    */
   chunks(size = 96, small = 64) {
     const idx = this.idx.view(), vis = this.vis.view(), P = this.pos.a, N = this.nrm.a, U = this.uv.a, C = this.col.a, M = this.mt.a, groups = new Map();
-    for (let i = 0; i < vis.length; i++) { if (!vis[i]) continue; const a = idx[i * 3] * 3, b = idx[i * 3 + 1] * 3, c = idx[i * 3 + 2] * 3; const x = (P[a] + P[b] + P[c]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3, D = vis[i] === 2, q = D ? small : size, key = (Math.floor(x / q) * 1000 + Math.floor(z / q)) * 2 + (D ? 1 : 0); let g = groups.get(key); if (!g) { groups.set(key, g = []); g.detail = D; } g.push(i); }
+    for (let i = 0; i < vis.length; i++) { if (!vis[i]) continue; const a = idx[i * 3] * 3, b = idx[i * 3 + 1] * 3, c = idx[i * 3 + 2] * 3; const x = (P[a] + P[b] + P[c]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3, D = vis[i] === 2, far = x * x + z * z > 900 * 900, q = far ? (D ? 144 : 288) : D ? small : size, key = (far ? 4e7 : 0) + (Math.floor(x / q) * 1000 + Math.floor(z / q)) * 2 + (D ? 1 : 0); let g = groups.get(key); if (!g) { groups.set(key, g = []); g.detail = D; } g.push(i); }
     const remap = new Int32Array(this.vertCount).fill(-1), out = [];
     for (const g of groups.values()) {
       const used = [], ix = new Uint32Array(g.length * 3); let k = 0;

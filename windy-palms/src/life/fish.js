@@ -2,7 +2,7 @@
 // its own business and now and then somebody leaping clear of the water. Invented little animals, drawn in one batch per kind.
 import { Shape, shapeMaterial, Batch, DARK } from './shape.js';
 import { WATER_Y, RIVER } from '../world/layout.js';
-import { shoreAt, DOCK } from '../world/isle.js';
+import { shoreAt, DOCK, ISLES, isleRadius, along } from '../world/isle.js';
 import { rng, TAU, lerp, clamp } from '../core/math.js';
 
 /** How a vertex moves: tail side to side, wings up and down, a pulsing bell, tail up and down. */
@@ -73,6 +73,9 @@ function homes(world) {
   for (let i = 0; i < 45; i++) { const [x, z] = shoreAt((i + r() * 0.6) / 45 * TAU, 12 + r() * 26); add(near[i % near.length], x, z); }
   const far = ['dolphin', 'sardine', 'shark', 'jelly', 'ray', 'sword', 'tang'];
   for (let i = 0; i < 35; i++) { const [x, z] = shoreAt((i + 0.4) / 35 * TAU + r() * 0.1, 90 + ((i * 131) % 7) * 85 + r() * 40); add(far[i % far.length], x, z); }
+  // and round the other islands
+  const reef = ['clown', 'tang', 'angel', 'sardine', 'ray', 'puffer', 'jelly', 'dolphin'];
+  ISLES.forEach((I, n) => { for (let i = 0; i < 8; i++) { const a = (i + r() * 0.7) / 8 * TAU, [x, z] = along(I, a, isleRadius(I, a) + 14 + r() * 34); add(reef[(i + n * 3) % reef.length], x, z); } });
   for (const [k, x] of [['tang', -230], ['sardine', -140], ['clown', -60], ['puffer', 20], ['angel', 110], ['sardine', 165]]) add(k, x, (RIVER.z0 + RIVER.z1) / 2);
   return out;
 }

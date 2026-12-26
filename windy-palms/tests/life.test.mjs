@@ -133,7 +133,7 @@ test('a fallen skater is neither run over nor knocked down again on getting up',
 
 const real = await buildWorld({}), city = new Life(null, real);
 test('company at every start point, and nobody in the way of the first push', () => {
-  for (const s of real.spawns) {
+  for (const s of real.spawns.filter((q) => !q.isle)) {
     const a = s.yaw * Math.PI / 180, S = Math.sin(a), C = Math.cos(a), v = viewAt(s.p[0], s.p[2]); v.p[1] = s.p[1]; let near = 0; for (let i = 0; i < 150; i++) { city.update(1 / 30, v); if (i % 25) continue; near = 0;
       for (const q of [...city.crowd.people.filter((q) => q.on), ...city.crowd.dogs.list.filter((g) => g.on)]) { const x = q.x - s.p[0], z = q.z - s.p[2], f = x * S + z * C, l = Math.abs(x * C - z * S); if (Math.hypot(x, z) < 70 && Math.abs(q.y - s.p[1]) < 60) near++; assert.ok(!(f > 0.5 && f < 25 && l < 1.8 && q.y < s.p[1] + 3 && q.y > s.p[1] - 4 - f * 1.2), `somebody stands ${f.toFixed(1)} m ahead of ${s.id}`); } }
     assert.ok(near > 0, `nobody at ${s.id}`);

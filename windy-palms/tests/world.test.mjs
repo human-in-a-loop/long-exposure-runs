@@ -9,14 +9,15 @@ import { DARES } from '../src/dares.js';
 
 const d = await buildWorld({ strict: true });
 test('every part of the city loads and stays inside the budget', () => {
-  assert.equal(d.report.length, PARTS.length); for (const p of d.report) assert.ok(p.tris > 0, `${p.id} drew nothing`); const tris = d.chunks.reduce((a, c) => a + c.idx.length / 3, 0); assert.ok(tris < 480000, `${tris} triangles`); assert.ok(!d.b._atlas.full, 'sign atlas is full'); for (const c of d.chunks) for (const v of c.pos) if (!Number.isFinite(v)) assert.fail('NaN in the geometry');
+  assert.equal(d.report.length, PARTS.length); for (const p of d.report) assert.ok(p.tris > 0, `${p.id} drew nothing`); let city = 0, isles = 0; for (const c of d.chunks) { const x = (c.min[0] + c.max[0]) / 2, z = (c.min[2] + c.max[2]) / 2; if (x * x + z * z > 900 * 900) isles += c.idx.length / 3; else city += c.idx.length / 3; }
+  assert.ok(city < 480000, `${city} triangles in the city`); assert.ok(isles < 115000, `${isles} triangles out on the islands`); assert.ok(!d.b._atlas.full, 'sign atlas is full'); for (const c of d.chunks) for (const v of c.pos) if (!Number.isFinite(v)) assert.fail('NaN in the geometry');
 });
 test('start points are complete, unique and on the ground', () => {
   assert.ok(d.spawns.length >= 18); const h = {}; for (const k of ['id', 'name', 'order']) assert.equal(new Set(d.spawns.map((s) => s[k])).size, d.spawns.length, `duplicate ${k}`);
   for (const s of d.spawns) { assert.ok(s.desc, `${s.id} has no description`); assert.ok(d.world.raycast(s.p[0], s.p[1] + 1, s.p[2], 0, -1, 0, 3, h) && Math.abs(s.p[1] - h.y) < 0.35, `${s.id} is not on the ground`); }
 });
 test('from every start point you can push off for three seconds without falling', () => {
-  for (const s of d.spawns) { const sk = new Skater(d.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS }); sk.reset([...s.p], s.yaw * Math.PI / 180, 0); const r = ride(sk, 3, (t, k, i) => { i.drive = 1; }); assert.equal(r.has('bail').length, 0, `${s.id}: ${r.has('bail')[0]?.why}`); assert.ok(r.maxV > 2.5, `${s.id} goes nowhere`); }
+  for (const s of d.spawns.filter((q) => !q.isle)) { const sk = new Skater(d.world, { lifts: d.lifts, gaps: d.gaps, bounds: BOUNDS }); sk.reset([...s.p], s.yaw * Math.PI / 180, 0); const r = ride(sk, 3, (t, k, i) => { i.drive = 1; }); assert.equal(r.has('bail').length, 0, `${s.id}: ${r.has('bail')[0]?.why}`); assert.ok(r.maxV > 2.5, `${s.id} goes nowhere`); }
 });
 test('the flat city has no holes', () => {
   const h = {}; let n = 0, first; for (let x = -286; x < 287; x += 1.7) for (let z = -206; z < 287; z += 1.7) if (!d.world.raycast(x, 250, z, 0, -1, 0, 320, h) && d.world.waterAt(x, z) < -50) { n++; first ??= [x, z]; } assert.equal(n, 0, `${n} holes, first at ${first}`);

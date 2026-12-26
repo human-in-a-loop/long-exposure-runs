@@ -30,7 +30,7 @@ test('you can walk into the sea from any side, swim, and walk back out', () => {
 
 const { RIDES } = await import('../src/rides.js');
 const { DOCK } = await import('../src/world/isle.js');
-const fleet = () => RIDES.filter((r) => r.kind === 'boat').map((r) => ({ ...r, p: r.at.slice(0, 3), yaw: r.at[3] * Math.PI / 180 }));
+const fleet = () => RIDES.filter((r) => r.kind === 'boat' && !r.id.startsWith('boat_')).map((r) => ({ ...r, p: r.at.slice(0, 3), yaw: r.at[3] * Math.PI / 180 }));
 const aboard = (id) => { const boats = fleet(), s = new Skater(w, { swims: true, bounds: OCEAN, steeds: boats }), h = boats.find((b) => b.id === id); return { s, h, boats }; };
 
 test('every boat can be boarded from the dock', () => {

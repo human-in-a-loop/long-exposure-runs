@@ -19,6 +19,25 @@ export function radius(a) {
 export function beyond(x, z) { const dx = x - ISLE.x, dz = z - ISLE.z; return Math.hypot(dx, dz) - radius(Math.atan2(dz, dx)); }
 /** The point `out` metres off the shore in direction a, as [x, z]. */
 export function shoreAt(a, out = 0) { const r = radius(a) + out; return [ISLE.x + Math.cos(a) * r, ISLE.z + Math.sin(a) * r]; }
+/** The islands round about: the middle of each, how big it is and how its coast wobbles. */
+export const ISLES = [
+  { id: 'frost', name: 'Frostpeak', tribe: 'the Longscarf Clan', x: -260, z: -1390, r: 270, ph: [1.2, 4, 0.7], off: -0.22, boat: 'Cold Feet' },
+  { id: 'moss', name: 'Mossgrove', tribe: 'the Fernfolk', x: -1280, z: -260, r: 250, ph: [3.1, 0.4, 2.2], off: 0, boat: 'Leaf Me Alone' },
+  { id: 'ember', name: 'Emberhead', tribe: 'the Cinder Cooks', x: 880, z: 1200, r: 240, ph: [0.3, 2.6, 5.1], off: 0.27, boat: 'Hot Sauce' },
+  { id: 'mesa', name: 'Red Kite Mesa', tribe: 'the Kite Riders', x: 1220, z: -920, r: 240, ph: [5, 1.1, 3.3], off: 0.1, boat: 'Kite Runoff' },
+];
+/** Metres from the middle of one of them to its shore in one direction. */
+export function isleRadius(I, a) { return I.r * (1 + 0.1 * Math.sin(2 * a + I.ph[0]) + 0.07 * Math.sin(3 * a + I.ph[1]) + 0.04 * Math.sin(7 * a + I.ph[2])); }
+export function isleBeyond(I, x, z) { const dx = x - I.x, dz = z - I.z; return Math.hypot(dx, dz) - isleRadius(I, Math.atan2(dz, dx)); }
+/** The point s metres from the middle of an island in direction a, and `cross` to the right of that line. */
+export function along(I, a, s, cross = 0) { return [I.x + Math.cos(a) * s - Math.sin(a) * cross, I.z + Math.sin(a) * s + Math.cos(a) * cross]; }
+/** Each island's jetty points roughly home: its direction, and how far out it starts and ends. */
+export function jetty(I) { const a = Math.atan2(ISLE.z - I.z, ISLE.x - I.x) + I.off, r = isleRadius(I, a); return { a, from: r - 10, to: r + 28 }; }
+/** Metres out to sea from whichever land is nearest: negative ashore. */
+export function offshore(x, z) { let m = beyond(x, z); for (const I of ISLES) if (Math.hypot(x - I.x, z - I.z) - I.r * 1.25 < m) m = Math.min(m, isleBeyond(I, x, z)); return m; }
+/** The bed round one of the small islands, b metres out from its shore. */
+export function shelf(b) { return b <= 0 ? -6.3 : b < 25 ? -6.3 - b * 0.23 : b < 75 ? -12 - (b - 25) * 0.48 : b < 130 ? -36 - (b - 75) * 1.02 : -92; }
+
 /** Everything the map poster has to fit in: x0, z0, x1, z1. */
 export const MAPBOX = [-600, -810, 960, 680];
 
@@ -29,6 +48,10 @@ export const CAVE = { x: 880, z: -210, floor: -88, r: 56, h: 42, mouth: Math.PI,
 
 /** Height of the sea bed. Under the beach it follows the coast, then it drops away into the deep. */
 export function seabed(x, z) {
+  let rise = -1e9; for (const I of ISLES) if (Math.abs(x - I.x) < I.r * 1.25 + 130 && Math.abs(z - I.z) < I.r * 1.25 + 130) rise = Math.max(rise, shelf(isleBeyond(I, x, z)));
+  return Math.max(rise, mainBed(x, z));
+}
+function mainBed(x, z) {
   const b = beyond(x, z); if (b < 24) return -6.4 - Math.max(0, b) * 0.254; if (b < 75) return -12.5 - (b - 24) * 0.343;
   const flat = smoothstep(CAVE.r + 8, CAVE.r + 45, Math.hypot(x - CAVE.x, z - CAVE.z));
   return lerp(CAVE.floor, lerp(-30, -88 + Math.sin(x * 0.043) * 3.2 + Math.sin(z * 0.057 + x * 0.021) * 3.4, smoothstep(75, 112, b)), Math.max(flat, 1 - smoothstep(90, 112, b)));
@@ -39,12 +62,18 @@ export function caveE(x, y, z) { return Math.hypot((x - CAVE.x) / CAVE.r, Math.m
 export function atMouth(x, y, z) { const d = Math.atan2(z - CAVE.z, x - CAVE.x) - CAVE.mouth; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < CAVE.gape && y - CAVE.floor < CAVE.h * CAVE.lip; }
 
 const f = (v) => v.toFixed(4);
-/** The same outline for a fragment shader: isleBeyond(xz) is metres out to sea. */
+/** The same outlines for a fragment shader: isleBeyond(xz) is metres out to sea from the nearest land. */
 export const ISLE_GLSL = /* glsl */`
+float isleSmall(vec2 p, vec2 at, float R, vec3 ph, float most) {
+  vec2 d = p - at; float l = length(d); if (l - R * 1.25 > most) return most;
+  float a = atan(d.y, d.x); return min(most, l - R * (1. + .1 * sin(2. * a + ph.x) + .07 * sin(3. * a + ph.y) + .04 * sin(7. * a + ph.z)));
+}
 float isleBeyond(vec2 p) {
   vec2 d = p - vec2(${f(ISLE.x)}, ${f(ISLE.z)}); float a = atan(d.y, d.x), c = cos(a), s = sin(a);
   float base = pow(pow(abs(c / (c > 0. ? ${f(ISLE.ae)} : ${f(ISLE.aw)})), 3.) + pow(abs(s / (s > 0. ? ${f(ISLE.bs)} : ${f(ISLE.bn)})), 3.), -1. / 3.);
   float w = 1.${WOBBLE.map(([n, q, k]) => ` + ${f(k)} * sin(${f(n)} * a + ${f(q)})`).join('')};
   float e = abs(mod(a - ${f(BAY.at)} + 3.14159265, 6.2831853) - 3.14159265), bay = 1. - smoothstep(${f(BAY.full)}, ${f(BAY.none)}, e);
-  return length(d) - mix(base * w, ${f(ISLE.x - BAY.x)} / max(.3, -c), bay);
+  float m = length(d) - mix(base * w, ${f(ISLE.x - BAY.x)} / max(.3, -c), bay);
+${ISLES.map((I) => `  m = isleSmall(p, vec2(${f(I.x)}, ${f(I.z)}), ${f(I.r)}, vec3(${I.ph.map(f).join(', ')}), m);`).join('\n')}
+  return m;
 }`;

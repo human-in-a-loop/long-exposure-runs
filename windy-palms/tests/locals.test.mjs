@@ -15,7 +15,7 @@ test('every run still ends on its feet, whoever rides it', () => {
   const R = new Rider(d.world, { bounds: BOUNDS, goofy: true }); for (const l of LINES) { R.start(l); let fell = ''; for (let i = 0; i < 120 * 28 && !R.done && !fell; i++) { R.step(); for (const e of R.sk.drain()) if (e.type === 'bail' || e.type === 'splash') fell = `${l.at} ${e.why} ${R.seconds.toFixed(1)} s`; } assert.equal(fell, '', HELP); }
 });
 test('there is something to watch nearly everywhere, and it is small', () => {
-  const at = new Set(LINES.map((l) => l.at)), none = d.spawns.filter((s) => !at.has(s.id)).map((s) => s.id); assert.ok(none.length <= 2, `no run from ${none}`); assert.ok(JSON.stringify(LINES).length < 70e3);
+  const at = new Set(LINES.map((l) => l.at)), none = d.spawns.filter((s) => !s.isle && !at.has(s.id)).map((s) => s.id); assert.ok(none.length <= 2, `no run from ${none}`); assert.ok(JSON.stringify(LINES).length < 70e3);
   for (const l of LINES) assert.ok(d.spawns.some((s) => s.id === l.at && Math.hypot(s.p[0] - l.p[0], s.p[2] - l.p[2]) < 6), `${l.at} is not where it was: ${HELP}`);
 });
 

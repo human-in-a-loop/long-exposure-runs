@@ -5,7 +5,7 @@
 import { Mesh, BufferGeometry, BufferAttribute, ShaderMaterial, GLSL3, DoubleSide, Vector4 } from '../vendor/three.min.js';
 import { G } from './render/globals.js';
 import { HEAD } from './render/glsl.js';
-import { ISLE, beyond } from './world/isle.js';
+import { ISLE, offshore } from './world/isle.js';
 import { WATER_Y } from './world/layout.js';
 import { smoothstep, damp, TAU } from './core/math.js';
 
@@ -66,7 +66,7 @@ void main() {
   summon(from = this.rand() * TAU) {
     if (this.active) return false; this.active = true; this.front = START; this.ux = -Math.cos(from); this.uz = -Math.sin(from); this.washed = false; this.told = false; this.again = 0;
     // boats and swimmers go up and over; near the beach it runs out, and on land it is the wave that does the work
-    this.w.surge = (x, z) => this.height(x, z) * smoothstep(4, 26, beyond(x, z));
+    this.w.surge = (x, z) => this.height(x, z) * smoothstep(4, 26, offshore(x, z));
     this.events.push({ type: 'tsunami', from: NAMES[((Math.round(from / TAU * 8) % 8) + 8) % 8] }); return true;
   }
   _done() { this.active = false; this.w.surge = null; this.drenched = false; if (this.mesh) this.mesh.visible = false; this.wait = AGAIN + this.rand() * SPREAD; this.events.push({ type: 'tsunamiGone' }); }
@@ -80,7 +80,7 @@ void main() {
     if (!this.told && eta < 3.2 && eta > 0) { this.told = true; this.events.push({ type: 'tsunamiHere' }); }
     this.again -= dt;
     // swept off your feet, out of the car, off the horse
-    if (under && !(sk.guard > 0) && this.again <= 0 && !(h && (h.kind === 'boat' || h.kind === 'squid')) && !(o?.swim && beyond(p[0], p[2]) > 14)) {
+    if (under && !(sk.guard > 0) && this.again <= 0 && !(h && (h.kind === 'boat' || h.kind === 'squid')) && !(o?.swim && offshore(p[0], p[2]) > 14)) {
       const k = 0.8 + this.rand() * 0.4; if (sk.fling(u * 20 * k + (this.rand() - 0.5) * 8, 8 + here * 0.3 * k, v * 20 * k + (this.rand() - 0.5) * 8)) { sk.high = false; this.again = 0.9; if (!this.washed) { this.washed = true; this.events.push({ type: 'washed', p: [...p] }); } }
     } else if ((h?.kind === 'boat' || o?.swim) && here > 3) { const push = 9 * damp(1.5, dt); sk.v[0] += u * push; sk.v[2] += v * push; }
     if (this.told && eta < -5 && !this.washed && !this.safe) { this.safe = true; this.events.push({ type: 'dry' }); }

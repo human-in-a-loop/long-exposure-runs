@@ -2,6 +2,7 @@
 export const PARTS = [
   { id: 'terrain', file: './terrain.js', label: 'Raising the hills' },
   { id: 'dock', file: './dock.js', label: 'Hammering the dock together' },
+  { id: 'isles', file: './isles.js', label: 'Raising the islands' },
   { id: 'city', file: './city.js', label: 'Paving the streets' },
   { id: 'buildings', file: './buildings.js', label: 'Stacking the skyline' },
   { id: 'dressing', file: './dressing.js', label: 'Planting palms' },
