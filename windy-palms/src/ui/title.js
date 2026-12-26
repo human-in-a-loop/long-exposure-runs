@@ -12,6 +12,8 @@ export class Title {
   constructor(ui) {
     this.ui = ui; this.i = Math.floor(Math.random() * TIPS.length);
     this.root = h('div', { class: 'title' }, h('div', { class: 'rays', 'aria-hidden': 'true' }), h('div', { class: 'shade', 'aria-hidden': 'true' }), h('div', { class: 'logo', svg: LOGO }),
+      // claude.ai's own share button: it hides itself where sharing is not offered, and a tap on it must not start the game
+      h('div', { class: 'share', on: { click: (e) => e.stopPropagation() } }, h('claude-share')),
       this.load = h('div', { class: 'load' }, h('div', { class: 'track', role: 'progressbar', 'aria-label': 'Loading', 'aria-valuemin': 0, 'aria-valuemax': 100 }, this.fill = h('i'), this.deck = h('span', { svg: '<svg viewBox="0 0 60 30"><path d="M3 7q5 6 11 6h32q6 0 11-6" fill="none" stroke="#f2ac2e" stroke-width="6" stroke-linecap="round"/><g fill="#f6f1e6"><circle cx="17" cy="22" r="6"/><circle cx="43" cy="22" r="6"/></g><g fill="#26222e"><circle cx="17" cy="22" r="2"/><circle cx="43" cy="22" r="2"/></g></svg>' })), this.label = h('p', { class: 'step' }, 'Unlocking the gate'), this.tip = h('p', { class: 'tip' }, TIPS[this.i])),
       this.go = h('div', { class: 'go', hidden: true }, h('button', { type: 'button', class: 'start' }, this.cta = h('span', {}, 'Tap to skate')), h('p', {}, 'Free-roam skating by the lake')));
     this.root.addEventListener('click', () => { if (this.live) ui.begin(); }); this.timer = setInterval(() => { this.i = (this.i + 1) % TIPS.length; text(this.tip, TIPS[this.i]); play(this.tip, [{ opacity: 0 }, { opacity: 1 }], 400); }, 5200);

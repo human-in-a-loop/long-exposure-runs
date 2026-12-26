@@ -134,6 +134,7 @@ svg { display: block; width: 100%; height: 100%; }
 .track { position: relative; height: 8px; border-radius: 4px; background: var(--ink3); } .track > i { display: block; height: 100%; border-radius: 4px; background: var(--turq); transform-origin: 0 0; transform: scaleX(0); transition: transform .3s; }
 .track > span { position: absolute; left: 0; right: 0; bottom: 6px; transition: transform .3s; } .track svg { width: 56px; height: 28px; margin-left: -28px; }
 .step { font: 700 17px/1.2 var(--body); margin-top: 12px; } .tip { color: var(--dim); margin-top: 6px; text-wrap: balance; }
+.title .share { position: absolute; top: var(--t); right: var(--r); cursor: auto; --claude-background: var(--paper); --claude-color: var(--ink); --claude-radius: 11px; --claude-height: 44px; --claude-font-family: var(--body); }
 .title .go { position: relative; text-align: center; } .title .go p { margin-top: 12px; font: 700 17px/1.2 var(--body); text-shadow: 0 1px 6px var(--ink), 0 0 2px var(--ink); }
 .start { font: 400 23px/1 var(--display); color: var(--ink); background: var(--mustard); padding: 16px 26px 15px; border-radius: 6px 22px 6px 22px; box-shadow: 0 6px 0 var(--ink); animation: nudge 1.6s var(--snap) infinite; }
 @keyframes nudge { 0%, 62%, 100% { transform: none; } 74% { transform: translateY(-7px) rotate(-1.5deg); } 86% { transform: translateY(1px); } }
