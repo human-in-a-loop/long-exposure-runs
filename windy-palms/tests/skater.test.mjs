@@ -23,9 +23,9 @@ const palmAt = (s, side) => { const h = s.rig.h, k = side === 'L' ? 1 : -1, r = 
 const PAIRS = ['L', 'R'].flatMap((k) => [['thigh', 'shin'], ['shin', 'foot'], ['arm', 'fore'], ['fore', 'hand'], ['foot', 'toe'], ['clav', 'arm']].map(([a, c]) => [B[a + k], B[c + k]]));
 const stretch = (s) => { let w = 0; const b = s.rig.bind, o = s.O; for (const [i, j] of PAIRS) w = Math.max(w, Math.abs(hyp(o[i * 3] - o[j * 3], o[i * 3 + 1] - o[j * 3 + 1], o[i * 3 + 2] - o[j * 3 + 2]) - hyp(b[i * 3] - b[j * 3], b[i * 3 + 1] - b[j * 3 + 1], b[i * 3 + 2] - b[j * 3 + 2]))); return w; };
 
-test('six different skaters and four earned outfits, light enough for a phone', () => {
-  const six = LOOKS.filter((l) => !l.unlock);
-  assert.equal(six.length, 6); assert.equal(new Set(six.map((l) => l.board.art)).size, 6); assert.equal(LOOKS.length, 10); assert.equal(new Set(LOOKS.map((l) => l.id)).size, 10);
+test('nine different skaters and four earned outfits, light enough for a phone', () => {
+  const free = LOOKS.filter((l) => !l.unlock);
+  assert.equal(free.length, 9); assert.equal(new Set(free.map((l) => JSON.stringify(l.board))).size, 9, 'two riders share a board'); assert.equal(LOOKS.length, 13); assert.equal(new Set(LOOKS.map((l) => l.id)).size, 13);
   for (const top of ['holiday', 'own']) for (const l of LOOKS) { const m = figure(l, top).mesh, tris = m.idx.length / 3 + boardMesh(l.board).idx.length / 3; assert.ok(l.id && l.name && l.tag); assert.ok(!/[\u2013\u2014]/.test(l.name + l.tag)); assert.ok(tris < 12000, `${l.id} ${tris}`); assert.ok(m.pos.every(Number.isFinite)); }
 });
 
