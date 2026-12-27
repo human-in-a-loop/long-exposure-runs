@@ -75,7 +75,7 @@ export const NEWS = [
     { title: 'Snow day', text: 'Snowmen with good arms. Skate straight through them.', go: { chaos: 'snow' } },
     { title: 'Parade!', text: 'A marching band and four very large balloons, on the nearest street.', go: { chaos: 'parade' } },
     { title: 'Fireworks Night', text: 'Stand well back. There is nowhere to stand well back.', go: { chaos: 'fireworks' } },
-    { title: 'Crabzilla', text: 'Something large and pinchy.', go: { chaos: 'crab' } },
+    { title: 'Big Pinchy', text: 'A very large crab, coming your way.', go: { chaos: 'crab' } },
     { title: 'Rubber chickens', text: 'Thousands of them. Well, lots.', go: { chaos: 'chickens' } },
     { title: 'The Big Cheese', text: 'Runaway dairy. Do not try to catch it.', go: { chaos: 'cheese' } },
     { title: 'Sea Serpent', text: 'It only wants a little look at you.', go: { chaos: 'serpent' } },

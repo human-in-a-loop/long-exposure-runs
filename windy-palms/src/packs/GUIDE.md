@@ -125,8 +125,8 @@ Parts that animate by themselves: `PART.LEG_A / LEG_B` (swing below y = hip), `W
 
 ```js
 import { defineChaos } from '../registry.js';
-defineChaos({ id: 'crab', title: 'Crabzilla', sub: 'Something large and pinchy', secs: 30, where: ['city', 'dino'] /* or '*' */,
-  button: 'Summon Crabzilla',               // optional: a button on the map that starts it anywhere
+defineChaos({ id: 'crab', title: 'Big Pinchy', sub: 'Something large and pinchy', secs: 30, where: ['city', 'dino'] /* or '*' */,
+  button: 'Summon Big Pinchy',               // optional: a button on the map that starts it anywhere
   update(c, dt) {}, end(c) {} });
 ```
 

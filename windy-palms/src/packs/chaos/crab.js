@@ -1,4 +1,4 @@
-// Crabzilla: comes up out of the ground (or the sea), stomps over to see you, snaps, nips and tramples, then goes home.
+// Big Pinchy, a very large crab: comes up out of the ground (or the sea), stomps over to see you, snaps, nips and tramples, then goes home.
 import { defineChaos } from '../registry.js';
 import { Shape, PART } from '../herd.js';
 import { TAU, clamp, wrap, floorAt, fair, slam, ahead } from './tools.js';
@@ -60,7 +60,7 @@ function jaw() {
 }
 
 defineChaos({
-  id: 'crab', title: 'Crabzilla', sub: 'Something large and pinchy', secs: 30, button: 'Summon Crabzilla',
+  id: 'crab', title: 'Big Pinchy', sub: 'Something large and pinchy', secs: 30, button: 'Summon Big Pinchy',
   where: ['city', 'shell', 'bones', 'ember', 'spud', 'mesa', 'moss', 'lolly', 'dino', 'desert', 'junk', 'toy', 'petal'],
   update(c, dt) {
     const e = c.e, sk = c.sk, p = c.p;
@@ -68,7 +68,7 @@ defineChaos({
     if (e.x === undefined) {
       const [x, z] = ahead(c, 30, 40, 0.8); e.x = x; e.z = z; e.y = e.to = floorAt(c, x, z, 30) ?? p[1];
       e.yaw = Math.atan2(p[0] - x, p[2] - z); e.rise = 0; e.stride = 0; e.cool = 2.5; e.look = 0; e.clack = 1; e.puff = 0; e.nips = 0;
-      c.toast('Crabzilla!', 'wave'); c.sound('ram'); c.sound('belugaSong'); c.shake(0.8);
+      c.toast('Big Pinchy!', 'wave'); c.sound('ram'); c.sound('belugaSong'); c.shake(0.8);
     }
     const leaving = e.t > e.secs - 3.5; e.rise = leaving ? Math.max(0, e.rise - dt / 3) : Math.min(1, e.rise + dt / 1.6);
     const dx = p[0] - e.x, dz = p[2] - e.z, d = Math.hypot(dx, dz) || 1;
