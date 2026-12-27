@@ -9,4 +9,5 @@ export const LANDS = [
   { id: 'desert', name: 'Dustbowl', x: 3350, z: -2650, r: 280, ph: [3.3, 4.7, 1.9] },
   { id: 'petal', name: 'Petalfall', x: -1750, z: -3300, r: 270, ph: [0.2, 5.1, 4.4] },
   { id: 'junk', name: 'Scrapheap Reach', x: 3500, z: 1000, r: 220, ph: [2.8, 2.1, 0.8] },
+  { id: 'castle', name: 'Crumbleton', x: 1400, z: 2950, r: 250, ph: [1.9, 3.3, 5.5] },
 ];

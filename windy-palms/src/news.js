@@ -3,7 +3,7 @@
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 5;
+export const NEWS_AT = 6;
 
 export const NEWS = [
   { group: 'Make a friend', items: [
@@ -14,6 +14,7 @@ export const NEWS = [
     { title: 'Inky the octopus', text: 'A baby, down at the drowned funfair.', go: { dive: 'funfair' } },
   ] },
   { group: 'New islands', items: [
+    { title: 'Crumbleton', text: 'A castle skate park: a long chute off the tall tower, knights, pies and a dragon.', go: { spawn: 'castle-tower' } },
     { title: 'Arcade Key', text: 'Neon nights, a loop off the Spire and giant cabinets with bounce buttons.', go: { spawn: 'neon-spire' } },
     { title: 'Dustbowl', text: 'A pyramid face to ride down, camels, a very large cat and a friendly worm.', go: { spawn: 'dust-peak' } },
     { title: 'Petalfall', text: 'Blossom, a switchback road and a rail that runs down the whole hill.', go: { spawn: 'petal-pagoda' } },
@@ -24,6 +25,8 @@ export const NEWS = [
     { title: 'Lollipop Isle', text: 'Everything here is made of sweets.', go: { spawn: 'lolly-top' } },
   ] },
   { group: 'New rides', items: [
+    { title: 'Dragon', text: 'Hold up to take off, push to fly fast, tap for fire.', go: { ride: 'dragon' } },
+    { title: 'Catapult', text: 'Sit in the bucket, aim, tap. Mind the landing.', go: { ride: 'catapult' } },
     { title: 'Human cannon', text: 'Climb in, aim, tap. Pull your chute on the way down.', go: { ride: 'cannon' } },
     { title: 'Rolling bubble', text: 'Run about inside it: down hills, across the sea, off walls.', go: { ride: 'bubble' } },
     { title: 'Monster truck', text: 'Climbs walls, jumps, floats and flattens the traffic.', go: { ride: 'monster' } },
@@ -55,6 +58,7 @@ export const NEWS = [
     { title: 'Buried treasure', text: 'Bottles bob in the sea, the first just off this dock. Each one marks a stash.', go: { spawn: 'race-harbour' } },
   ] },
   { group: 'Cause some trouble', items: [
+    { title: 'Pie fight', text: 'Pies over the wall. Some of them are cherry.', go: { chaos: 'pies' } },
     { title: 'Strike!', text: 'Ten giant pins ahead and a ball the size of a shed behind you.', go: { chaos: 'bowling' } },
     { title: 'Piñata', text: 'Jump into it three times and it rains sweets.', go: { chaos: 'pinata' } },
     { title: 'Snow day', text: 'Snowmen with good arms. Skate straight through them.', go: { chaos: 'snow' } },

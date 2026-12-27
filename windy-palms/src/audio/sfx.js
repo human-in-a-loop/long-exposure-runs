@@ -41,7 +41,8 @@ class Loop {
 
 /** The add-on vehicles: getting on is [sound, loudness, speed, when]; engines are [loudness, +with speed, pitch, +with speed, tone, +with speed]. */
 const MOUNTS = { monster: [['thud', 0.4, 0.8, 0], ['honk', 0.36, 0.55, 0.3]], dirtbike: [['clack', 0.35, 0.9, 0], ['honk', 0.2, 1.5, 0.25]], hovercraft: [['thud', 0.3, 1.2, 0], ['whoosh', 0.3, 0.7, 0.15]], jetski: [['thud', 0.3, 1.4, 0], ['whoosh', 0.25, 1.3, 0.2]],
-  seaplane: [['clack', 0.4, 0.8, 0], ['wings', 0.35, 0.7, 0.2]], submarine: [['clack', 0.45, 0.6, 0], ['thud', 0.3, 0.7, 0.25]], balloon: [['whoosh', 0.4, 0.6, 0], ['whoosh', 0.35, 0.55, 0.5]], pelican: [['wings', 0.5, 0.8, 0], ['gull', 0.3, 0.55, 0.3]] };
+  seaplane: [['clack', 0.4, 0.8, 0], ['wings', 0.35, 0.7, 0.2]], submarine: [['clack', 0.45, 0.6, 0], ['thud', 0.3, 0.7, 0.25]], balloon: [['whoosh', 0.4, 0.6, 0], ['whoosh', 0.35, 0.55, 0.5]], pelican: [['wings', 0.5, 0.8, 0], ['gull', 0.3, 0.55, 0.3]],
+  cannon: [['clack', 0.4, 0.7, 0], ['thud', 0.3, 0.8, 0.15]], catapult: [['clack', 0.45, 0.55, 0], ['thud', 0.3, 0.7, 0.2]], bubble: [['boing', 0.35, 1.1, 0], ['boing', 0.25, 1.5, 0.18]], dragon: [['whomp', 0.35, 0.6, 0], ['wings', 0.45, 0.5, 0.25]] };
 const VOICES = { monster: [0.42, 0.28, 0.4, 0.6, 500, 1500], dirtbike: [0.2, 0.3, 1.05, 1.5, 900, 3600], hovercraft: [0.34, 0.2, 0.75, 0.5, 600, 1200], jetski: [0.26, 0.4, 0.85, 1.0, 700, 2400], submarine: [0.18, 0.14, 0.3, 0.25, 260, 500], seaplane: [0.32, 0.3, 1.0, 0.8, 800, 2600] };
 
 /** What each busker plays: steps of the radio's scale, or for the two with drums, which thing gets hit. */
@@ -133,8 +134,8 @@ export class Sfx {
       case 'skyburst': this.hit('whomp', { g: 0.35, rate: j * 1.5 }); for (let i = 0; i < 4; i++) this.note('ding', 2 + i * 2, { g: 0.07, at: 0.08 + i * 0.05, oct: 1 }); break;
       case 'cannon': this.hit('whomp', { g: 0.9, rate: j * 0.7 }); this.hit('thud', { g: 0.8, rate: j * 0.55 }); this.hit('whoosh', { g: 0.55, rate: j * 0.8, at: 0.07 }); this.hit('boing', { g: 0.2, rate: j * 0.5, at: 0.2 }); break;
       case 'fireworks': this.hit('whoosh', { g: 0.4, rate: 1.6 }); break;
-      case 'cannon': this.hit('whomp', { g: 1, rate: 0.55 }); this.hit('thud', { g: 0.8, rate: 0.6 }); this.hit('whoosh', { g: 0.7, rate: 0.6, at: 0.15 }); break;
       case 'boing': this.hit('boing', { g: 0.6, rate: j * 0.8 }); break;
+      case 'roar': this.hit('whomp', { g: 0.6, rate: 0.5 }); this.hit('whalecall', { g: 0.35, rate: 0.75 }); this.hit('whoosh', { g: 0.75, rate: j * 0.55, at: 0.05 }); break;
       case 'thunder': { const n = e.near ?? 0.4; for (let i = 0; i < 5; i++) this.hit('whomp', { g: (0.3 + 0.6 * n) * (1 - i * 0.15), rate: 0.28 + 0.06 * ((i * 7) % 3), at: i * 0.22, pan: ((i % 3) - 1) * 0.4 }); if (n > 0.55) this.hit('crunch', { g: 0.5 * n, rate: 0.6 }); break; }
       case 'boots': this.hit('boing', { g: 0.35, rate: 1.3 }); [0, 3, 5].forEach((n, i) => this.note('ding', n, { g: 0.2, at: i * 0.09, oct: 1 })); break;
       case 'skydive': this.hit('whoosh', { g: 0.5, rate: 0.7 }); this.hit('whoosh', { g: 0.35, rate: 0.55, at: 0.6 }); break;
