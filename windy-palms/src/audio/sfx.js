@@ -128,6 +128,7 @@ export class Sfx {
       case 'catch': this.hit('boing', { g: 0.35, rate: 1.5 }); this.hit('ding', { g: 0.3, rate: 1.4, at: 0.08 }); break;
       case 'squeak': this.hit('ding', { g: 0.22, rate: 2.3 }); this.hit('ding', { g: 0.2, rate: 2.7, at: 0.07 }); break;
       case 'horn': this.hit('ding', { g: 0.5, rate: 0.42 }); this.hit('ding', { g: 0.5, rate: 0.53 }); break;
+      case 'honk': this.hit('quack', { g: 0.7, rate: j * 0.6 }); this.hit('quack', { g: 0.55, rate: j * 0.52, at: 0.17 }); break;
       case 'crash': { const w = clamp((e.speed ?? 8) / 20); this.hit('crunch', { g: 0.3 + 0.5 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.24 + 0.4 * w, rate: j * 0.9, at: 0.03 }); this.hit('thud', { g: 0.3 + 0.4 * w, rate: 0.8 }); break; }
       case 'stab': this.hit('whoosh', { g: 0.22, rate: j * 1.9 }); break;
       case 'speared': this.hit('slap', { g: 0.4, rate: j * 1.3 }); [2, 5].forEach((n, i) => this.note('ding', n, { g: 0.22, at: 0.08 + i * 0.09, oct: 1 })); break;

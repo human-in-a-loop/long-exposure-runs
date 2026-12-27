@@ -3,7 +3,7 @@
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 9;
+export const NEWS_AT = 10;
 
 export const NEWS = [
   { group: 'New riders', items: [
@@ -66,6 +66,8 @@ export const NEWS = [
     { title: 'Buried treasure', text: 'Bottles bob in the sea, the first just off this dock. Each one marks a stash.', go: { spawn: 'race-harbour' } },
   ] },
   { group: 'Cause some trouble', items: [
+    { title: 'The floor is lava', text: 'Orange patches everywhere. Do not touch them.', go: { chaos: 'lava' } },
+    { title: 'Goose on the loose', text: 'It has seen you. Outrun it.', go: { chaos: 'goose' } },
     { title: 'Loose cogs', text: 'The clockworks are coming apart overhead.', go: { chaos: 'cogs' } },
     { title: 'Pie fight', text: 'Pies over the wall. Some of them are cherry.', go: { chaos: 'pies' } },
     { title: 'Strike!', text: 'Ten giant pins ahead and a ball the size of a shed behind you.', go: { chaos: 'bowling' } },

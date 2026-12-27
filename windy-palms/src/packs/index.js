@@ -33,6 +33,8 @@ import './chaos/parade.js';
 import './chaos/bowling.js';
 import './chaos/pinata.js';
 import './chaos/snow.js';
+import './chaos/lava.js';
+import './chaos/goose.js';
 import './rides/balloon.js';
 import './rides/jetski.js';
 import './rides/submarine.js';

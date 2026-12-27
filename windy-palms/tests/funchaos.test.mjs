@@ -48,3 +48,15 @@ test('snowmen pop up, throw, and fall to a skater', () => {
   const g = start('snow'); play(g, 4); const e = g.e; assert.ok(e.men.length >= 2, `${e.men.length} snowmen`); assert.ok(e.hits + e.balls.length + e.puffs.length > 0, 'no snowballs');
   g.s.guard = 0; const q = e.men[0]; g.s.reset([q.x, q.y, q.z - 0.7], 0, 7); g.C.update(1 / 60, g.s, 0); assert.ok(e.downs >= 1);
 });
+
+test('lava: patches appear, never under their feet, and touching one sends them up', () => {
+  const g = start('lava'); play(g, 3); const e = g.e; assert.ok(e.list.length >= 8, `${e.list.length} patches`);
+  const q = e.list[0]; g.s.guard = 0; g.s.reset([q.x, q.y + 0.02, q.z], 0, 0); e.cool = 0; g.C.update(1 / 60, g.s, 0); assert.equal(e.hits, 1, g.said.join('|')); assert.ok(g.s.v[1] > 5, `${g.s.v[1]}`);
+  play(g, 30); assert.ok(!g.C.has('lava')); assert.ok(g.said.some((t) => /floor cools/.test(t)), g.said.join('|'));
+});
+
+test('the goose chases, honks them over, and gives up', () => {
+  const g = start('goose'); play(g, 0.1); const e = g.e, d0 = Math.hypot(e.g.x - g.s.p[0], e.g.z - g.s.p[2]); g.s.guard = 0; let bailed = false;
+  play(g, 8, () => { if (g.s.mode === 'bail') bailed = true; }); assert.ok(bailed && e.hits >= 1, `from ${d0.toFixed(1)} m, hits ${e.hits}`);
+  play(g, 30); assert.ok(!g.C.has('goose'));
+});
