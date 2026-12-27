@@ -3,7 +3,7 @@
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 10;
+export const NEWS_AT = 11;
 
 export const NEWS = [
   { group: 'New riders', items: [
@@ -51,6 +51,7 @@ export const NEWS = [
     { title: 'Little Moon', text: 'Low gravity, big jumps, mind the edge.', go: { spawn: 'moon-pad' } },
   ] },
   { group: 'Under the sea', items: [
+    { title: 'Soggy Stacks', text: 'A sunken library. The books swim. Keep it down.', go: { dive: 'library' } },
     { title: 'Cogwater Deep', text: 'Sunken clockworks. Ride the cogs; the great clock keeps your time of day.', go: { dive: 'cogwater' } },
     { title: 'Brinewell Funfair', text: 'A drowned fair: ride the big wheel and the seahorses.', go: { dive: 'funfair' } },
     { title: 'Old Windy', text: 'The part of town that went for a swim.', go: { dive: 'drowned' } },
@@ -66,6 +67,7 @@ export const NEWS = [
     { title: 'Buried treasure', text: 'Bottles bob in the sea, the first just off this dock. Each one marks a stash.', go: { spawn: 'race-harbour' } },
   ] },
   { group: 'Cause some trouble', items: [
+    { title: 'Paper storm', text: 'Somebody opened the returns bin.', go: { chaos: 'pages' } },
     { title: 'The floor is lava', text: 'Orange patches everywhere. Do not touch them.', go: { chaos: 'lava' } },
     { title: 'Goose on the loose', text: 'It has seen you. Outrun it.', go: { chaos: 'goose' } },
     { title: 'Loose cogs', text: 'The clockworks are coming apart overhead.', go: { chaos: 'cogs' } },
