@@ -71,6 +71,7 @@ export class UI {
   summonSquid() { this.resume(); if (!this.g.summonSquid()) return; this.sound('travel'); this.hud.banner('area', 'Tiny, the colossal squid', 'Twice as fast now, and nothing with teeth will come near.', 3600); this.hud.skipArea = ''; }
   rainWhales() { this.resume(); this.g.rainWhales(); }
   callTsunami() { this.resume(); this.g.callTsunami(); }
+  toFront() { this.resume(); this.sound('travel'); this.hud.skipArea = 'Northreach'; this.g.toFront(); }
   causeChaos() { this.resume(); this.g.causeChaos(); }
   toWater() { this.g.toWater(); this.resume(); this.sound('travel'); this.hud.banner('area', 'Water', 'Walk in and swim.', 2200); }
   tryDare(d) { this.g.toDare(d.id); this.resume(); this.sound('travel'); this.hud.skipArea = d.place; this.hud.banner('area', d.place, d.text, 4200); }

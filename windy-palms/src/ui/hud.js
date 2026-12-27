@@ -73,6 +73,9 @@ export class Hud {
       case 'tsunami': if (e.surf) { this.banner('gap', 'Here comes a big one', 'Stay on the board. It will pick you up', 3200, 4); break; } this.queue = []; this.shown = Math.min(this.shown, 0.01); this.banner('pull', 'TSUNAMI!', `A giant wave from the ${e.from}. Get up high`, 4200, 6); break;
       case 'tsunamiHere': this.queue = []; this.shown = Math.min(this.shown, 0.01); this.banner('gap', 'Here it comes', 'Hold on', 1500, 5); break;
       case 'washed': this.toast('Swept away!', 'wave'); break; case 'dry': this.toast('It went right past you', 'wave'); break; case 'tsunamiGone': this.toast('The sea has gone back where it belongs', 'wave'); break;
+      case 'raid': this.banner('pull', 'AIR RAID!', 'Russian forces are attacking Port Sunflower. Ukrainian defenders are holding the town', 4600, 6); break;
+      case 'landing': this.toast('Landing craft on the north beach', 'flag'); break;
+      case 'repelled': this.banner('gap', 'The town held', 'The attackers are heading home', 3200, 4); break;
       case 'whales': this.banner('gap', 'Whale warning', 'Look up', 2600, 4); break; case 'rebuilt': this.toast('The city has put itself back together', 'ramp'); break;
       case 'lava': this.banner('gap', 'Too hot!', 'Emberhead spits you back out', 1600, 4); break;
       case 'rogue': this.banner('pull', 'ROGUE WAVE!', 'Point straight into it', 2800, 5); break;

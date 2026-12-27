@@ -8,6 +8,7 @@ import { BOUNDS } from '../world/layout.js';
 export const ZONES = {
   city: { name: 'Windy Palms City', tag: 'Whale weather', sub: 'Whales, rubber streets and road rage', chaos: ['bounce', 'rocket', 'riot', 'duck'], whales: [90, 150] },
   falls: { name: 'Tumblewater', tag: 'White water', sub: 'One river and three big drops. Mind the rocks', chaos: [] },
+  north: { name: 'Northreach', tag: 'Front line', sub: 'Port Sunflower. Peaceful between invasions', chaos: [] },
   mesa: { name: 'Red Kite Mesa', tag: 'Tornado Alley', sub: 'Tornado Alley. Hold on to your hat', chaos: ['twister'] },
   ember: { name: 'Emberhead', tag: 'Ash skies', sub: 'Ash skies. Burning rocks come down here', chaos: ['meteors'] },
   frost: { name: 'Frostpeak', tag: 'Thin air', sub: 'Thin air. The gravity comes and goes', chaos: ['moon'] },

@@ -163,6 +163,16 @@ export class Sfx {
     const L = this.earAt; if (!L) return; const dx = m.p[0] - L.p[0], dz = m.p[2] - L.p[2], d = Math.max(1, Math.hypot(dx, m.p[1] - L.p[1], dz)), pan = clamp((dx * L.r[0] + dz * L.r[2]) / d * 0.85 * clamp(d / 5), -1, 1), near = (k) => 1 / (1 + (d / k) ** 2), rest = (this.rest ||= {});
     if (this.t < (rest[m.type] || 0)) return;
     switch (m.type) {
+      // the raids on Northreach
+      case 'raid': for (let i = 0; i < 4; i++) this.hit('warble', { g: 0.6, rate: 0.5, at: i * 0.95 }); break;
+      case 'landing': this.hit('beep', { g: 0.35, rate: 0.7 }); this.hit('beep', { g: 0.35, rate: 0.7, at: 0.22 }); break;
+      case 'repelled': this.hit('cheer', { g: 0.5 }); this.hit('cheer', { g: 0.35, rate: 1.15, at: 0.5 }); break;
+      case 'blast': rest.blast = this.t + 0.1; this.hit('whomp', { g: (0.5 + 0.2 * m.size) * near(30 + 20 * m.size), rate: rnd(1.3, 1.6) - 0.22 * m.size, pan }); if (m.size > 1) this.hit('crunch', { g: 0.4 * near(30), rate: rnd(0.55, 0.75), pan }); break;
+      case 'gun': rest.gun = this.t + 0.15; this.hit('whomp', { g: 0.8 * near(70), rate: rnd(1.9, 2.2), pan }); break;
+      case 'shot': rest.shot = this.t + 0.09; this.hit('catch', { g: 0.3 * near(25), rate: rnd(1.9, 2.5), pan }); break;
+      case 'missile': rest.missile = this.t + 0.4; this.hit('whoosh', { g: 0.6 * near(260), rate: rnd(0.6, 0.75), pan }); break;
+      case 'buzz': rest.buzz = this.t + 0.5; this.hit('warble', { g: 0.22 * near(22), rate: rnd(2.1, 2.6), pan }); break;
+      case 'knockedOut': this.hit('crunch', { g: 0.6 * near(60), rate: 0.5, pan }); break;
       case 'cheer': rest.cheer = this.t + 1.3; this.hit('cheer', { g: clamp(0.14 + 0.04 * (m.n || 1), 0, 0.42) * near(18), rate: rnd(0.94, 1.07), pan }); break;
       case 'dodge': rest.dodge = this.t + 0.9; this.hit('shout', { g: 0.34 * near(9), rate: rnd(0.78, 1.3), pan }); break;
       case 'birds': rest.birds = this.t + 0.7; this.hit('wings', { g: 0.4 * near(10), rate: rnd(0.92, 1.1), pan }); break;

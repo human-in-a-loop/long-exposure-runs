@@ -13,7 +13,7 @@ export const XR = [-280, -200, -120, -40, 40, 120, 200, 280];   // north-south r
 export const ZR = [-200, -120, -40, 40, 120, 200, 280];         // east-west road centre lines
 export const CITY = { x0: -287, x1: 287, z0: -207, z1: 287 };   // everything flat at y = 0
 export const BOUNDS = [-460, -556, 466, 466];                   // x0, z0, x1, z1: the city and its hills; the coast and the sea carry on beyond
-export const OCEAN = [-2500, -2900, 2950, 3750];                // as far out as anyone may go before being brought back
+export const OCEAN = [-2500, -4750, 2950, 3750];                // as far out as anyone may go before being brought back
 export const RIVER = { x0: -303, x1: 193, z0: -33, z1: 33, walkY: -4.5, walkW: 11 };   // water between the two riverwalks
 export const BEACH = { x0: -430, x1: -303, z0: -207, z1: 287 }; // sand; promenade is x -303..-287 at y = 0
 export const SOUTH = { x0: -372, x1: 300, z0: 387, z1: 466 };   // flat strip beyond the Ditch: freeway, warehouses, pylons

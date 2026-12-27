@@ -33,6 +33,8 @@ export const ISLES = [
   { id: 'shell', name: 'Shellback', sub: 'Please do not wake it', x: 420, z: -1380, r: 108, ph: [1.57, 1.2, 0], off: 0, boat: 'Slow Going', blend: [4, 16] },
   { id: 'glim', name: 'Glimmer Key', sub: 'Everything here glows', x: -1060, z: 1370, r: 112, ph: [2.2, 5.3, 1], off: 0.1, boat: 'Shiny Thing', blend: [8, 28] },
   { id: 'bones', name: 'The Boneyard', sub: 'Where old giants rest', x: -1380, z: 440, r: 130, ph: [0.4, 3.2, 4], off: 0, boat: 'Bare Bones', blend: [8, 30] },
+  // far to the north on its own: Port Sunflower, and what comes for it now and then (core/war.js)
+  { id: 'north', name: 'Northreach', sub: 'Port Sunflower, far to the north', x: 300, z: -3900, r: 420, ph: [1.9, 3.7, 0.8], off: 0, boat: 'Long Way Round' },
 ];
 /** Metres from the middle of one of them to its shore in one direction. */
 export function isleRadius(I, a) { return I.r * (1 + 0.1 * Math.sin(2 * a + I.ph[0]) + 0.07 * Math.sin(3 * a + I.ph[1]) + 0.04 * Math.sin(7 * a + I.ph[2])); }

@@ -8,6 +8,7 @@ import { blob, flag, palm } from './props.js';
 import { DENS } from '../core/snakes.js';
 import { pine, rock } from './parks/hills/bits.js';
 import { frostWilds, mesaWilds, fallsLand, PEAKS, TABLES, RANGES, LAKE } from './wilds.js';
+import { northTown, northLand } from './north.js';
 import { carve, streamAt, STREAM, DROPS_AT, FALLS } from './stream.js';
 import { fbm2, noise2, clamp, clamp01, lerp, smoothstep, rng, TAU } from '../core/math.js';
 
@@ -39,6 +40,7 @@ const HEIGHT = {
   },
   mesa(x, z) { return mesaWilds(x, z, 3.4 + (fbm2(x / 60, z / 60, 3) - 0.5) * 4); },
   falls: fallsLand,
+  north: (x, z) => northLand(x, z, fbm2(x / 50, z / 50, 3) - 0.5),
   shell(x, z) { return domeY(shellAt(x, z)) + (fbm2(x / 17, z / 17, 2) - 0.5) * 0.6 * smoothstep(0.9, 1.2, shellAt(x, z)); },
   glim(x, z, d) {
     if (d < GEODE) return GEODE_RIM - 8.4 * (1 - (d / GEODE) ** 2);
@@ -54,6 +56,7 @@ const FLATS = {
   moss: [{ x: -20, z: 15, r: 46, y: 5 }],
   ember: [{ x: 122, z: 62, r: 30, y: 15 }],
   mesa: [{ x: -84, z: 56, r: 36, y: 4 }],
+  north: [{ x: 0, z: 90, r: 182, y: 3 }, { x: 0, z: -48, r: 60, y: 2.7 }, { x: -110, z: -48, r: 50, y: 2.7 }, { x: 110, z: -48, r: 50, y: 2.7 }],
   shell: [], glim: [], bones: [{ x: -4, z: 26, r: 60, y: -1.6 }],
 };
 
@@ -66,6 +69,8 @@ function profile(s0, y0, down, to, R, flat, lip) {
 const coastAt = (I, a, x = 0, z = 0) => { let s = 0; while (s < I.r * 1.4 && Math.hypot(x + Math.cos(a) * s, z + Math.sin(a) * s) < isleRadius(I, Math.atan2(z + Math.sin(a) * s, x + Math.cos(a) * s))) s += 1; return s; };
 const EMBER_WAY = -2.17, MESA_WAY = 2.505;
 const RUNS = {
+  // a long straight fall off Watch Hill, west, onto the street that runs through town
+  north: () => ({ x: 262, z: 40, a: Math.PI, half: 5.5, sink: 0.9, berm: 1.4, pts: profile(12, HEIGHT.north(250, 40), 36, 3.1, [14, 70], 3, null) }),
   frost: (I) => ({ x: PEAK[0], z: PEAK[1], a: Math.PI / 2, half: 9, sink: 1.5, berm: 2.1, pts: profile(28, 150, 40, -2.5, [30, 110], 6, { at: coastAt(I, Math.PI / 2, PEAK[0], PEAK[1]) - 13, angle: 26, R: 11 }) }),
   ember: (I) => ({ x: 0, z: 0, a: EMBER_WAY, half: 8, sink: 1.4, berm: 1.9, pts: profile(CRATER, RIM_Y, 36, -2.9, [16, 115], 2, { at: coastAt(I, EMBER_WAY) - 16, angle: 24, R: 12 }) }),
   mesa: () => ({ x: BUTTES[0].x, z: BUTTES[0].z, a: MESA_WAY, half: 5.5, sink: 0.6, berm: 1.3, pts: profile(BUTTES[0].r - 0.3, HEIGHT.mesa(BUTTES[0].x, BUTTES[0].z) + BUTTES[0].h + 0.05, 46, 4.05, [14, 18], 0.6, null), perched: true }),
@@ -114,6 +119,7 @@ export const SITES = (() => {
     shell: { folk: [], drumble: [[...w('shell', 8, -14), 34], [...w('shell', -18, 36), 30]] },
     glim: { folk: [], prism: [[...w('glim', 46, 36), 28], [...w('glim', -48, -16), 26]], motes: [...w('glim', 0, 0), 92] },
     falls: { folk: [], frog: [[...w('falls', -90, 40), 26], [...w('falls', 60, 130), 30]], deer: [[...w('falls', -130, 120), 45], [...w('falls', 110, 140), 40]] },
+    north: { folk: [] },
     bones: { folk: [], hermit: [[...w('bones', 30, 62), 36], [...w('bones', -46, -52), 36]] },
   };
 })();
@@ -122,7 +128,7 @@ export const SITES = (() => {
 
 const SPOKES = 112, IN = 32, OUT = [5, 25, 75, 132];
 /** The three small ones need fewer. [spokes, rings on land] */
-const FINE = { frost: [150, 48], mesa: [176, 52], shell: [84, 26], glim: [72, 28], bones: [72, 20] };
+const FINE = { frost: [150, 48], mesa: [176, 52], shell: [84, 26], glim: [72, 28], bones: [72, 20], north: [128, 40] };
 const COLOUR = {
   frost(x, y, z, ny, t) { let c = mixCol(0xf4f8ff, 0xcadcf4, smoothstep(0.45, 0.65, fbm2(x / 30, z / 30, 3))); c = mixCol(c, 0x6b7385, clamp01((0.76 - ny) * 5)); return y < -2.6 ? mixCol(c, 0xaab2bd, smoothstep(-2.6, -4, y)) : shade(c, 0.96 + t * 0.08); },
   moss(x, y, z, ny, t) { let c = mixCol(0x4f8a3a, 0x2c5a2c, smoothstep(0.42, 0.62, fbm2(x / 26, z / 26, 3))); c = mixCol(c, 0x6a4c32, clamp01((0.8 - ny) * 5) + smoothstep(0.66, 0.76, fbm2(x / 14 + 9, z / 14, 2)) * 0.45); return mixCol(shade(c, 0.9 + t * 0.2), PAL.sand, smoothstep(-2.4, -3.8, y)); },
@@ -144,10 +150,17 @@ COLOUR.falls = (x, y, z, ny, t) => {
   c = mixCol(c, mixCol(0x6a6458, 0x4c4a48, noise2(y / 3, x / 40)), clamp01((0.74 - ny) * 4.5));
   return mixCol(shade(c, 0.9 + t * 0.16), 0xe9d9ac, smoothstep(-1.6, -4, y));
 };
+COLOUR.north = (x, y, z, ny, t) => {
+  let c = mixCol(0x6f9a45, 0x557d38, smoothstep(0.4, 0.62, fbm2(x / 30, z / 30, 3)));
+  if (z < -62 && z > -272 && Math.abs(x) > 30 && Math.abs(x) < 214) c = mixCol(c, 0xc9b23c, smoothstep(0.4, 0.55, fbm2(x / 18 + 2, z / 18, 2)));      // the fields
+  c = mixCol(c, 0x8a6f4a, smoothstep(0.62, 0.74, fbm2(x / 16 + 7, z / 16, 2)) * 0.6);
+  c = mixCol(c, 0x6f6a5e, clamp01((0.76 - ny) * 4));
+  return mixCol(shade(c, 0.92 + t * 0.14), 0xd8c8a0, smoothstep(-1.4, -3.6, y));
+};
 const ice = COLOUR.frost, sandstone = COLOUR.mesa;
 COLOUR.frost = (x, y, z, ny, t) => (ny < 0.72 && y < 22 ? shade(mixCol(0x8fd0f4, 0x4f8fd0, noise2(y / 4 + 3, x / 30)), 0.94 + t * 0.1) : ice(x, y, z, ny, t));      // blue walls in the cracks
 COLOUR.mesa = (x, y, z, ny, t) => (ny < 0.74 && y > -2 ? shade([0xb85f40, 0xd2844f, 0x8f3a34, 0xe0a868, 0xa9503a, 0xf0c890][Math.floor((y + 40) / 4.5) % 6], 0.92 + t * 0.14) : sandstone(x, y, z, ny, t));      // stripes down every cliff
-const GROUND = { falls: [MAT.GRASS, SURF.GRASS], frost: [MAT.SAND, SURF.SOFT], moss: [MAT.GRASS, SURF.GRASS], ember: [MAT.SAND, SURF.ROCK], mesa: [MAT.SAND, SURF.ROCK], shell: [MAT.SAND, SURF.CONCRETE], glim: [MAT.SAND, SURF.ROCK], bones: [MAT.SAND, SURF.ROCK] };
+const GROUND = { north: [MAT.GRASS, SURF.GRASS], falls: [MAT.GRASS, SURF.GRASS], frost: [MAT.SAND, SURF.SOFT], moss: [MAT.GRASS, SURF.GRASS], ember: [MAT.SAND, SURF.ROCK], mesa: [MAT.SAND, SURF.ROCK], shell: [MAT.SAND, SURF.CONCRETE], glim: [MAT.SAND, SURF.ROCK], bones: [MAT.SAND, SURF.ROCK] };
 
 /** Ground cut on a square grid, three times as fine near the river so that its banks and drops are real. */
 function gridTerrain(b, I) {
@@ -695,7 +708,14 @@ function drake(b) {
   }
 }
 
+/** The far north: see world/north.js. */
+function north(b) {
+  northTown(b, byId.north, { terrain, ground, pier, scatter, landing });
+  const R = runOf(byId.north);
+  chute(b, byId.north, R, { c: 0x66626c, mat: MAT.ASPHALT, surf: SURF.ASPHALT }, { c: 0x8a9a5a, mat: MAT.GRASS, surf: SURF.GRASS }, PAL.steelCoping);
+}
+
 export function build(b) {
-  for (const f of [frost, moss, ember, mesa, shell, glim, bones, falls, drake]) f(b);
+  for (const f of [frost, moss, ember, mesa, shell, glim, bones, falls, north, drake]) f(b);
   for (const I of ISLES) { const R = I.r * 1.18; b.zone({ name: I.name, sub: I.tribe ? `Home of ${I.tribe}` : I.sub, box: [I.x - R, -12, I.z - R, I.x + R, 420, I.z + R] }); }
 }

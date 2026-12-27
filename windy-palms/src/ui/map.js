@@ -76,12 +76,12 @@ export function drawMap(k = 1.3) {
 }
 
 /** The wider chart: the city's island and the four round it. */
-const CHART = [-2300, -2750, 2800, 3650], GROWN = 1.45;      // how much bigger the sheet is than when the lettering was sized
+const CHART = [-2900, -4500, 3400, 3650], GROWN = 1.8;      // how much bigger the sheet is than when the lettering was sized
 export const CHART_ASPECT = (CHART[2] - CHART[0]) / (CHART[3] - CHART[1]);
 export const toChart = (x, z) => [Math.min(97, Math.max(3, (x - CHART[0]) / (CHART[2] - CHART[0]) * 100)), Math.min(97, Math.max(3, (z - CHART[1]) / (CHART[3] - CHART[1]) * 100))];
 /** Is this on the city map, or away across the water? */
 export const inCity = (x, z) => x > MAPBOX[0] && x < MAPBOX[2] && z > MAPBOX[1] && z < MAPBOX[3];
-const LOOK = { falls: ['#3f9446', '#1f6b3a'], frost: ['#eef4ff', '#9fb4d0'], moss: ['#4f8a3c', '#2f5c2c'], ember: ['#4a3c40', '#ff7a2a'], mesa: ['#c9744a', '#e8b877'], shell: ['#8aa84a', '#3f6a30'], glim: ['#584a7a', '#59f0d8'], bones: ['#e2d3ac', '#fff6e0'] };
+const LOOK = { north: ['#8fae5e', '#c9b23c'], falls: ['#3f9446', '#1f6b3a'], frost: ['#eef4ff', '#9fb4d0'], moss: ['#4f8a3c', '#2f5c2c'], ember: ['#4a3c40', '#ff7a2a'], mesa: ['#c9744a', '#e8b877'], shell: ['#8aa84a', '#3f6a30'], glim: ['#584a7a', '#59f0d8'], bones: ['#e2d3ac', '#fff6e0'] };
 export function drawChart(k = 0.22) {
   const [x0, z0, x1, z1] = CHART, cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((z1 - z0) * k);
   const g = cv.getContext('2d'); g.scale(k, k); g.translate(-x0, -z0); g.lineJoin = g.lineCap = 'round';
@@ -98,6 +98,7 @@ export function drawChart(k = 0.22) {
     else if (I.id === 'ember') { disc(I.x, I.z, 62, '#2b2428'); disc(I.x, I.z, 30, inner); }
     else if (I.id === 'moss') { for (let i = 0; i < 26; i++) disc(I.x + Math.cos(i * 2.4) * (30 + i * 6), I.z + Math.sin(i * 2.4) * (30 + i * 6), 24, inner); }
     else if (I.id === 'shell') { g.fillStyle = inner; g.beginPath(); g.ellipse(I.x, I.z, 64, 76, 0, 0, 7); g.fill(); disc(I.x + 96, I.z, 15, fill); for (const [dx, dz] of [[52, 72], [52, -72], [-50, 72], [-50, -72]]) disc(I.x + dx, I.z + dz, 17, fill); }
+    else if (I.id === 'north') { g.fillStyle = inner; g.fillRect(I.x - 210, I.z - 262, 420, 190); g.fillStyle = '#d9c3a0'; g.fillRect(I.x - 150, I.z - 40, 300, 270); g.fillStyle = '#7d5a4a'; for (const [dx, dz] of [[-116, 14], [-58, 12], [34, 12], [112, 12], [-118, 70], [118, 72], [-118, 148], [118, 148]]) g.fillRect(I.x + dx - 18, I.z + dz - 12, 36, 24); g.fillStyle = '#0057b7'; g.fillRect(I.x - 46, I.z + 60, 92, 30); g.fillStyle = '#ffd700'; g.fillRect(I.x - 46, I.z + 90, 92, 30); }
     else if (I.id === 'glim') { disc(I.x, I.z, 26, '#332e54'); for (const [dx, dz] of [[-48, -40], [52, -44], [-58, 34], [20, 62], [-6, -66], [0, 0]]) disc(I.x + dx, I.z + dz, 11, inner); }
     else if (I.id === 'bones') { g.strokeStyle = inner; g.lineWidth = 9; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(I.x - 46 + i * 10, I.z - 40); g.lineTo(I.x - 46 + i * 10, I.z - 16); g.stroke(); } disc(I.x + 58, I.z - 28, 11, inner); g.strokeStyle = '#8a6a48'; g.lineWidth = 12; g.beginPath(); g.moveTo(I.x - 52, I.z + 32); g.lineTo(I.x + 48, I.z + 32); g.stroke(); }
     else { for (const [dx, dz, r] of [[40, -50, 40], [-60, -100, 26], [122, 42, 22], [-20, 128, 17], [92, -122, 14]]) disc(I.x + dx, I.z + dz, r, '#8f3f2e'); g.strokeStyle = inner; g.lineWidth = 18; g.beginPath(); g.moveTo(I.x - 34, I.z + 5); g.quadraticCurveTo(I.x - 70, I.z + 80, I.x + 20, I.z + 95); g.quadraticCurveTo(I.x + 40, I.z + 150, I.x - 22, I.z + 186); g.stroke(); }
