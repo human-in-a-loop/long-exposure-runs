@@ -9,7 +9,7 @@ export const SKYRAILS = [
     points: [[80, 0, -92], [86, 478, -140], [150, 455, -205], [245, 410, -110], [262, 362, 55], [180, 318, 205], [10, 275, 268], [-175, 232, 205], [-265, 190, 45], [-245, 150, -135], [-300, 112, -225], [-400, 72, -190], [-470, 36, -65], [-505, 12, 60], [-530, -2.5, 165]] },
   { id: 'crosswind', name: 'Crosswind Drop', sub: 'Straight down off Crosswind Tower. Hold on', colour: 0xf6c22a, clear: 3.2,
     points: [[-14, 0, -92], [-60, 366, -92], [-130, 312, -96], [-215, 236, -105], [-300, 158, -125], [-385, 76, -160], [-440, 30, -205], [-485, 8, -255], [-540, -2.5, -290]] },
-  { id: 'frost', name: 'Frostpeak Plunge', sub: 'From the summit to the sea', colour: 0x35c8e8, clear: 2.6,
+  { id: 'frost', isle: 'frost', name: 'Frostpeak Plunge', sub: 'From the summit to the sea', colour: 0x35c8e8, clear: 2.6,
     points: [[145, 0, 3043], [170, 146, 3060], [212, 122, 3102], [222, 92, 3170], [176, 62, 3240], [90, 40, 3285], [0, 24, 3300], [-95, 10, 3335], [-175, -2.5, 3390]] },
 ];
 
@@ -75,7 +75,7 @@ export class SkyRails {
     const h = {};
     return this.rails.map((r, i) => {
       const x = r.pts[0][0] - Math.sin(r.yaw) * 6, z = r.pts[0][2] - Math.cos(r.yaw) * 6, y = this.world.raycast(x, r.pts[0][1] + 6, z, 0, -1, 0, 30, h) ? h.y : r.pts[0][1] - 0.45;
-      return { id: `rail-${r.id}`, name: `${r.name} sky rail`, p: [x, y + 0.05, z], yaw: r.yaw * 180 / Math.PI, desc: r.sub, icon: '', order: 70 + i, aloft: true };
+      return { id: `rail-${r.id}`, ...(r.isle ? { isle: r.isle } : {}), name: `${r.name} sky rail`, p: [x, y + 0.05, z], yaw: r.yaw * 180 / Math.PI, desc: r.sub, icon: '', order: 70 + i, aloft: true };
     });
   }
   /** The rail whose way on is at p, if any. */
