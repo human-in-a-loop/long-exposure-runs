@@ -7,6 +7,7 @@ import { Pad } from './pad.js';
 import { Hud } from './hud.js';
 import { Menu } from './menu.js';
 import { Title } from './title.js';
+import { NEWS_AT } from '../news.js';
 import { Tutor } from './tutorial.js';
 import { ReplayBar } from './replaybar.js';
 
@@ -26,7 +27,7 @@ export class UI {
 
   // ------------------------------------------------------------------ called by the game
   progress(k, label) { this.title.progress(k, label); }
-  ready(state) { this.hud.ready(); this.title.ready(); if (state?.playing) { this.wake = true; this.g.start(); this._sync(); } }
+  ready(state) { this.hud.ready(); this.title.ready(); if (state?.playing) { this.wake = true; this.g.start(); this._sync(); this._hello(); } }
   input(inp, dt, view) {
     const t = performance.now(), air = view.mode === 'air' && (view.popped || view.airT > 0.16), T = this.touch, K = this.keys, P = this.pad;
     T.pad.tick(t, dt, air); K.tick(dt, air); P.tick(t, dt, air); const p = T.pad, s = T.stick, k = K.out, q = P.out;
@@ -61,7 +62,12 @@ export class UI {
   get sink() { return (this.upHeld ? 1 : 0) - (this.downHeld ? 1 : 0); }
   sound(kind) { this.g.audio?.ui?.(kind); }
   using(kind) { if (this.wake && kind) { this.wake = false; const up = () => this.g.audio.unlock(); addEventListener('pointerup', up, { once: true }); addEventListener('keyup', up, { once: true }); } if (this.root.dataset.input === kind) return; this.root.dataset.input = kind; this.title.input(kind); this.tutor.draw(); }
-  begin() { if (this.g.state !== 'title' || !this.title.live) return; this.g.start(); this._sync(); }
+  begin() { if (this.g.state !== 'title' || !this.title.live) return; this.g.start(); this._sync(); this._hello(); }
+  /** Somebody who has played before is told, once, that there is more to find. */
+  _hello() {
+    const r = this.g.records; if (r.news === NEWS_AT || !Object.keys(r.visited || {}).length) return;
+    setTimeout(() => { if (this.g.state === 'play') this.hud.toast("There is more to find. Open the map, then What's new", 'map', 'talk'); }, 2500);
+  }
   resume() { this.g.audio.unlock(); this.sound('close'); this.g.resume(); }
   retry() { if (!this.g.marker) { this.g.setMarker(); return; } this.g.place({ marker: true }); }
   travel(s) { this.g.place({ spawn: s.id }); this.resume(); this.sound('travel'); this.hud.skipArea = s.name; this.hud.banner('area', s.name, '', 1900); }

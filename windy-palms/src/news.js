@@ -1,0 +1,38 @@
+// What has been added lately, so that it can be found. Each entry can take you there.
+// go: { spawn } travels to a spot, { dive } goes under, { chaos } sets it off where you are.
+// An entry whose target is not in the game is left out, so the list can never point at nothing.
+
+/** Bump this when entries are added: players are told once that there is something new. */
+export const NEWS_AT = 1;
+
+export const NEWS = [
+  { group: 'New islands', items: [
+    { title: 'Chompwood', text: 'Very large old bones. Mind the tail, then ride down it.', go: { spawn: 'dino-top' } },
+    { title: 'Sporehaven', text: 'Giant mushrooms. Round and round the big one.', go: { spawn: 'shroom-top' } },
+    { title: 'Toybox Atoll', text: 'A giant left the playroom out, and you are very small.', go: { spawn: 'toy-top' } },
+    { title: 'Lollipop Isle', text: 'Everything here is made of sweets.', go: { spawn: 'lolly-top' } },
+  ] },
+  { group: 'In the sky', items: [
+    { title: 'Cloud Nine', text: 'A skate park on a cloud. Watch the edges.', go: { spawn: 'cloudnine-deck' } },
+    { title: 'The Drifts', text: 'Floating rocks, long rails and whales overhead.', go: { spawn: 'drifts-crown' } },
+    { title: 'Little Moon', text: 'Low gravity, big jumps, mind the edge.', go: { spawn: 'moon-pad' } },
+  ] },
+  { group: 'Under the sea', items: [
+    { title: 'Old Windy', text: 'The part of town that went for a swim.', go: { dive: 'drowned' } },
+    { title: 'The Glow Gardens', text: 'Everything here grew its own night light.', go: { dive: 'glow' } },
+    { title: 'Ship Graveyard', text: 'Where ships come to have a long lie down.', go: { dive: 'wrecks' } },
+    { title: 'Gillfolk Village', text: 'Friendly neighbours with fins.', go: { dive: 'gillfolk' } },
+    { title: 'Kelp Cathedral', text: 'Quiet, please. Except the otters.', go: { dive: 'kelp' } },
+  ] },
+  { group: 'Also new', items: [
+    { title: 'Gate runs', text: 'Race the clock through glowing rings. Board, car, boat, sky and sea.', go: { spawn: 'race-loop' } },
+    { title: 'Buried treasure', text: 'Bottles bob in the sea, the first just off this dock. Each one marks a stash.', go: { spawn: 'race-harbour' } },
+  ] },
+  { group: 'Cause some trouble', items: [
+    { title: 'Fireworks Night', text: 'Stand well back. There is nowhere to stand well back.', go: { chaos: 'fireworks' } },
+    { title: 'Crabzilla', text: 'Something large and pinchy.', go: { chaos: 'crab' } },
+    { title: 'Rubber chickens', text: 'Thousands of them. Well, lots.', go: { chaos: 'chickens' } },
+    { title: 'The Big Cheese', text: 'Runaway dairy. Do not try to catch it.', go: { chaos: 'cheese' } },
+    { title: 'Sea Serpent', text: 'It only wants a little look at you.', go: { chaos: 'serpent' } },
+  ] },
+];
