@@ -170,11 +170,11 @@ Finish each step with `copy(h.p, s.p); h.yaw = o.yaw`. Read `src/core/fly.js` (h
 
 ## Checking your work
 
-1. `node --check yourfile.js`, then `node tools/packs.mjs yourplace` (build time, triangles, spawns that miss the ground).
-   Import your file in a scratch copy of `packs/index.js` if the lead has not yet: e.g.
-   `node -e "import('./src/packs/yourfolder/yours.js').then(async () => { /* then build it with packs/stream.js Places */ })"`.
+1. `node --check yourfile.js`, then `PACKS=yourfolder/yours.js node tools/packs.mjs yourplace` (build time, triangles,
+   spawns that miss the ground). `PACKS` (comma separated, relative to `src/packs/`) adds files that `index.js` does not
+   list yet, here and in the browser below.
 2. Look at it in the real game (software rendering, so be patient), one browser at a time:
-   `bash $KIT/seat.sh PORT OUTPREFIX [spawn-id]` then `export PORT=...; source $KIT/q.sh; setup`; `warp x y z` puts the
+   `PACKS=yourfolder/yours.js bash $KIT/seat.sh PORT OUTPREFIX [spawn-id]` then `export PORT=...; source $KIT/q.sh; setup`; `warp x y z` puts the
    player there (which builds the place), `view ex ey ez tx ty tz` takes a picture from a free camera (read the image it
    names), `Q 'js <expression>'` runs code (the game is `__wp`), `Q 'push 1 | 5'` pushes the thumb and returns a strip of
    pictures. **Quit it when done**: `Q 'quit'`.

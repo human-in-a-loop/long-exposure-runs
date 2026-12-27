@@ -5,6 +5,7 @@ import '../src/packs/index.js';
 import { RIDEKIT, TROUBLES } from '../src/packs/registry.js';
 import { CollisionWorld } from '../src/core/collision.js';
 
+for (const x of (process.env.PACKS || '').split(',').filter(Boolean)) await import(`../src/packs/${x}`);      // not yet listed in index.js
 const only = process.argv.slice(2);
 for (const P of PLACES) {
   if (only.length && !only.includes(P.id)) continue;
