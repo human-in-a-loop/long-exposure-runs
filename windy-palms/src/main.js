@@ -2,6 +2,8 @@
 import { RIDEKIT } from './packs/registry.js';
 import { Weather } from './weather.js';
 import { Passport } from './passport.js';
+import { Jobs, beacon } from './jobs.js';
+import { Folk } from './folk.js';
 import './core/compat.js';
 import { Renderer, TIMES } from './render/index.js';
 import { G } from './render/globals.js';
@@ -95,7 +97,7 @@ class Game {
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.walk = new Boardwalk(this.world, (chunks) => this.r.addChunks(chunks), () => this.pocket._edges()); this.pocket.more = () => this.walk.edges().concat(this.places?.edges() || []);
     this.places = new Places(this.world, { draw: (c) => this.r.addChunks(c), add: (o) => this.r.scene.add(o), remove: (o) => o.removeFromParent(), glows: (g) => makeGlows(g), changed: () => { this.pocket._edges(); this.sk.lifts = d.lifts.concat(this.places.lifts || []); } });
-    this.places.boot(); this.spawns = d.spawns.concat(this.places.spawns()); this.packs = new PackView(this); this.weather = new Weather(this, this.r.scene); this.passport = new Passport(this.records); this.rail = new Rail(); this.sk.steeds.push(...this.rail.list); this.railView = new RailView(this.r.scene); this.belugaView = new BelugaView(this.r.scene); this.crater = new CraterView(this.r.scene); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
+    this.places.boot(); this.spawns = d.spawns.concat(this.places.spawns()); this.packs = new PackView(this); this.weather = new Weather(this, this.r.scene); this.passport = new Passport(this.records); this.jobs = new Jobs(this.records); this.folk = new Folk(this, this.r.scene); this.beacon = beacon(); this.r.scene?.add(this.beacon); this.rail = new Rail(); this.sk.steeds.push(...this.rail.list); this.railView = new RailView(this.r.scene); this.belugaView = new BelugaView(this.r.scene); this.crater = new CraterView(this.r.scene); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
     this.prev = this.sk.snapshot({}); this.cur = this.sk.snapshot({}); this.view = this.sk.snapshot({});
     const at = state.at || (this.spawns.length ? { spawn: this.spawns[0].id } : { p: [0, 0.2, 0], yaw: 0 }); this.place(at);
@@ -329,6 +331,7 @@ class Game {
   /** Tell everyone about one event. True when it moved the skater somewhere else. */
   _event(e) {
     const jump = e.type === 'lift' || e.type === 'respawn' || e.type === 'lost'; if (jump) this.rec.cut(); this.rec.event(e); if (this.settings.buzz) feel(e); this._dares(this.goals.event(e, this.cur)); if (e.type === 'gap') this.records.gaps[e.name] = (this.records.gaps[e.name] || 0) + 1;
+    if (e.type === 'bail') { const hit = this.jobs?.slammed(); if (hit) this.ui.event({ type: 'note', text: hit.text, icon: 'close' }); }
     this.combo.onEvent(e); if (e.type === 'hopOff') this.combo.bank(); this.body.event(e, this.cur); this.audio.event(e, this.cur); this.fx.event(e, this.cur); this.life.event(e, this.cur); this.ui.event(e);
     if (e.type === 'land') { this.cam.kick(Math.min(1, e.speed * 0.07)); this.records.bestAir = Math.max(this.records.bestAir, e.height); } if (e.type === 'grindOff') this.records.longGrind = Math.max(this.records.longGrind, e.dist); if (e.type === 'bail') this.cam.kick(e.why === 'splat' ? 1.6 : 0.9); if (e.why === 'splat') { const p = this.sk.p; if (this.world.waterAt(p[0], p[2]) < p[1] - 0.5) this.whales.crater(p[0], p[1], p[2], 2.6); this.fx.event({ type: 'boom', p: [...p], size: 0.8 }, this.cur); } if (e.type === 'lift') { this.cam.snap(this.cur); this.body.reset(); }
     return jump;
@@ -345,6 +348,25 @@ class Game {
     const zone = zoneAt(this.view.p[0], this.view.p[2], this.view.p[1]); if (zone && zone !== this.zoneWas) { const first = this.zoneWas === undefined; this.zoneWas = zone; if (!first) { if (zone.id !== 'city') this.skipArea = zone.name; this.ui.event({ type: 'zone', name: zone.id === 'city' ? 'Back in town' : zone.name, sub: zone.sub }); } } else if (this.zoneWas === undefined) this.zoneWas = null;
     const p = this.view.p, inside = (b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5], z = this.data.zones.find((q) => inside(q.box)) || AREAS.find((q) => inside(q.box)), name = z ? z.name : ''; if (name && name !== this.area) { const first = !this.area; this.area = name; if (!first) this.ui.event({ type: 'area', name, sub: z.sub || '' }); }      // not for the very first place: the view there should be free
   }
+  /** The people about town, and the delivery you are on. */
+  _jobs(live, v) {
+    const J = this.jobs, near = this.folk.update(live, v.p, this.sk.speed), hud = this.ui.hud;
+    if (near?.job && !J.active && !J.offered && this.asked !== near && live > 0) { this.asked = near; J.offered = J.offer(this.spawns, v.p, near.name, near.spot); this.offerFrom = near; hud?.offer(J.offered); }
+    if (!near) this.asked = null;
+    if (J.offered && this.offerFrom && Math.hypot(v.p[0] - this.offerFrom.p[0], v.p[2] - this.offerFrom.p[2]) > 10) this.passJob();
+    for (const e of J.update(live, v)) {
+      if (e.type === 'delivered') { this.ui.event({ type: 'delivered', name: e.job.to.name, pay: e.job.pay + e.tip, total: e.total }); this.audio.event({ type: 'gap', name: 'Delivered', pts: e.job.pay }, v); this.fx.party?.(v); this._stamp('feat', 'courier', 'Delivery made'); if (e.total >= 5000) this._stamp('feat', 'tycoon', 'Five thousand earned'); this.save(); }
+      else if (e.type === 'late') { this.ui.event({ type: 'note', text: `Too late. ${e.job.to.name} has given up`, icon: 'close' }); this.audio.ui?.('error'); }
+      else if (e.type === 'chatter') this.ui.event({ type: 'note', text: e.text, icon: 'talk' });
+    }
+    const j = J.active; this.beacon.visible = !!j && this.state !== 'title'; if (j) this.beacon.position.set(j.to.p[0], j.to.p[1] - 2, j.to.p[2]);
+    hud?.job(this.state === 'play' ? j : null, v.p, this.cam.heading);
+  }
+  takeJob() { const J = this.jobs; if (!J.offered) return; J.take(J.offered); this.ui.hud?.offer(null); this.ui.event({ type: 'note', text: `${J.active.cargo.what} for ${J.active.to.name}. Follow the light`, icon: 'flag' }); this.audio.ui?.('travel'); }
+  passJob() { this.jobs.offered = null; this.ui.hud?.offer(null); }
+  dropJob() { if (this.jobs.drop()) { this.ui.event({ type: 'note', text: 'Delivery handed back', icon: 'close' }); this.audio.ui?.('close'); } }
+  /** A delivery from anywhere, without going to look for somebody. */
+  newJob() { const o = this.jobs.offer(this.spawns, this.view.p, 'Dispatch'); if (!o) return false; this.jobs.offered = o; this.takeJob(); return true; }
   /** New stamps in the passport: say so, one line for the lot. */
   _stamps(list) {
     if (!list.length) return; const name = list.length > 1 ? `${list[0].name} and ${list.length - 1} more` : list[0].name;
@@ -363,7 +385,7 @@ class Game {
     if (this.state === 'title' && !this.freeCam) this._attract(dt); else if (!this.freeCam) this.cam.update(this.state === 'pause' ? 0 : dt * this.slow, v, { focus: v.mode === 'bail' ? this.body.focus : null, portrait: this.portrait });
     this.audio.update(dt, v, this); this.ui.frame(dt, v); this.still = this.state === 'pause' && !this.freeCam ? this.still + 1 : 0;
     this.tribes.update(live, this.r.camera.position, v.p, this.sk.speed); this.snakeView.update(this.r.camera.position, this.snakes.list); this.warView.update(this.state === 'pause' ? 0 : dt * this.slow, this.r.camera.position, this.war); if (this.river.update(live, this.r.camera.position, this.fx.p)) this.ui.root?.classList.add('drenched'); else if (!this.tsunami.drenched) this.ui.root?.classList.remove('drenched'); this._sea(live, v);
-    this.packs.draw(live, dt, v); this.weather.update(live, this.r.camera.position);
+    this.packs.draw(live, dt, v); this.weather.update(live, this.r.camera.position); this._jobs(live, v);
     if (!(this.still > 3)) this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));      // the picture under the menu stays as it is, and the phone cool
   }
   /** Under the water: the light, the floor, and whoever is swimming about on it. */

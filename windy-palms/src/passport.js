@@ -19,6 +19,8 @@ export const FEATS = [
   { id: 'chute', name: 'Pulled the parachute', test: (v) => !!v.chute },
   { id: 'vert', name: 'Eight metres of air', test: (v, g) => (g.records.bestAir || 0) > 8 },
   { id: 'grinder', name: 'Fifty metre grind', test: (v, g) => (g.records.longGrind || 0) > 50 },
+  { id: 'courier', name: 'First delivery', test: (v, g) => (g.records.jobs || 0) > 0 },
+  { id: 'tycoon', name: 'Five thousand earned', test: (v, g) => (g.records.cash || 0) >= 5000 },
 ];
 /** Ranks by how much of everything there is to stamp. */
 export const RANKS = [[0, 'Day tripper'], [0.08, 'Regular'], [0.2, 'Local'], [0.4, 'Old hand'], [0.62, 'Legend'], [0.85, 'Mayor of Windy Palms']];

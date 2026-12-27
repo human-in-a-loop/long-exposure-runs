@@ -1,6 +1,7 @@
 // Everything that floats over the ride. Text is written only when it changes; all motion is transform and opacity.
 import { RIDEKIT } from '../packs/registry.js';
 import { h, text, num, play, onTap, ICON } from './dom.js';
+import { clockText, distText, bearingDeg } from '../jobs.js';
 import { billFor, billCard } from './bill.js';
 import { WATER_Y } from '../world/layout.js';
 
@@ -27,9 +28,29 @@ export class Hud {
     this.sinkB = held('down', 'downHeld', 'Dive'); this.riseB = held('up', 'upHeld', 'Swim up'); this.root.append(this.depth = h('div', { class: 'depth ol', hidden: true })); this.lastDepth = null;
     this.root.append(this.hearts = h('div', { class: 'hearts ol', hidden: true, role: 'status' }), this.flash = h('div', { class: 'ouch' })); this.lastHearts = '';
     this.root.append(this.rideB = h('button', { class: 'tool ride', type: 'button', hidden: true, 'aria-label': 'Ride the horse', svg: ICON.horse })); onTap(this.rideB, () => { ui.ride = true; }); this.calmT = 0; this.afoot = null; this.told = {};
+    // a delivery: the offer somebody is making, and the one being carried
+    const take = h('button', { type: 'button', class: 'btn go' }, 'Take it'), pass = h('button', { type: 'button', class: 'btn' }, 'Not now');
+    onTap(take, () => g.takeJob()); onTap(pass, () => g.passJob());
+    this.top.append(this.offerBox = h('div', { class: 'offer', hidden: true }, h('p', {}, this.offerWho = h('b'), this.offerWhat = h('span'), this.offerNote = h('small')), h('div', { class: 'row' }, take, pass)));
+    const stop = h('button', { type: 'button', class: 'x', 'aria-label': 'Give up the delivery', svg: ICON.close }); onTap(stop, () => g.dropJob());
+    this.root.append(this.jobBar = h('div', { class: 'jobbar', hidden: true }, this.jobArrow = h('i', { svg: '<svg viewBox="0 0 24 24"><path d="M12 3l7 16-7-4-7 4z" fill="currentColor"/></svg>' }), h('span', {}, this.jobName = h('b'), this.jobMeta = h('small')), stop));
     this.queue = []; this.shown = 0; this.lastSpeed = -1; this.speedT = 0; this.scoreV = 0; this.dist = 0; this.tier = 0; this.tierT = 0; this.nameT = 0; this.items = [];
   }
   ready() { const g = this.ui.g; this.rampB.hidden = !g.drop || !g.drops?.length; this.repB.hidden = !g.startReplay; this.scoreV = g.combo.total; text(this.score, num(this.scoreV)); this.score.hidden = !this.scoreV; }
+
+  // ------------------------------------------------------------------ deliveries
+  offer(o) {
+    this.offerBox.hidden = !o; if (!o) return; const c = o.cargo;
+    text(this.offerWho, o.giver === 'Dispatch' ? 'Dispatch: ' : `${o.giver}: `); text(this.offerWhat, `${c.what} to ${o.to.name}. ${distText(o.dist)}, ${clockText(o.secs)}, pays ${o.pay}`); text(this.offerNote, c.note);
+    play(this.offerBox, [{ transform: 'translateY(-10px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], 180);
+  }
+  /** The delivery under way, or null. p: the player; heading: the camera's. */
+  job(j, p, heading) {
+    this.jobBar.hidden = !j; if (!j) { this.jobKey = ''; return; }
+    this.jobArrow.style.transform = `rotate(${bearingDeg(p, j.to.p, heading).toFixed(0)}deg)`;
+    const key = `${j.to.id}|${distText(j.dist)}|${clockText(j.left)}|${j.pay}`; if (key === this.jobKey) return; this.jobKey = key;
+    text(this.jobName, j.to.name); text(this.jobMeta, `${distText(j.dist)} · ${clockText(j.left)} · ${j.pay}`); this.jobBar.classList.toggle('hurry', j.left < 20);
+  }
 
   // ------------------------------------------------------------------ banners: one at a time, big moments first
   banner(kind, title, sub = '', ms = 1700, rank = 1, unit = '') {
@@ -70,6 +91,7 @@ export class Hud {
       case 'dare': this.toast(`Dare done: ${e.text}`, 'check', 'dare'); break;
       case 'note': this.toast(e.text, e.icon || 'flag', 'talk'); break;
       case 'secret': this.banner('gap', 'Golden donut!', `${e.n} found so far`, 2000, 3); break;
+      case 'delivered': this.banner('gap', 'Delivered!', `${e.name}. Paid ${e.pay}, ${e.total} earned`, 2400, 3); break;
       case 'talk': if (this.ui.tutor?.step?.side || !this.tray.hidden || this.toastBox.children.length) break; setTimeout(() => { if (g.state === 'play') this.toast(h('span', {}, h('b', {}, e.who), ` ${e.text}`), 'talk', 'talk'); }, (e.after || 0) * 1000); break;
       case 'area': if (this.skipArea !== e.name) this.banner('area', e.name, e.sub, 2400, 0); this.skipArea = ''; break;
       case 'pullup': this.queue = []; this.shown = Math.min(this.shown, 0.01); this.banner('pull', 'PULL!', { keys: 'Press H or Space', pad: 'Press A or RB' }[this.ui.root.dataset.input] || 'Tap the parachute button', 30000, 6); break;
