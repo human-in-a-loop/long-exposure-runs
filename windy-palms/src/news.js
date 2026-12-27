@@ -3,10 +3,14 @@
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 1;
+export const NEWS_AT = 2;
 
 export const NEWS = [
   { group: 'New islands', items: [
+    { title: 'Arcade Key', text: 'Neon nights, a loop off the Spire and giant cabinets with bounce buttons.', go: { spawn: 'neon-spire' } },
+    { title: 'Dustbowl', text: 'A pyramid face to ride down, camels, a very large cat and a friendly worm.', go: { spawn: 'dust-peak' } },
+    { title: 'Petalfall', text: 'Blossom, a switchback road and a rail that runs down the whole hill.', go: { spawn: 'petal-pagoda' } },
+    { title: 'Scrapheap Reach', text: 'A drain pipe off a container tower, tyre pads, a crusher and a robot dog.', go: { spawn: 'junk-summit' } },
     { title: 'Chompwood', text: 'Very large old bones. Mind the tail, then ride down it.', go: { spawn: 'dino-top' } },
     { title: 'Sporehaven', text: 'Giant mushrooms. Round and round the big one.', go: { spawn: 'shroom-top' } },
     { title: 'Toybox Atoll', text: 'A giant left the playroom out, and you are very small.', go: { spawn: 'toy-top' } },
