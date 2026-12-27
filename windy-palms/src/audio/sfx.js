@@ -213,6 +213,8 @@ export class Sfx {
       case 'baa': this.hit('baa', { g: 0.55 * near(20), rate: rnd(0.85, 1.15), pan }); break;
       case 'ribbit': this.hit('ribbit', { g: 0.45 * near(12), rate: rnd(0.9, 1.2), pan }); break;
       case 'squawk': this.hit('warble', { g: 0.3 * near(22), rate: rnd(1.5, 1.9), pan }); break;
+      case 'woof': rest.woof = this.t + 0.4; this.hit('snort', { g: 0.5, rate: rnd(1.9, 2.2) }); this.hit('thud', { g: 0.2, rate: 2.2 }); this.hit('snort', { g: 0.42, rate: rnd(2, 2.3), at: 0.17 }); break;
+      case 'squeak': this.hit('boing', { g: 0.22, rate: rnd(2.1, 2.5) }); break;
       case 'penguin': this.hit('quack', { g: 0.35 * near(16), rate: rnd(0.62, 0.75), pan }); break;
       case 'alien': this.hit('warble', { g: 0.45 * near(16), rate: rnd(2.1, 2.5), pan }); break;
       case 'ghost': this.hit('whalecall', { g: 0.3 * near(18), rate: rnd(1.9, 2.4), pan }); break;

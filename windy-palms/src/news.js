@@ -3,9 +3,16 @@
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 4;
+export const NEWS_AT = 5;
 
 export const NEWS = [
+  { group: 'Make a friend', items: [
+    { title: 'Biscuit the dog', text: 'Waiting on the plaza. Sniffs out golden doughnuts.', go: { spawn: 'chrome' } },
+    { title: 'Mango the parrot', text: 'Flies round you at the pier, and sits on your shoulder when you stop.', go: { spawn: 'pier' } },
+    { title: 'Pebble the penguin', text: 'On Frostcap. Will dive wherever you dive.', go: { spawn: 'frost' } },
+    { title: 'Bolt the robot', text: 'Hovers about at the gate of Scrapheap Reach.', go: { spawn: 'junk-gate' } },
+    { title: 'Inky the octopus', text: 'A baby, down at the drowned funfair.', go: { dive: 'funfair' } },
+  ] },
   { group: 'New islands', items: [
     { title: 'Arcade Key', text: 'Neon nights, a loop off the Spire and giant cabinets with bounce buttons.', go: { spawn: 'neon-spire' } },
     { title: 'Dustbowl', text: 'A pyramid face to ride down, camels, a very large cat and a friendly worm.', go: { spawn: 'dust-peak' } },

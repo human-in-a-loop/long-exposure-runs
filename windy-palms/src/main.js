@@ -9,6 +9,7 @@ import { Spectacle } from './spectacle.js';
 import { Wildlife } from './wildlife.js';
 import { Street } from './street.js';
 import { Palms } from './palms.js';
+import { Pets } from './pets.js';
 import { SkyRails } from './skyrails.js';
 import { Races } from './races.js';
 import { Treasure } from './treasure.js';
@@ -81,7 +82,7 @@ import { CraterView } from './life/crater.js';
 import { WALK, CRATER, MILE, mileAt } from './world/farsea.js';
 
 const _ground = {};
-const DEFAULTS = { time: 'cycle', weather: true, look: null, top: 'holiday', goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, whales: true, chaos: true, sharks: true, tsunami: true, war: true, tips: true, buzz: true };
+const DEFAULTS = { pet: '', time: 'cycle', weather: true, look: null, top: 'holiday', goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, whales: true, chaos: true, sharks: true, tsunami: true, war: true, tips: true, buzz: true };
 
 class Game {
   constructor() {
@@ -106,7 +107,7 @@ class Game {
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.walk = new Boardwalk(this.world, (chunks) => this.r.addChunks(chunks), () => this.pocket._edges()); this.pocket.more = () => this.walk.edges().concat(this.places?.edges() || []);
     this.places = new Places(this.world, { draw: (c) => this.r.addChunks(c), add: (o) => this.r.scene.add(o), remove: (o) => o.removeFromParent(), glows: (g) => makeGlows(g), changed: () => { this.pocket._edges(); this.sk.lifts = d.lifts.concat(this.places.lifts || []); this.sk.gaps = d.gaps.concat(this.places.gaps || []); } });
-    this.places.boot(); this.street = new Street(this, this.r.scene, this.world, this.life.crowd.ways); this.palms = new Palms(this); this.spawns = d.spawns.concat(this.places.spawns(), this.skyrails.spawns(), this.races.spawns()); this.treasure = new Treasure(this.world, this.r.scene, this.records, this.spawns); this.opensea = new OpenSea(this, this.r.scene); this.packs = new PackView(this); this.weather = new Weather(this, this.r.scene); this.passport = new Passport(this.records); this.jobs = new Jobs(this.records); this.folk = new Folk(this, this.r.scene); this.beacon = beacon(); this.r.scene?.add(this.beacon); this.critters = new Critters(this, this.r.scene); this.spectacle = new Spectacle(this, this.r.scene); this.wildlife = new Wildlife(this, this.r.scene); this.rail = new Rail(); this.sk.steeds.push(...this.rail.list); this.railView = new RailView(this.r.scene); this.belugaView = new BelugaView(this.r.scene); this.crater = new CraterView(this.r.scene); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
+    this.places.boot(); this.street = new Street(this, this.r.scene, this.world, this.life.crowd.ways); this.palms = new Palms(this); this.spawns = d.spawns.concat(this.places.spawns(), this.skyrails.spawns(), this.races.spawns()); this.pets = new Pets(this, this.r.scene); this.treasure = new Treasure(this.world, this.r.scene, this.records, this.spawns); this.opensea = new OpenSea(this, this.r.scene); this.packs = new PackView(this); this.weather = new Weather(this, this.r.scene); this.passport = new Passport(this.records); this.jobs = new Jobs(this.records); this.folk = new Folk(this, this.r.scene); this.beacon = beacon(); this.r.scene?.add(this.beacon); this.critters = new Critters(this, this.r.scene); this.spectacle = new Spectacle(this, this.r.scene); this.wildlife = new Wildlife(this, this.r.scene); this.rail = new Rail(); this.sk.steeds.push(...this.rail.list); this.railView = new RailView(this.r.scene); this.belugaView = new BelugaView(this.r.scene); this.crater = new CraterView(this.r.scene); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
     this.prev = this.sk.snapshot({}); this.cur = this.sk.snapshot({}); this.view = this.sk.snapshot({});
     const at = state.at || (this.spawns.length ? { spawn: this.spawns[0].id } : { p: [0, 0.2, 0], yaw: 0 }); this.place(at);
@@ -414,7 +415,7 @@ class Game {
     this.audio.update(dt, v, this); this.ui.frame(dt, v); this.still = this.state === 'pause' && !this.freeCam ? this.still + 1 : 0;
     this.tribes.update(live, this.r.camera.position, v.p, this.sk.speed); this.snakeView.update(this.r.camera.position, this.snakes.list); this.warView.update(this.state === 'pause' ? 0 : dt * this.slow, this.r.camera.position, this.war); if (this.river.update(live, this.r.camera.position, this.fx.p)) this.ui.root?.classList.add('drenched'); else if (!this.tsunami.drenched) this.ui.root?.classList.remove('drenched'); this._sea(live, v);
     this.packs.draw(live, dt, v); this.weather.update(live, this.r.camera.position); this._jobs(live, v); this.critters.update(live, v.p, this.sk.speed, !!v.mount && v.kind !== 'horse', this.weather.base.night, this.r.camera.position); this.spectacle.update(live, v, this.r.camera.position, this.weather.base.night);
-    this.street.update(live, v.p); this.palms.step(live); this.wildlife.update(live, v.p, this.sk.speed, !!v.mount && v.kind !== 'horse', this.weather.base.night, this.r.camera.position); this.races.draw(this.r.camera.position); this.treasure.draw(live, this.r.camera.position); this.opensea.update(live, v.p, this.r.camera.position, [Math.sin(this.cam.heading), Math.cos(this.cam.heading)], this.sk.speed);
+    this.pets?.update(live, v); this.pets?.draw(this.r.camera.position, v.p); this.street.update(live, v.p); this.palms.step(live); this.wildlife.update(live, v.p, this.sk.speed, !!v.mount && v.kind !== 'horse', this.weather.base.night, this.r.camera.position); this.races.draw(this.r.camera.position); this.treasure.draw(live, this.r.camera.position); this.opensea.update(live, v.p, this.r.camera.position, [Math.sin(this.cam.heading), Math.cos(this.cam.heading)], this.sk.speed);
     if (!(this.still > 3)) this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));      // the picture under the menu stays as it is, and the phone cool
   }
   /** Under the water: the light, the floor, and whoever is swimming about on it. */
@@ -438,7 +439,7 @@ class Game {
   /** Over the side at a place on the sea floor chart, already under. */
   diveAt(x, y, z, yaw = Math.atan2(30 - x, -40 - z)) { this.place({ p: [x, y, z], yaw, foot: true }); }
   _drawReplay(dt) {
-    const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; if (this.tsunami.mesh) this.tsunami.mesh.visible = false; this.warView.hide(); this.ui.root?.classList.remove('drenched'); this.whaleView.list = []; this.mayhem.chaos = null; this.mayhem.draw(); this.mayhem.chaos = this.chaos; this.body.update(live, v); this.horses.update(live, v, (h) => r.steed(h)); this.rides.update(live, v, (h) => r.steed(h)); this.life.rewind(r.i); this.life.update(live, v); this.locals.drawReplay(dt, this.r.camera); this.fishing.update(0, v, false); this.sealife.update(live, this.r.camera.position, v.p, this.r.particles); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;
+    const r = this.rec, s = r.state, v = r.update(dt), live = s.playing ? dt * s.speed : 0; this.pets?.hide(); if (this.tsunami.mesh) this.tsunami.mesh.visible = false; this.warView.hide(); this.ui.root?.classList.remove('drenched'); this.whaleView.list = []; this.mayhem.chaos = null; this.mayhem.draw(); this.mayhem.chaos = this.chaos; this.body.update(live, v); this.horses.update(live, v, (h) => r.steed(h)); this.rides.update(live, v, (h) => r.steed(h)); this.life.rewind(r.i); this.life.update(live, v); this.locals.drawReplay(dt, this.r.camera); this.fishing.update(0, v, false); this.sealife.update(live, this.r.camera.position, v.p, this.r.particles); this.fx.update(live, v); const focus = v.mode === 'bail' ? this.body.focus : null;
     r.camera(this.r.camera, this.cam, dt, focus, this.portrait); this.tribes.update(live, this.r.camera.position, v.p); this._sea(live, v); this.audio.update(dt, v, this); this.ui.frame(dt, v); this.r.render(dt, _p(focus || v.p));
   }
   /** Slow orbit round the skater behind the title. */
