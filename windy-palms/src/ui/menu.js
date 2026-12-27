@@ -12,6 +12,20 @@ import { canBuzz } from '../haptics.js';
 const TABS = [['map', 'Map'], ['dares', 'Dares'], ['tricks', 'Tricks'], ['skater', 'Skater'], ['settings', 'Settings']], GLYPH = { map: 'map', dares: 'dare', tricks: 'trick', skater: 'skater', settings: 'gear' };
 const btn = (label, fn, cls = '', icon) => h('button', { type: 'button', class: `btn ${cls}`, on: { click: fn } }, icon && h('span', { class: 'ic', svg: ICON[icon] }), h('span', {}, label));
 
+/**
+ * Which vehicle icons to draw, and which of those would pile up on a number or on each other. Positions are in percent of
+ * the sheet. Returns [index, crowded] pairs; a second icon right on top of the first is left out altogether.
+ */
+function thin(at, pins, aspect) {
+  const gap = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) / aspect), out = [], drawn = [], clear = [];
+  at.forEach((p, k) => {
+    if (drawn.some((q) => gap(p, q) < 3)) return;
+    const crowd = pins.some((q) => gap(p, q) < 9) || clear.some((q) => gap(p, q) < 9);
+    drawn.push(p); if (!crowd) clear.push(p); out.push([k, crowd]);
+  });
+  return out;
+}
+
 export class Menu {
   constructor(ui) {
     this.ui = ui; this.tab = 'map'; this.isOpen = false; this.book = 'flips'; this.zoom = 1;
@@ -40,14 +54,14 @@ export class Menu {
     const steeds = [...(g.horses?.list || []), ...(g.rides?.list || [])].filter((q) => !q.gone && !wide && inCity(q.p[0], q.p[2]));
     this.sheet = h('div', { class: 'sheet', style: `aspect-ratio:${aspect.toFixed(4)}` }, bed ? this.bed : wide ? this.chart : this.canvas,
       shown.map(([s, i], k) => { const [x, y] = pins[k]; return h('button', { type: 'button', class: `pin${seen[s.id] ? ' seen' : ''}`, style: `left:${x}%;top:${y}%`, 'aria-label': `${s.dive ? 'Dive at' : 'Travel to'} ${s.name}`, on: { click: go(s) } }, h('b', {}, String(i + 1))); }),
-      steeds.map((q) => h('div', { class: `steed ${q.kind || ''}`, style: `left:${to(q.p[0], q.p[2])[0]}%;top:${to(q.p[0], q.p[2])[1]}%`, 'aria-hidden': 'true', svg: ICON[q.kind || 'horse'] })), g.marker && h('div', { class: 'mflag', style: `left:${to(g.marker.p[0], g.marker.p[2])[0]}%;top:${to(g.marker.p[0], g.marker.p[2])[1]}%`, svg: ICON.flag }), this.me = h('div', { class: 'me', style: `left:${px}%;top:${py}%`, 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: '<svg viewBox="0 0 24 24"><path d="M12 1l8 20-8-5-8 5z" fill="#ff4f8b" stroke="#26222e" stroke-width="2.500" stroke-linejoin="round"/></svg>' })));
+      thin(steeds.map((q) => to(q.p[0], q.p[2])), pins, aspect).map(([k, crowd]) => { const q = steeds[k], [x, y] = to(q.p[0], q.p[2]); return h('div', { class: `steed ${q.kind || ''}${crowd ? ' crowd' : ''}`, style: `left:${x}%;top:${y}%`, 'aria-hidden': 'true', svg: ICON[q.kind || 'horse'] }); }), g.marker && h('div', { class: 'mflag', style: `left:${to(g.marker.p[0], g.marker.p[2])[0]}%;top:${to(g.marker.p[0], g.marker.p[2])[1]}%`, svg: ICON.flag }), this.me = h('div', { class: 'me', style: `left:${px}%;top:${py}%`, 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: '<svg viewBox="0 0 24 24"><path d="M12 1l8 20-8-5-8 5z" fill="#ff4f8b" stroke="#26222e" stroke-width="2.500" stroke-linejoin="round"/></svg>' })));
     this.wrap = h('div', { class: bed ? 'mapwrap bed' : 'mapwrap' }, this.sheet); const zoomB = h('button', { type: 'button', class: 'zoom', 'aria-label': 'Zoom the map', svg: ICON[this.zoom > 1 ? 'minus' : 'plus'], on: { click: () => { this.zoom = this.zoom > 1 ? 1 : 2.1; zoomB.innerHTML = ICON[this.zoom > 1 ? 'minus' : 'plus']; this._centre(); } } });
     const found = spots.filter((s) => seen[s.id]).length;
     return [h('div', { class: 'mapbox' }, this.wrap, zoomB),
       h('div', { class: 'places' }, h('header', {}, h('h2', {}, bed ? 'Over the side' : 'Where to?'), h('p', {}, bed ? `${g.seaLog.filter((q) => q[1]).length} of ${g.species} sea creatures met` : `${found} of ${spots.length} found`)), this._seg([['city', 'City'], ['isles', 'Islands'], ['bed', 'Sea floor']], which, (v) => { this.which = v; this.open('map', true); }, 'Which map'), bed ? h('ol', {}, DIVES.map((s, i) => h('li', {}, h('button', { type: 'button', class: 'place seen', on: { click: go({ ...s, dive: true }) } }, h('b', { class: 'n' }, String(i + 1)), h('span', {}, h('strong', {}, s.name), h('small', {}, s.desc)))))) : null, bed ? h('h3', {}, 'Sea log') : null, bed ? h('ul', { class: 'sealog' }, g.seaLog.map(([name, met, rare]) => h('li', { class: `${met ? 'met' : ''}${rare ? ' rare' : ''}` }, met ? name : rare ? 'Something rare' : 'Not met yet'))) : null, bed ? null : h('div', { class: 'row' }, btn('Set marker', () => { g.setMarker(); this.ui.resume(); }, '', 'flag'), g.marker && btn('To marker', () => { this.ui.resume(); this.ui.retry(); }, '', 'back'), btn('Drive a car', () => this.ui.toRide('car'), '', 'car'), btn('Take a boat out', () => this.ui.toRide('boat'), '', 'boat'), btn('Speedboat', () => this.ui.toRide('zoomies'), '', 'boat'), btn('Yacht', () => this.ui.toRide('mortgage'), '', 'boat'), btn('Tanker', () => this.ui.toRide('overdue'), '', 'boat'), btn('Kayak the river', () => this.ui.toRide('banana'), '', 'boat'), btn('Go surfing', () => this.ui.toRide('hangfive'), '', 'surf'), btn('Wild horses', () => this.ui.toRide('wild0'), '', 'horse'), btn('Summon the squid', () => this.ui.summonSquid(), '', 'squid'), btn('Summon the beluga', () => this.ui.summonBeluga(), '', 'beluga'), btn('Dive the Great Crater', () => this.ui.summonBeluga(true), '', 'beluga'), btn('CTA Blue Line', () => this.ui.toTrain('blue'), '', 'train'), btn('CTA Red Line', () => this.ui.toTrain('red'), '', 'train'), btn('Boardwalk, mile 0', () => this.ui.toWalk(0), '', 'walk'), btn('Boardwalk, mile 10', () => this.ui.toWalk(10), '', 'walk'), btn('End of the boardwalk', () => this.ui.toWalk(20), '', 'walk'), btn('Fly a helicopter', () => this.ui.toRide('heli'), '', 'heli'), btn('Skyscraper helipad', () => this.ui.toRoof(), '', 'glider'), btn('Make it rain whales', () => this.ui.rainWhales(), '', 'wave'), btn('Cause some chaos', () => this.ui.causeChaos(), '', 'trick'), btn('Call a tsunami', () => this.ui.callTsunami(), '', 'wave'), btn('Invasion up north', () => this.ui.toFront(), '', 'flag'), btn('Ride a horse', () => this.ui.toHorse(), '', 'horse'), btn('Go for a swim', () => this.ui.toWater(), '', 'wave')),
         bed ? null : h('ol', {}, spots.map((s, i) => h('li', {}, h('button', { type: 'button', class: `place${seen[s.id] ? ' seen' : ''}`, on: { click: go(s) } }, h('b', { class: 'n' }, String(i + 1)), h('span', {}, h('strong', {}, s.name), s.desc && h('small', {}, s.isle && ZONES[s.isle] ? `${ZONES[s.isle].tag}. ${s.desc}` : s.desc)), !seen[s.id] && h('em', {}, 'New'))))))];
   }
-  _centre() { const z = this.zoom, s = this.sheet, w = this.wrap; if (!s) return; s.style.setProperty('--z', z); const k = [parseFloat(this.me.style.left) / 100, parseFloat(this.me.style.top) / 100]; w.scrollLeft = s.offsetWidth * k[0] - w.clientWidth / 2; w.scrollTop = s.offsetHeight * k[1] - w.clientHeight / 2; }
+  _centre() { const z = this.zoom, s = this.sheet, w = this.wrap; if (!s) return; s.style.setProperty('--z', z); s.classList.toggle('near', z > 1); const k = [parseFloat(this.me.style.left) / 100, parseFloat(this.me.style.top) / 100]; w.scrollLeft = s.offsetWidth * k[0] - w.clientWidth / 2; w.scrollTop = s.offsetHeight * k[1] - w.clientHeight / 2; }
 
   // ------------------------------------------------------------------ dares and records
   dares() {

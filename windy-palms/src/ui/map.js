@@ -73,12 +73,28 @@ export function drawMap(k = 1.3) {
   const E = [...EL.pts, EL.pts[0]].map((p) => [p[0], p[2]]); line(E, 8, C.ink); line(E, 4, '#fff', [2, 5]); for (const s of EL.stations) rect(s.x - (Math.abs(s.z) > 100 ? 14 : 7), s.z - (Math.abs(s.z) > 100 ? 7 : 14), s.x + (Math.abs(s.z) > 100 ? 14 : 7), s.z + (Math.abs(s.z) > 100 ? 7 : 14), C.ink, 4);
   // the dock with its boats, and where the squid's cave is
   rect(DOCK.x0, DOCK.z - 4, DOCK.x1, DOCK.z + 4, '#8a6242'); for (const [dx, dz] of [[20, -13], [52, 13], [84, -13]]) { g.fillStyle = C.road; g.beginPath(); g.ellipse(DOCK.x0 + dx, DOCK.z + dz, 10, 4.5, 0, 0, 7); g.fill(); }
-  // the two train lines: solid over the sea, dashed where they run under it
-  LINES.forEach((L, i) => { const P = TRACKS[i].pts; g.strokeStyle = L.id === 'blue' ? '#1877c9' : '#d4213c'; g.lineWidth = 34; for (const under of [false, true]) { g.setLineDash(under ? [70, 55] : []); g.beginPath(); let on = false; for (const q of P) { if (q.y < -4 !== under) { on = false; continue; } if (on) g.lineTo(q.x, q.z); else g.moveTo(q.x, q.z); on = true; } g.stroke(); } g.setLineDash([]); for (const st of L.stations) disc(st.at[0], st.at[1], 30, '#fff4e2'); });
-  g.strokeStyle = '#a9825c'; g.lineWidth = 26; g.beginPath(); g.moveTo(WALK.x0, WALK.z); g.lineTo(CHART[0], WALK.z); g.stroke();
+  byRail(g, 9);
   g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 30, 0, 7); g.fill(); label('?', CAVE.x, CAVE.z + 1, 34, '#8ff0ff');
   label('Lake Pacifigan', -520, 40, 31, '#c9f0ea', { rot: -Math.PI / 2, gap: 2 }); label('The Ditch', -190, 338, 25, C.ink, { halo: '#cfc9d4' }); label('Halsted Hills', 160, -530, 27, C.ink);
   return cv;
+}
+
+/**
+ * The boardwalk and the two train lines, on either map. w: how wide to draw a line, in metres of ground.
+ * Solid over the sea, dashed where they run under it.
+ */
+function byRail(g, w) {
+  const dot = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); };
+  g.strokeStyle = '#a9825c'; g.lineWidth = w * 0.8; g.beginPath(); g.moveTo(WALK.x0, WALK.z); g.lineTo(CHART[0], WALK.z); g.stroke();
+  LINES.forEach((L, i) => {
+    g.strokeStyle = L.id === 'blue' ? '#1877c9' : '#d4213c'; g.lineWidth = w;
+    for (const under of [false, true]) {
+      g.setLineDash(under ? [w * 2, w * 1.6] : []); g.beginPath(); let on = false;
+      for (const q of TRACKS[i].pts) { if ((q.y < -4) !== under) { on = false; continue; } if (on) g.lineTo(q.x, q.z); else g.moveTo(q.x, q.z); on = true; }
+      g.stroke();
+    }
+    g.setLineDash([]); for (const st of L.stations) { dot(st.at[0], st.at[1], w * 1.15, C.ink); dot(st.at[0], st.at[1], w * 0.75, '#fff4e2'); }
+  });
 }
 
 /** The wider chart: the city's island and the four round it. */
@@ -110,10 +126,15 @@ export function drawChart(k = 0.22) {
     else if (I.id === 'bones') { g.strokeStyle = inner; g.lineWidth = 9; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(I.x - 46 + i * 10, I.z - 40); g.lineTo(I.x - 46 + i * 10, I.z - 16); g.stroke(); } disc(I.x + 58, I.z - 28, 11, inner); g.strokeStyle = '#8a6a48'; g.lineWidth = 12; g.beginPath(); g.moveTo(I.x - 52, I.z + 32); g.lineTo(I.x + 48, I.z + 32); g.stroke(); }
     else { for (const [dx, dz, r] of [[40, -50, 40], [-60, -100, 26], [122, 42, 22], [-20, 128, 17], [92, -122, 14]]) disc(I.x + dx, I.z + dz, r, '#8f3f2e'); g.strokeStyle = inner; g.lineWidth = 18; g.beginPath(); g.moveTo(I.x - 34, I.z + 5); g.quadraticCurveTo(I.x - 70, I.z + 80, I.x + 20, I.z + 95); g.quadraticCurveTo(I.x + 40, I.z + 150, I.x - 22, I.z + 186); g.stroke(); }
   }
+  byRail(g, 60);
   g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 70, 0, 7); g.fill();
   const label = (t, x, z, size, c, font = 'Bungee') => { g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
-  label('?', CAVE.x, CAVE.z + 2, 100, '#8ff0ff'); label('Windy Palms', 30, 700, 130 * GROWN, C.road); label('20 MILES THIS WAY', CHART[0] + 640, WALK.z - 100, 80 * GROWN, '#ffe9b8', 'Barlow Condensed'); label('THE DRAKE PASSAGE', (DRAKE.x0 + DRAKE.x1) / 2, (DRAKE.z0 + DRAKE.z1) / 2, 130 * GROWN, '#e9f6ff');
-  for (const I of ISLES) { const z = I.z + I.r * 1.12; label(I.name, I.x, z, (I.tribe ? 125 : 96) * GROWN, C.road); if (I.tribe) label(I.tribe, I.x, z + 118 * GROWN, 86 * GROWN, '#ffe9b8', 'Barlow Condensed'); }
+  label('?', CAVE.x, CAVE.z + 2, 100, '#8ff0ff'); label('Windy Palms', 30, 700, 130 * GROWN, C.road); ['20 MILES', 'THIS WAY'].forEach((t, i) => label(t, CHART[0] + 470, WALK.z + 170 + i * 170, 80 * GROWN, '#ffe9b8', 'Barlow Condensed')); label('THE DRAKE PASSAGE', (DRAKE.x0 + DRAKE.x1) / 2, (DRAKE.z0 + DRAKE.z1) / 2, 130 * GROWN, '#e9f6ff');
+  // the names sit low enough to clear the numbered pin that stands on each island
+  // (these two go above instead, where a neighbour's pin would cover them)
+  const ABOVE = { moss: 920, falls: 640, mesa: 900 };
+  for (const I of ISLES) { const z = ABOVE[I.id] ? I.z - ABOVE[I.id] : I.z + Math.max(I.r * 1.12, 540); const size = (I.tribe ? 138 : 118) * GROWN, half = I.name.length * size * 0.38 + 60, x = Math.min(CHART[2] - half, Math.max(CHART[0] + half, I.x));      // never off the edge
+    label(I.name, x, z, size, C.road); if (I.tribe) label(I.tribe, x, z + 124 * GROWN, 92 * GROWN, '#ffe9b8', 'Barlow Condensed'); }
   return cv;
 }
 
