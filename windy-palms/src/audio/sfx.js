@@ -135,6 +135,11 @@ export class Sfx {
       case 'cannon': this.hit('whomp', { g: 0.9, rate: j * 0.7 }); this.hit('thud', { g: 0.8, rate: j * 0.55 }); this.hit('whoosh', { g: 0.55, rate: j * 0.8, at: 0.07 }); this.hit('boing', { g: 0.2, rate: j * 0.5, at: 0.2 }); break;
       case 'fireworks': this.hit('whoosh', { g: 0.4, rate: 1.6 }); break;
       case 'boing': this.hit('boing', { g: 0.6, rate: j * 0.8 }); break;
+      // asked for by add-on places, rides and troubles (life() has its own of some of these)
+      case 'thud': this.hit('thud', { g: 0.45, rate: j * 0.9 }); break;
+      case 'cheer': this.hit('cheer', { g: 0.45, rate: j }); break;
+      case 'splat': this.hit('crunch', { g: 0.22, rate: j * 1.7 }); this.hit('thud', { g: 0.3, rate: j * 1.6 }); break;
+      case 'flame': this.hit('whoosh', { g: 0.35, rate: j * 0.7 }); break;
       case 'chime': [0, 4, 7].forEach((n, i) => this.note('ding', n, { g: 0.22, at: i * 0.36, oct: -1 })); break;
       case 'roar': this.hit('whomp', { g: 0.6, rate: 0.5 }); this.hit('whalecall', { g: 0.35, rate: 0.75 }); this.hit('whoosh', { g: 0.75, rate: j * 0.55, at: 0.05 }); break;
       case 'thunder': { const n = e.near ?? 0.4; for (let i = 0; i < 5; i++) this.hit('whomp', { g: (0.3 + 0.6 * n) * (1 - i * 0.15), rate: 0.28 + 0.06 * ((i * 7) % 3), at: i * 0.22, pan: ((i % 3) - 1) * 0.4 }); if (n > 0.55) this.hit('crunch', { g: 0.5 * n, rate: 0.6 }); break; }

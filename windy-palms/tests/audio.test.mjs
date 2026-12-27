@@ -1,6 +1,7 @@
 // Sound checks that need no speaker: the drawn samples, the written tunes, and the mixing desk on a pretend audio context.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { SR, hz } from '../src/audio/dsp.js';
 import { SOUNDS } from '../src/audio/sounds.js';
 import { DRUMS, NOTES, keyNames, keyAt } from '../src/audio/instruments.js';
@@ -100,4 +101,20 @@ test('whales can be heard coming, landing, splashing and blowing', () => {
   const { a } = stage(), done = noFaults(a); a.unlock(); const c = a.ctx; a.sfx.earAt = { p: [50, 1, 50], r: [1, 0, 0] };
   for (const m of [{ type: 'whales' }, { type: 'whale', size: 1, wet: false }, { type: 'whale', size: 0.8, wet: true }, { type: 'whaleSplash', size: 1, up: true }, { type: 'spout', size: 1.2 }]) { const n = c.starts.length; a.life({ p: [52, 0, 53], ...m }); assert.ok(c.starts.length > n, `${m.type} is silent`); c.tick(3); a.sfx.t += 3; }
   done();
+});
+
+test('every sound that a place, a ride, a trouble or a pet asks for is one the game can play', () => {
+  const src = readFileSync(new URL('../src/audio/sfx.js', import.meta.url), 'utf8').split('\n');
+  const from = src.findIndex((l) => /^  event\(e, v\)/.test(l)), to = src.findIndex((l) => /^  life\(m\)/.test(l)); assert.ok(from > 0 && to > from);
+  const cases = (lines) => new Set(lines.flatMap((l) => [...l.matchAll(/case '([\w-]+)'/g)].map((m) => m[1]))), known = cases(src.slice(from, to)), placed = cases(src.slice(to));
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(new URL(`${e.name}/`, d)) : [new URL(e.name, d)]));
+  const asked = new Map(), pets = [], ask = (name, file) => asked.set(name, file.pathname.split('/src/')[1]);
+  for (const f of walk(new URL('../src/', import.meta.url))) {
+    if (!f.pathname.endsWith('.js') || /\/(vendor|audio|ui)\//.test(f.pathname)) continue;       // (the menus have sounds of their own)
+    const s = readFileSync(f, 'utf8');
+    for (const m of s.matchAll(/\bsound(?:\?\.)?\(\s*'([\w-]+)'/g)) ask(m[1], f);
+    if (f.pathname.endsWith('/pets.js')) for (const m of s.matchAll(/say: '([\w-]+)'/g)) pets.push(m[1]);
+  }
+  assert.ok(asked.size > 8, `${asked.size}`); assert.deepEqual([...asked].filter(([n]) => !known.has(n)), []);
+  assert.equal(pets.length, 5); assert.deepEqual(pets.filter((n) => !placed.has(n)), [], 'a silent pet');
 });

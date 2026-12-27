@@ -43,17 +43,18 @@ export class Pets {
 
   /** The one that is coming with you, or null. */
   get pet() { return this.homes.find((q) => q.id === this.g.settings.pet) || null; }
-  _say(q, v) { this.g.audio?.event({ type: q.say }, v); }
+  /** Its own noise, from where it is (the sounds with a place to them: audio.life). */
+  _say(q) { this.g.audio?.life({ type: q.say, p: (this.me.id === q.id && this.me.p) || q.home }); }
   _toast(text) { this.g.ui?.event({ type: 'note', text, icon: 'paw' }); }
 
   adopt(q, v) {
     this.g.settings.pet = q.id; this.armed = false; this.near = 0; this.g.save?.();
-    this._start(v?.p || q.home, q.home); this._say(q, v);
+    this._start(v?.p || q.home, q.home); this._say(q);
     this._toast(`${q.name}, ${q.what}, is coming with you. Stand still back here to leave ${q.name} again`);
   }
   home(v) {
     const q = this.pet; if (!q) return;
-    this.g.settings.pet = ''; this.armed = false; this.stay = 0; this.me.id = null; this.g.save?.(); this._say(q, v); this._toast(`${q.name} is staying here`);
+    this.g.settings.pet = ''; this.armed = false; this.stay = 0; this.me.id = null; this.g.save?.(); this._say(q); this._toast(`${q.name} is staying here`);
   }
   _start(p, from) {
     const P = this.me; P.id = this.g.settings.pet; P.p = [...(from || [p[0] + 1.2, p[1], p[2]])]; P.last = [...p]; P.moving = 0; P.still = 0; this.trail = [[...p]];
@@ -111,7 +112,7 @@ export class Pets {
     if (s && !(this.g.records.secrets || {})[s.id]) {
       const d = flat(s.p, p);
       if (d > 3) { const k = Math.min(5, d - 2) / d, x = p[0] + (s.p[0] - p[0]) * k, z = p[2] + (s.p[2] - p[2]) * k, h = {}; if (this.g.world.raycast(x, p[1] + 2.5, z, 0, -1, 0, 7, h)) T = [x, h.y, z]; }
-      if ((this.woof -= dt) <= 0) { this.woof = d < 15 ? 2.2 : 4.5; this._say(q, v); }
+      if ((this.woof -= dt) <= 0) { this.woof = d < 15 ? 2.2 : 4.5; this._say(q); }
       if (!this.told.has(s.id)) { this.told.add(s.id); this._toast(`${q.name} can smell something sweet, ${Math.round(d)} m away. Follow!`); }
     }
     const k = 1 - Math.exp(-(s ? 5 : 11) * dt), was = [P.p[0], P.p[1], P.p[2]];

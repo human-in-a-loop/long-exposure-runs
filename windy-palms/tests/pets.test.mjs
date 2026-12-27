@@ -11,7 +11,7 @@ function game(secrets = []) {
   const events = [], sounds = [];
   return { world: w, sk: { speed: 0 }, settings: { pet: '' }, saved: 0, save() { this.saved++; }, records: { secrets: {} }, events, sounds,
     spawns: [{ id: 'chrome', p: [0, 0, 0], yaw: 0 }, { id: 'pier', p: [100, 0, 0], yaw: 90 }], places: { secrets: () => secrets },
-    ui: { event: (e) => events.push(e) }, audio: { event: (e) => sounds.push(e.type) } };
+    ui: { event: (e) => events.push(e) }, audio: { life: (e) => { assert.ok(e.p.every(Number.isFinite), `${e.type} from nowhere`); sounds.push(e.type); } } };
 }
 const view = (p, extra = {}) => ({ p, f: [0, 0, 1], mount: null, swim: 0, dive: 0, ...extra });
 const run = (P, G, secs, at, extra) => { let p = at; for (let i = 0; i < secs / DT; i++) { const q = typeof at === 'function' ? at(i * DT) : at; G.sk.speed = Math.hypot(q[0] - p[0], q[2] - p[2]) / DT; p = q; P.update(DT, view(q, extra)); } };
