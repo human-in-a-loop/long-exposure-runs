@@ -52,3 +52,4 @@ import './rides/catapult.js';
 import './rides/snail.js';
 import './rides/pogo.js';
 import './rides/zipline.js';
+import './rides/coaster.js';

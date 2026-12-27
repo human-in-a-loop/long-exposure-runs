@@ -44,7 +44,7 @@ const MOUNTS = { monster: [['thud', 0.4, 0.8, 0], ['honk', 0.36, 0.55, 0.3]], di
   seaplane: [['clack', 0.4, 0.8, 0], ['wings', 0.35, 0.7, 0.2]], submarine: [['clack', 0.45, 0.6, 0], ['thud', 0.3, 0.7, 0.25]], balloon: [['whoosh', 0.4, 0.6, 0], ['whoosh', 0.35, 0.55, 0.5]], pelican: [['wings', 0.5, 0.8, 0], ['gull', 0.3, 0.55, 0.3]],
   cannon: [['clack', 0.4, 0.7, 0], ['thud', 0.3, 0.8, 0.15]], catapult: [['clack', 0.45, 0.55, 0], ['thud', 0.3, 0.7, 0.2]], bubble: [['boing', 0.35, 1.1, 0], ['boing', 0.25, 1.5, 0.18]], dragon: [['whomp', 0.35, 0.6, 0], ['wings', 0.45, 0.5, 0.25]],
   snail: [['clack', 0.2, 0.5, 0], ['boing', 0.18, 0.55, 0.12]], pogo: [['clack', 0.35, 1.25, 0], ['boing', 0.35, 1.0, 0.12]],
-  zip: [['clack', 0.45, 1.15, 0], ['clack', 0.3, 1.5, 0.14]] };
+  zip: [['clack', 0.45, 1.15, 0], ['clack', 0.3, 1.5, 0.14]], coaster: [['clack', 0.45, 0.8, 0], ['clack', 0.35, 1, 0.16], ['whoosh', 0.2, 0.8, 0.3]] };
 const VOICES = { monster: [0.42, 0.28, 0.4, 0.6, 500, 1500], dirtbike: [0.2, 0.3, 1.05, 1.5, 900, 3600], hovercraft: [0.34, 0.2, 0.75, 0.5, 600, 1200], jetski: [0.26, 0.4, 0.85, 1.0, 700, 2400], submarine: [0.18, 0.14, 0.3, 0.25, 260, 500], seaplane: [0.32, 0.3, 1.0, 0.8, 800, 2600] };
 
 /** What each busker plays: steps of the radio's scale, or for the two with drums, which thing gets hit. */

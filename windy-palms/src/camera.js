@@ -44,7 +44,7 @@ export class FollowCamera {
     const U = v.mode === 'ground' ? v.up : UP, ty = P[1] + (KC ? KC.height ?? 1.6 : bw ? -4 : cta ? 2 : sq ? 2.4 : bail ? 0.4 : heli ? 1.7 : wing ? 1.7 : car ? 1.2 : rides ? 1.75 : swims ? 1.5 : 0.95 * U[1]) + (air ? rise * 0.2 : 0) + (v.chute ? 1.1 : 0), k = this.ready ? 1 : 0, sx = damp(22, dt), sy = drop || v.shot || v.chute && v.high ? 1 : damp(air ? 12 : 16, dt), lead = v.shot ? 0 : 0.075 * clamp01(0.3 + 0.7 * U[1]);      // upside down in a loop, the skater's middle hangs below the wheels
     const tx = P[0] + (bw ? -v.f[0] * 30 : bail ? 0 : vx * lead + 0.95 * U[0]), tz = P[2] + (bw ? -v.f[2] * 30 : bail ? 0 : vz * lead + 0.95 * U[2]);      // the whale is looked at about its shoulders, so that more of it fits
     if (!k) { this.t[0] = tx; this.t[1] = ty; this.t[2] = tz; this.dist = wantD; this.pitch = wantP; } else { this.t[0] += (tx - this.t[0]) * sx; this.t[1] += (ty - this.t[1]) * sy; this.t[2] += (tz - this.t[2]) * sx; }
-    const cam = this.cam, T = this.t, yaw = this.yaw + this.orbit;
+    const cam = this.cam, T = this.t, yaw = this.yaw + this.orbit + (KC?.side ?? 0);      // a ride may want to be seen from a little to one side
     // the point we look at runs ahead of the skater: never let it slip through a tight wall
     if (!bail && !swims) { const u = v.up, bx = P[0] + u[0] * 0.5, by = P[1] + u[1] * 0.5, bz = P[2] + u[2] * 0.5, qx = T[0] - bx, qy = T[1] - by, qz = T[2] - bz, ql = Math.hypot(qx, qy, qz); if (ql > 0.05 && this.w.raycast(bx, by, bz, qx / ql, qy / ql, qz / ql, ql + 0.15, hit)) { const s = Math.max(0, hit.t - 0.15) / ql; T[0] = bx + qx * s; T[1] = by + qy * s; T[2] = bz + qz * s; } }
 
