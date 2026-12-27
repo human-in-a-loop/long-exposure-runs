@@ -99,8 +99,9 @@ export class Menu {
 
   // ------------------------------------------------------------------ skater
   skater() {
-    const g = this.ui.g, now = g.settings.look || LOOKS[0]?.id;
-    return [h('h2', {}, 'Who is riding?'), h('div', { class: 'looks', role: 'radiogroup', 'aria-label': 'Skater' }, LOOKS.map((l) => h('button', { type: 'button', class: 'look', role: 'radio', 'aria-checked': String(l.id === now), on: { click: (e) => { this.ui.sound('tap'); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); g.set('look', l.id); } } }, h('strong', {}, l.name), l.tag && h('small', {}, l.tag)))),
+    const g = this.ui.g, now = g.settings.look || LOOKS[0]?.id, book = g.passport?.pages(), jobs = g.records.jobs || 0;
+    const locked = (l) => { const u = l.unlock; if (!u) return ''; if (u.jobs) return jobs >= u.jobs ? '' : `Make ${u.jobs} deliveries (${jobs} so far)`; const need = Math.ceil(u.rank * (book?.total || 1)); return (book?.got || 0) >= need ? '' : `Collect ${need} passport stamps (${book?.got || 0} so far)`; };
+    return [h('h2', {}, 'Who is riding?'), h('div', { class: 'looks', role: 'radiogroup', 'aria-label': 'Skater' }, LOOKS.map((l) => { const why = locked(l); return h('button', { type: 'button', class: why ? 'look locked' : 'look', role: 'radio', 'aria-checked': String(l.id === now), 'aria-disabled': why ? 'true' : null, on: { click: (e) => { if (why) { this.ui.sound('error'); return; } this.ui.sound('tap'); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); g.set('look', l.id); } } }, h('strong', {}, l.name), h('small', {}, why || l.tag || '')); })),
       h('h3', {}, 'Shirt'), this._seg(TOPS.map((t) => [t.id, t.name]), g.settings.top, (v) => g.set('top', v), 'Shirt'), h('h3', {}, 'Stance'), this._seg([[false, 'Regular'], [true, 'Goofy']], !!g.settings.goofy, (v) => g.set('goofy', v), 'Stance'), h('p', { class: 'lead' }, 'Regular leads with the left foot, goofy with the right.')];
   }
 

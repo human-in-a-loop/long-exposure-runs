@@ -39,6 +39,31 @@ export const LOOKS = [
     board: { art: 'mustard', a: 0xe0432e, b: 0xffc22e, c: 0x6da544, wheel: 0x6da544, ply: 0xe9b56a, truck: 0xcdd3dc },
     wear(F, top) { top?.(F, { under: true }); hotdog(F, { sausage: 0xc7452f, bun: 0xdf9c4e, crumb: 0xf8dfae, mustard: 0xffc22e }); if (!top) F.bareArm(-0.03, S(0xf8f3e6, FAB.CLOTH, 0.5)); bottoms(F, { c: 0x8c2f28, m: FAB.CLOTH, wide: 0.86, taper: 0.8, stack: 0.8, len: 0.085 }); F.shoes({ up: 0x6da544, toe: 0xffc22e, sole: 0xf6f1e6, stripe: 0xffffff, collar: 0xffc22e, lace: 0xffffff }); F.hands(S(0xffffff, FAB.CLOTH, 0.3), 1.14); },
   },
+  // ------------------------------------------------------------ outfits earned from the passport; they keep their own clothes on
+  {
+    id: 'cosmo', name: 'Cosmo', tag: 'Been up. Liked it', unlock: { rank: 0.2 }, skin: 0x8d5a3a, hair: 0x1f1a1c, accent: 0xff7a1f,
+    body: { h: 1.02, head: 1.06, sh: 1.04, bulk: 1.08 }, face: { eye: 0x2a1a14, cheek: 0.7, mouth: { kind: 'grin', w: 0.034, y: -0.55, c: 0x5a2628 } },
+    board: { art: 'orbit', a: 0x0d0f24, b: 0xe8ecf4, c: 0xff7a1f, wheel: 0xff7a1f, ply: 0xcdd3dc, truck: 0xf6f1e6 },
+    wear(F) { puffer(F, { c: 0xf2f4f8, seam: 0xff7a1f, rib: 0x8a93a6, lining: 0xff7a1f, zip: 0xff7a1f }); bottoms(F, { c: 0xe4e8f0, m: FAB.CLOTH, wide: 1.2, stack: 1.4, len: 0.08, stripe: 0xff7a1f }); F.shoes({ up: 0xb9c2d0, toe: 0x8a93a6, sole: 0x4a5266, stripe: 0xff7a1f, high: true }); F.hands(S(0xf2f4f8, FAB.CLOTH, 0.3), 1.15); HAIR.buzz(F); HATS.headphones(F, { c: 0xff7a1f, pad: 0xf2f4f8, dot: 0x25c0b7 }); },
+  },
+  {
+    id: 'marina', name: 'Marina Tide', tag: 'Smells faintly of kelp', unlock: { rank: 0.4 }, skin: 0xd9a27a, hair: 0x243a4a, accent: 0x25c0b7,
+    body: { h: 0.98, head: 1.03, leg: 1.04, sh: 0.95, bulk: 0.94, hip: 1.02 }, face: { eye: 0x1f7a8a, cheek: 0.9, lash: 1, mouth: { kind: 'smirk', w: 0.026, y: -0.55, c: 0x7a3a48 } },
+    board: { art: 'rings', a: 0x0a3a4a, b: 0x35e0d0, c: 0xf6f1e6, wheel: 0x35e0d0, ply: 0x1f7a8a, truck: 0xcdd3dc },
+    wear(F) { trackTop(F, { c: 0x17303c, stripe: 0x35e0d0, rib: 0x0c1c26, zip: 0x35e0d0 }); bottoms(F, { c: 0x17303c, m: FAB.CLOTH, stripe: 0x35e0d0, wide: 0.9, taper: 0.8, stack: 0.2 }); F.shoes({ up: 0x25c0b7, toe: 0x17303c, sole: 0xf6f1e6, stripe: 0xf6f1e6 }); F.hands(S(0x17303c, FAB.RUBBER, 0.2)); HAIR.bun(F, {}); HATS.glasses(F, { c: 0x35e0d0, lens: 0x9fe8ff, r: 0.042, e: 2.2 }); },
+  },
+  {
+    id: 'courier', name: 'Speedy Sal', tag: 'Your parcel is nearly there', unlock: { jobs: 5 }, skin: 0xc68a62, hair: 0x6a2a1a, accent: 0xf6c738,
+    body: { h: 0.96, head: 1.05, leg: 1.02, sh: 1.0, bulk: 1.0 }, face: { eye: 0x3a2214, cheek: 1.0, freckles: 1, mouth: { kind: 'grin', w: 0.036, y: -0.55, c: 0x6e2a2c } },
+    board: { art: 'pins', a: 0x1f5a3a, b: 0xf6c738, c: 0xf6f1e6, wheel: 0xf6c738, ply: 0x2f8a5a, truck: 0x3a3640 },
+    wear(F) { tee(F, { c: 0xf6c738, trim: 0x1f5a3a }); F.bareArm(-0.03); bottoms(F, { c: 0x1f5a3a, m: FAB.CLOTH, len: F.j.thighL[1] - 0.2, wide: 1.05, trim: 0xf6c738, pocket: 0x17462d }); F.bareLeg(F.j.thighL[1] - 0.14, [[2, F.skin], [F.j.shinL[1] - 0.1, S(0xf6f1e6, FAB.RIB, 0.3)]]); F.shoes({ up: 0x3a3640, toe: 0xf6c738, sole: 0xf6f1e6, stripe: 0xf6c738, high: true }); F.hands(); HAIR.slick(F); HATS.visor(F, { c: 0x1f5a3a, brim: 0xf6c738 }); },
+  },
+  {
+    id: 'mayor', name: 'The Mayor', tag: 'Ran unopposed. Still nervous', unlock: { rank: 0.62 }, skin: 0xe0ac84, hair: 0xd9d4cc, accent: 0xf2c02e,
+    body: { h: 1.0, head: 1.02, torso: 1.05, sh: 1.08, bulk: 1.12, belly: 0.3 }, face: { eye: 0x2f4a7a, cheek: 1.1, moustache: 1, mouth: { kind: 'grin', w: 0.034, y: -0.55, c: 0x6e2a2c } },
+    board: { art: 'flames', a: 0x3a2a08, b: 0xf2c02e, c: 0xfff4c0, wheel: 0xf2c02e, ply: 0xd9a520, truck: 0xf2e6b0 },
+    wear(F) { trackTop(F, { c: 0xe0ac20, stripe: 0xfff4c0, rib: 0x9a7410, zip: 0xfff4c0 }); bottoms(F, { c: 0xe0ac20, m: FAB.CLOTH, stripe: 0xfff4c0, wide: 1.08, taper: 0.9, stack: 0.8 }); F.shoes({ up: 0xf2c02e, toe: 0xfff4c0, sole: 0xfff4e0, stripe: 0x9a7410 }); F.hands(); HAIR.slick(F); HATS.glasses(F, { c: 0xf2c02e, lens: 0x3a2a08, r: 0.038 }); },
+  },
 ];
 
 /** What the player can put on over anybody's trousers. */
