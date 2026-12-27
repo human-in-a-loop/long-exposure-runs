@@ -11,6 +11,7 @@ import { TRICKS, GRABS, GRINDS, pickTrick, dir8 } from './tricks.js';
 import { hopOff, hopOn, walk } from './foot.js';
 import { enter, swim } from './swim.js';
 import { mount, dismount, ride, leave, round, steedNear } from './ride.js';
+import { RIDEKIT } from '../packs/registry.js';
 import { swimBeluga } from './beluga.js';
 import { rideTrain } from './rail.js';
 import { drive, bump } from './drive.js';
@@ -93,7 +94,7 @@ export class Skater {
     if (this.boots > 0 && (this.boots -= dt) <= 0) { this.boots = 0; this.emit('bootsOff', {}); }
     if (this.mode === 'foot' && this.foot.air > 0 && !this.foot.horse && !(this.boots > 0) && this.v[1] < -16 && height(this) > 55) hopOn(this);    // too far to fall on foot: the board goes under the feet
     if (this.mode !== 'air') { this.shot = null; this.chute = false; this.high = false; this.shouted = false; this.beam = null; this.altT = 0; } if (this.guard > 0) this.guard -= dt; for (const h of this.steeds) if (h.sky > 0) h.sky -= dt; this.steed = this.steeds.length ? steedNear(this) : null;
-    if (this.foot) { const n = clamp(Math.ceil(this.speed * dt / 0.12), 1, 4); for (let i = 0; i < n && this.foot; i++) { const o = this.foot; (o.horse ? RIDE[o.horse.kind] || ride : o.swim ? swim : walk)(this, dt / n, inp); } if (this.foot?.thrown) { const hurt = this.foot.bucked, side = Math.sin(this.foot.yaw); this.foot.thrown = this.foot.bucked = false; dismount(this); if (hurt) this.fling(side * 5 + 2, 7.5, Math.cos(this.foot?.yaw || 0) * 5); } this._world(dt); return; }
+    if (this.foot) { const n = clamp(Math.ceil(this.speed * dt / 0.12), 1, 4); for (let i = 0; i < n && this.foot; i++) { const o = this.foot; (o.horse ? RIDE[o.horse.kind] || RIDEKIT[o.horse.kind]?.step || ride : o.swim ? swim : walk)(this, dt / n, inp); } if (this.foot?.thrown) { const hurt = this.foot.bucked, side = Math.sin(this.foot.yaw); this.foot.thrown = this.foot.bucked = false; dismount(this); if (hurt) this.fling(side * 5 + 2, 7.5, Math.cos(this.foot?.yaw || 0) * 5); } this._world(dt); return; }
 
     const load = inp.padOn && (this.mode !== 'air') && inp.padY < -0.3 ? clamp01((-inp.padY - 0.2) / 0.6) : 0;
     this.crouch += (load - this.crouch) * damp(load > this.crouch ? 16 : 10, dt);

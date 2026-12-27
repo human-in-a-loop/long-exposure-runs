@@ -1,4 +1,6 @@
 // The city map: a poster drawn once from the same numbers the city is built from.
+import { PLACES } from '../packs/registry.js';
+import { LANDS } from '../packs/lands.js';
 import { ROADS, BLOCKS, PLOTS, EL, RIBBONS, DOME, LETTERS, PIER, WHEEL, DAM, RIVER, BEACH, CITY, BOUNDS, SOUTH, hillY } from '../world/layout.js';
 import { FIELDS } from '../world/spud.js';
 import { LINES, TRACKS } from '../world/rail.js';
@@ -126,6 +128,11 @@ export function drawChart(k = 0.22) {
     else if (I.id === 'bones') { g.strokeStyle = inner; g.lineWidth = 9; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(I.x - 46 + i * 10, I.z - 40); g.lineTo(I.x - 46 + i * 10, I.z - 16); g.stroke(); } disc(I.x + 58, I.z - 28, 11, inner); g.strokeStyle = '#8a6a48'; g.lineWidth = 12; g.beginPath(); g.moveTo(I.x - 52, I.z + 32); g.lineTo(I.x + 48, I.z + 32); g.stroke(); }
     else { for (const [dx, dz, r] of [[40, -50, 40], [-60, -100, 26], [122, 42, 22], [-20, 128, 17], [92, -122, 14]]) disc(I.x + dx, I.z + dz, r, '#8f3f2e'); g.strokeStyle = inner; g.lineWidth = 18; g.beginPath(); g.moveTo(I.x - 34, I.z + 5); g.quadraticCurveTo(I.x - 70, I.z + 80, I.x + 20, I.z + 95); g.quadraticCurveTo(I.x + 40, I.z + 150, I.x - 22, I.z + 186); g.stroke(); }
   }
+  // the add-on places: islands in their own colours, the realms in the sky as clouds
+  for (const P of PLACES) {
+    if (P.kind === 'island') { const S = LANDS.find((l) => l.id === P.id), [fill, inner] = P.look || ['#8aa84a', '#3f6a30']; ring(Array.from({ length: 90 }, (_, i) => { const a = i / 90 * Math.PI * 2, r = isleRadius(S, a); return [S.x + Math.cos(a) * r, S.z + Math.sin(a) * r]; }), fill, C.sand, 55); if (P.chart) P.chart(g, S, disc, inner); else disc(S.x, S.z, S.r * 0.34, inner); }
+    else if (P.kind === 'sky') { for (const [dx, dz, r] of [[0, 0, 0.62], [-0.55, 0.14, 0.44], [0.55, 0.1, 0.46], [0.16, -0.32, 0.4]]) disc(P.x + dx * P.r, P.z + dz * P.r, r * P.r, 'rgba(255,255,255,.82)'); }
+  }
   byRail(g, 60);
   g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 70, 0, 7); g.fill();
   const label = (t, x, z, size, c, font = 'Bungee') => { g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
@@ -135,6 +142,8 @@ export function drawChart(k = 0.22) {
   const ABOVE = { moss: 920, falls: 640, mesa: 900 };
   for (const I of ISLES) { const z = ABOVE[I.id] ? I.z - ABOVE[I.id] : I.z + Math.max(I.r * 1.12, 540); const size = (I.tribe ? 138 : 118) * GROWN, half = I.name.length * size * 0.38 + 60, x = Math.min(CHART[2] - half, Math.max(CHART[0] + half, I.x));      // never off the edge
     label(I.name, x, z, size, C.road); if (I.tribe) label(I.tribe, x, z + 124 * GROWN, 92 * GROWN, '#ffe9b8', 'Barlow Condensed'); }
+  for (const P of PLACES) { if (P.kind === 'deep') continue; const S = P.kind === 'island' ? LANDS.find((l) => l.id === P.id) : P, size = 110 * GROWN, half = P.name.length * size * 0.38 + 60, x = Math.min(CHART[2] - half, Math.max(CHART[0] + half, S.x)), z = P.labelAbove ? S.z - P.labelAbove : S.z + Math.max(S.r * 1.12, 500);
+    label(P.name, x, z, size, P.kind === 'sky' ? '#e6f4ff' : C.road); if (P.kind === 'sky') label('IN THE SKY', x, z + 110 * GROWN, 80 * GROWN, '#cfe8ff', 'Barlow Condensed'); }
   return cv;
 }
 
@@ -159,6 +168,7 @@ export function drawBed(k = 0.22) {
   const ring = (pts, fill, rim, wd) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.strokeStyle = rim; g.lineWidth = wd; g.stroke(); g.fillStyle = fill; g.fill(); };
   ring(Array.from({ length: 140 }, (_, i) => shoreAt(i / 140 * Math.PI * 2)), '#b9a98a', C.sand, 30);
   for (const I of ISLES) ring(Array.from({ length: 90 }, (_, i) => { const a = i / 90 * Math.PI * 2, r = isleRadius(I, a); return [I.x + Math.cos(a) * r, I.z + Math.sin(a) * r]; }), '#b9a98a', C.sand, 30);
+  for (const S of LANDS) ring(Array.from({ length: 90 }, (_, i) => { const a = i / 90 * Math.PI * 2, r = isleRadius(S, a); return [S.x + Math.cos(a) * r, S.z + Math.sin(a) * r]; }), '#b9a98a', C.sand, 30);
   for (const [px, pz, r] of BRINE.pools) { g.fillStyle = '#8fe0c0'; g.beginPath(); g.arc(BRINE.x + px, BRINE.z + pz, r * 0.8, 0, 7); g.fill(); }
   g.fillStyle = 'rgba(16,44,70,.85)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 62, 0, 7); g.fill();
   const label = (t, x, z, size, c, font = 'Bungee') => { size *= GROWN; g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
@@ -168,5 +178,6 @@ export function drawBed(k = 0.22) {
   label('Mirror Pools', BRINE.x, BRINE.z - 320, 100, '#baf5dc'); label('100 m', BRINE.x, BRINE.z - 220, 76, '#cfeff0', 'Barlow Condensed');
   label('Cave', CAVE.x, CAVE.z + 130, 92, '#8ff0ff'); label('Windy Palms', 30, -40, 130, '#fff4e2');
   for (const I of ISLES) label(I.name, I.x, I.z, 92, '#fff4e2');
+  for (const P of PLACES) { if (P.kind === 'island') { const S = LANDS.find((l) => l.id === P.id); label(P.name, S.x, S.z, 92, '#fff4e2'); } else if (P.kind === 'deep') label(P.name, P.x, P.z, 92, '#baf5dc'); }
   return cv;
 }

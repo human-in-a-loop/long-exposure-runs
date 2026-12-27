@@ -91,7 +91,7 @@ const f = (v) => v.toFixed(4), VBODY = /* glsl */`{ vec3 q = transformed, n = ob
   if (L > .5) vEmit = L < 1.5 ? vDye.rgb * mix(.3, 2.6, uNight) : vDye.rgb * (uNight * .7 + iGlow.x * 1.5);
   transformed = turned(q * iPos.w) + iPos.xyz; objectNormal = turned(n); }`;
 const SPEC = { iPos: [4, 'f32'], iTurn: [4, 'f32'], iSpin: [4, 'f32'], iGlow: [2, 'f32'], iC1: [4, 'u8'], iC2: [4, 'u8'] };
-const make = (shape, name, max, crease) => new Batch(shape.geometry(crease), shapeMaterial({ name, head: VHEAD, body: VBODY, wrap: 0.2, rim: 0.45 }), max, SPEC);
+export const make = (shape, name, max, crease) => new Batch(shape.geometry(crease), shapeMaterial({ name, head: VHEAD, body: VBODY, wrap: 0.2, rim: 0.45 }), max, SPEC);
 /** A delta wing on an A-frame, its origin at the feet of whoever carries it. */
 function hangGlider() {
   const s = new Shape(), A = { slot: 1, gloss: 0.2 }, B = { slot: 2, gloss: 0.2 }, TUBE = { c: 0xd8dde2, gloss: 0.85 }, WIRE = { c: 0x2a2730, gloss: 0 }, nose = [0, 2.3, 1.35], tail = [0, 2.3, -1.15];

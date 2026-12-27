@@ -1,6 +1,8 @@
 // The cars and helicopters anyone may take: where they stand, how they move while driven, left alone or shown again in a replay, and how they are drawn.
 import { G } from './render/globals.js';
 import { garage, AXLES } from './life/rides.js';
+import { RIDEKIT } from './packs/registry.js';
+import { packViews, packSpots } from './packs/garage.js';
 import { SHADOW, BEAM } from './life/decals.js';
 import { ISLES, jetty, along } from './world/isle.js';
 import { SINK, spring } from './core/ride.js';
@@ -61,11 +63,12 @@ export const suits = (pads) => pads.map((q, i) => ({ id: `jet${i}`, name: SUITS[
 
 export class Rides {
   constructor(world, life, pads = []) {
-    const all = [...RIDES, ...gliders(pads), ...suits(pads)], count = (k) => all.filter((r) => r.kind === k).length;
+    const all = [...RIDES, ...gliders(pads), ...suits(pads), ...packSpots()], count = (k) => all.filter((r) => r.kind === k).length;
     this.w = world; this.life = life; this.t = 0; this.home = new Map(); const hulls = (k) => all.filter((r) => r.hull === k).length; this.batch = garage(count('car'), count('heli'), count('glider'), count('boat') - all.filter((r) => r.hull).length, count('jet'), { speed: hulls('speed'), yacht: hulls('yacht'), tanker: hulls('tanker'), kayak: hulls('kayak'), surf: count('surf') }); this.chute = null;
     /** What the skater can get into. */
-    this.list = all.map((r) => { const q = { ...r, gone: r.kind === 'squid' || r.kind === 'beluga', p: r.kind === 'boat' || r.kind === 'squid' || r.kind === 'beluga' ? r.at.slice(0, 3) : this._ground(r.kind === 'surf' ? [r.at[0], r.at[1] + 2, r.at[2]] : r.at), yaw: r.at[3] * Math.PI / 180, f: null, up: null, sky: 0, roll: 0, turn: 0, hum: 0, heave: 0, was: 0, brake: 0, q: [0, 0, 0, 1] }; this._rest(q); this.home.set(q.id, { p: [...q.p], yaw: q.yaw }); return q; });
+    this.list = all.map((r) => { const q = { ...r, gone: r.kind === 'squid' || r.kind === 'beluga' || !!r.gone, p: r.kind === 'boat' || r.kind === 'squid' || r.kind === 'beluga' || RIDEKIT[r.kind]?.floats || RIDEKIT[r.kind]?.air ? r.at.slice(0, 3) : this._ground(r.kind === 'surf' ? [r.at[0], r.at[1] + 2, r.at[2]] : r.at), yaw: r.at[3] * Math.PI / 180, f: null, up: null, sky: 0, roll: 0, turn: 0, hum: 0, heave: 0, was: 0, brake: 0, q: [0, 0, 0, 1] }; this._rest(q); this.home.set(q.id, { p: [...q.p], yaw: q.yaw }); return q; });
     life?.r?.scene?.add(...Object.values(this.batch).map((q) => q.mesh)); if (life) life.garage = this;
+    this.views = packViews(this.list); for (const v of this.views) life?.r?.scene?.add(v.mesh);
     // nobody stands about where something is parked
     const free = (q) => this.list.every((h) => (q.x - h.p[0]) ** 2 + (q.z - h.p[2]) ** 2 > 20 || Math.abs(q.y - h.p[1]) > 3), C = life?.crowd; if (C?.stands) { C.stands = C.stands.filter(free); C.posts = C.posts.filter(free); }
   }
@@ -121,7 +124,7 @@ export class Rides {
   }
   draw(seen, eye, shadow) {
     const n = { car: 0, heli: 0, glider: 0, boat: 0, surf: 0, speed: 0, yacht: 0, tanker: 0, kayak: 0, paddle: 0, squid: 0, jet: 0, chute: 0 }, dark = G.uNight.value > 0.05; for (const h of this.list) {
-      if (h.x === undefined || h.gone || h.kind === 'beluga') continue; const look = h.hull || h.kind, far = FAR[look], d = Math.hypot(h.x - eye.x, h.z - eye.z), fade = clamp01((far - d) / 14); if (fade <= 0 || !seen(h.x, h.z, h.kind === 'squid' ? 16 : h.hull ? hullOf(h).len + 4 : 3.4)) continue; const D = this.batch[look].data, j = n[look]++, i = j * 4;
+      if (h.x === undefined || h.gone || h.kind === 'beluga' || RIDEKIT[h.kind]) continue; const look = h.hull || h.kind, far = FAR[look], d = Math.hypot(h.x - eye.x, h.z - eye.z), fade = clamp01((far - d) / 14); if (fade <= 0 || !seen(h.x, h.z, h.kind === 'squid' ? 16 : h.hull ? hullOf(h).len + 4 : 3.4)) continue; const D = this.batch[look].data, j = n[look]++, i = j * 4;
       D.iPos[i] = h.x; D.iPos[i + 1] = h.y; D.iPos[i + 2] = h.z; D.iPos[i + 3] = fade; for (let a = 0; a < 4; a++) D.iTurn[i + a] = h.q[a]; D.iSpin[i] = h.roll; D.iSpin[i + 1] = h.kind === 'car' ? h.turn : 0; D.iSpin[i + 2] = h.kind === 'heli' ? h.turn : 0; D.iSpin[i + 3] = h.kind === 'car' ? h.heave : 0; D.iGlow[j * 2] = h.brake; D.iGlow[j * 2 + 1] = h.kind === 'heli' ? h.hum : 0; dye(D.iC1, i, h.c1); dye(D.iC2, i, h.c2);
       if (d < 200 && h.kind !== 'boat' && h.kind !== 'squid' && this.w.raycast(h.x, h.y + 0.8, h.z, 0, -1, 0, 60, _h) && _h.ny > 0.86) { const up = Math.max(0, h.y - _h.y), s = fade * clamp01(1.15 - up / 60); if (h.kind === 'car') shadow(h.x, _h.y + 0.02, h.z, h.dir, 0.93 * s, 2.7 * s, 0.75 + up, SHADOW); else if (h.kind === 'glider') shadow(h.x, _h.y + 0.02, h.z, h.dir, 3.6 * s, 1.3 * s, 1.4 + up, SHADOW); else { shadow(h.x, _h.y + 0.02, h.z, h.dir, 0.85 * s, 1.7 * s, 1.2 + up, SHADOW); if (h.hum > 0.4) shadow(h.x, _h.y + 0.022, h.z, h.dir, 2.1 * s, 2.1 * s, 2.7 + up, SHADOW); } }
       if (dark && h.on && _h.ny > 0.9 && h.alt < 6) { const a = Math.sin(h.dir), b = Math.cos(h.dir), l = 8; shadow(h.x + a * (l + 2.3), h.y - h.alt + 0.05, h.z + b * (l + 2.3), h.dir, 3.2, l, 1, BEAM); }
@@ -129,6 +132,7 @@ export class Rides {
     for (const h of this.list) if (h.hull === 'kayak' && h.x !== undefined && !h.capsized && Math.hypot(h.x - eye.x, h.z - eye.z) < 320) this._paddle(h, n.paddle++);
     if (this.chute) { const v = this.chute, D = this.batch.chute.data, k = this.open * this.open * (3 - 2 * this.open); quatFromFrame(_q, [v.v[0] * -0.02, 1, v.v[2] * -0.02], [Math.sin(this.t * 0.7) * 0.05, 0, 1]); D.iPos[0] = v.p[0]; D.iPos[1] = v.p[1] + 0.1; D.iPos[2] = v.p[2]; D.iPos[3] = Math.max(0.05, k); for (let a = 0; a < 4; a++) { D.iTurn[a] = _q[a]; D.iSpin[a] = 0; } D.iGlow[0] = D.iGlow[1] = 0; dye(D.iC1, 0, SHIRT[0]); dye(D.iC2, 0, SHIRT[1]); n.chute = 1; }
     for (const k in n) this.batch[k].flush(n[k]);
+    for (const v of this.views) v.draw(this.list, eye, seen, shadow, this.w, this.t);
   }
 }
 const _p = [0, 0, 0, 1], mulQuat = (o, a, b) => { qMul(o, 0, a, 0, b, 0); return o; };

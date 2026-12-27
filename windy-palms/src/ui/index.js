@@ -1,4 +1,5 @@
 // The interface: ties fingers, keys and gamepad to the game's input, and the game's events to the screen.
+import { RIDEKIT } from '../packs/registry.js';
 import { h } from './dom.js';
 import { Touch } from './touch.js';
 import { Keys } from './keys.js';
@@ -53,7 +54,7 @@ export class UI {
   // ------------------------------------------------------------------ used by the pieces
   get mode() { return this.g.view?.mode; }
   /** Up and down are in the player's hands. */
-  get flies() { return this.g.view?.kind === 'heli' || this.g.view?.kind === 'squid' || this.g.view?.kind === 'beluga' || this.g.view?.kind === 'jet'; }
+  get flies() { return this.g.view?.kind === 'heli' || this.g.view?.kind === 'squid' || this.g.view?.kind === 'beluga' || this.g.view?.kind === 'jet' || !!RIDEKIT[this.g.view?.kind]?.updown; }
   /** In the water, where up and down have buttons of their own. */
   get sinks() { const v = this.g.view; return !!v?.swim && !v.mount; }
   /** What those buttons say: -1 dive, 1 up. */
@@ -66,7 +67,7 @@ export class UI {
   travel(s) { this.g.place({ spawn: s.id }); this.resume(); this.sound('travel'); this.hud.skipArea = s.name; this.hud.banner('area', s.name, '', 1900); }
   diveTo(s) { this.g.diveAt(s.x, s.y, s.z, s.yaw); this.resume(); this.sound('travel'); this.hud.banner('area', s.name, 'Hold the down arrow to go deeper.', 2600); this.hud.skipArea = ''; }
   toHorse() { const h = this.g.toHorse(); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, 'Tap the horse button to climb on.', 2600); this.hud.skipArea = ''; }
-  toRide(kind) { const h = this.g.toRide(kind); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, h.kind === 'surf' ? 'Pick up the board, walk in and paddle out.' : h.hull === 'kayak' ? 'Tap the boat button, then follow the river down.' : h.wild ? 'Tap the horse button, then tap every time they buck.' : kind === 'car' ? 'Tap the car button to get in.' : h.kind === 'boat' ? 'Tap the boat button to cast off.' : kind === 'glider' ? 'Tap the glider button to pick it up.' : 'Tap the helicopter button to climb in.', 2600); this.hud.skipArea = ''; }
+  toRide(kind) { const h = this.g.toRide(kind); this.resume(); this.sound('travel'); this.hud.banner('area', h.name, RIDEKIT[kind]?.arrive || (RIDEKIT[kind] ? RIDEKIT[kind].near[3] : '') || (h.kind === 'surf' ? 'Pick up the board, walk in and paddle out.' : h.hull === 'kayak' ? 'Tap the boat button, then follow the river down.' : h.wild ? 'Tap the horse button, then tap every time they buck.' : kind === 'car' ? 'Tap the car button to get in.' : h.kind === 'boat' ? 'Tap the boat button to cast off.' : kind === 'glider' ? 'Tap the glider button to pick it up.' : 'Tap the helicopter button to climb in.'), 2600); this.hud.skipArea = ''; }
   toRoof() { const q = this.g.toRoof(); if (!q) return; this.resume(); this.sound('travel'); this.hud.banner('area', q.name, 'The hang glider is up here. Or just walk off.', 3200); this.hud.skipArea = ''; }
   summonSquid() { this.resume(); if (!this.g.summonSquid()) return; this.sound('travel'); this.hud.banner('area', 'Tiny, the colossal squid', 'Twice as fast now, and nothing with teeth will come near.', 3600); this.hud.skipArea = ''; }
   rainWhales() { this.resume(); this.g.rainWhales(); }
@@ -75,7 +76,7 @@ export class UI {
   toTrain(line) { const q = this.g.toTrain(line); this.resume(); if (!q) return; this.sound('travel'); this.hud.banner('area', q.name, q.sub, 3200); this.hud.skipArea = ''; }
   callTsunami() { this.resume(); this.g.callTsunami(); }
   toFront() { this.resume(); this.sound('travel'); this.hud.skipArea = 'Northreach'; this.g.toFront(); }
-  causeChaos() { this.resume(); this.g.causeChaos(); }
+  causeChaos(id) { this.resume(); this.g.causeChaos(id); }
   toWater() { this.g.toWater(); this.resume(); this.sound('travel'); this.hud.banner('area', 'Water', 'Walk in and swim.', 2200); }
   tryDare(d) { this.g.toDare(d.id); this.resume(); this.sound('travel'); this.hud.skipArea = d.place; this.hud.banner('area', d.place, d.text, 4200); }
   replayNow() { if (!this.g.canReplay || this.g.startReplay() === false) this.hud.toast('Skate a little first, then watch it back', 'replay'); else this._sync(); }

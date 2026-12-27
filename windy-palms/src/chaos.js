@@ -1,5 +1,6 @@
 // Trouble, at no particular time: a twister, a flying saucer, burning rocks, a rubber duck the size of a house, moon gravity,
 // rockets on the board, rubber streets and drivers who have had enough. Usually one thing at a time, sometimes two.
+import { TROUBLES } from './packs/registry.js';
 import { clamp, damp, wrapPi } from './core/math.js';
 
 /** Seconds of play before the first trouble, and between one lot and the next. */
@@ -14,7 +15,11 @@ export const TROUBLE = {
   bounce: { title: 'Rubber city', sub: 'Everything bounces', secs: 14 },
   riot: { title: 'Road rage', sub: 'The drivers have had enough', secs: 18 },
 };
-const HOP = 1.15, _h = {};
+const HOP = 1.15, _h = {}, NO_HERD = { set() {}, flush() {}, mesh: { visible: false } };
+/** Anything that can happen, by name: the ones here and the add-on packs'. */
+const info = (id) => TROUBLE[id] || TROUBLES[id];
+/** The add-on troubles that belong in a zone, besides its own. where: zone ids, or '*' for anywhere there is a zone. */
+const packsIn = (zone) => Object.values(TROUBLES).filter((t) => t.where === '*' || t.where?.includes(zone.id)).map((t) => t.id);
 
 export class Chaos {
   /** world: CollisionWorld; bounds: [x0, z0, x1, z1]; whales: the Whales, whose craters are shared. */
@@ -26,34 +31,41 @@ export class Chaos {
   _between([a, b]) { return a + (b - a) * this.rand(); }
   /** Out of a shuffled bag, so that everything gets its turn before anything comes back. */
   _pick() {
-    if (!this.bag.length) { this.bag = Object.keys(TROUBLE); for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } }
+    if (!this.bag.length) { this.bag = Object.keys(TROUBLE).concat(Object.keys(TROUBLES)); for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } }
     return this.bag.pop();
   }
   /** Start this one, or whichever comes out of the bag. zone: where it belongs, if it started by itself; it stops when you leave. */
   start(id, zone = null) {
-    id ||= this._pick(); if (!id || this.has(id)) return false; this.now.push({ id, t: 0, secs: TROUBLE[id].secs, zone: zone?.id });
-    this.events.push({ type: 'chaos', id, title: TROUBLE[id].title, sub: TROUBLE[id].sub, where: zone && zone.id !== 'city' ? zone.name : '' }); return true;
+    id ||= this._pick(); if (!id || this.has(id) || !info(id)) return false; this.now.push({ id, t: 0, secs: info(id).secs, zone: zone?.id });
+    this.events.push({ type: 'chaos', id, title: info(id).title, sub: info(id).sub, where: zone && zone.id !== 'city' ? zone.name : '' }); return true;
   }
   /** Where the player is now: a zone (core/zones.js), null out at sea, or left alone for anything anywhere. */
   moveTo(zone) {
-    if (zone === this.zone) return; const fresh = this.zone !== undefined && zone?.chaos.length; this.zone = zone; if (fresh) this.wait = Math.min(this.wait, 5);
+    if (zone === this.zone) return; const fresh = this.zone !== undefined && zone && (zone.chaos.length || packsIn(zone).length); this.zone = zone; if (fresh) this.wait = Math.min(this.wait, 5);
     for (const e of this.now) if (e.zone && e.zone !== zone?.id) e.done = true;
   }
   /** One of the things that happen here. */
-  _local() { const list = this.zone.chaos.filter((id) => !this.has(id)); return list[Math.floor(this.rand() * list.length)]; }
+  _local() { const all = this.zone.chaos.concat(packsIn(this.zone)), list = all.filter((id) => !this.has(id)); return list[Math.floor(this.rand() * list.length)] || all[0]; }
   /** Everything off at once. */
-  stop(sk) { this.now = []; if (sk) { sk.grav = 1; sk.bouncy = sk.boost = false; sk.beam = null; } }
+  stop(sk) { for (const e of this.now) this._end(e, sk); this.now = []; if (sk) { sk.grav = 1; sk.bouncy = sk.boost = false; sk.beam = null; } }
 
   /** sk: the player's Skater; heading: the way the camera looks. */
   update(dt, sk, heading = 0) {
     if (dt <= 0) return;
     if (this.on && this.zone !== null && (this.wait -= dt) <= 0) {
-      this.wait = this._between(EVERY); const Z = this.zone, one = () => (Z ? Z.chaos.length && this.start(this._local() || Z.chaos[0], Z) : this.start()); one(); if (this.rand() < 0.25) one(); }
-    for (const e of this.now) { if (e.done) continue; e.t += dt; this[`_${e.id}`]?.(e, dt, sk, heading); if (e.t >= e.secs) e.done = true; }
-    if (this.now.some((e) => e.done)) { if (this.now.some((e) => e.done && e.id === 'ufo')) sk.beam = null; this.now = this.now.filter((e) => !e.done); }
+      this.wait = this._between(EVERY); const Z = this.zone, one = () => { if (!Z) return this.start(); const id = this._local(); return !!id && this.start(id, Z); }; one(); if (this.rand() < 0.25) one(); }
+    for (const e of this.now) { if (e.done) continue; e.t += dt; if (TROUBLES[e.id]) TROUBLES[e.id].update?.(this._c(e, sk, heading), dt); else this[`_${e.id}`]?.(e, dt, sk, heading); if (e.t >= e.secs) e.done = true; }
+    if (this.now.some((e) => e.done)) { if (this.now.some((e) => e.done && e.id === 'ufo')) sk.beam = null; for (const e of this.now) if (e.done) this._end(e, sk); this.now = this.now.filter((e) => !e.done); }
     sk.grav = this.has('moon') ? 0.27 : 1; sk.bouncy = this.has('bounce'); sk.boost = this.has('rocket');
   }
 
+  /** What an add-on trouble is handed: the event's own state (e), the skater, the ground, and the game's side (this.ctx). */
+  _c(e, sk, heading = 0) {
+    const game = this.ctx || {};
+    return { toast: () => {}, sound: () => {}, shake: () => {}, add: (o) => o, ...game, e, sk, p: sk?.p, world: this.w, rand: this.rand, heading, bounds: this.zone?.box || this.bounds,
+      ground: (x, z, or) => this._y(x, z, or), event: (ev) => this.events.push(ev), herd: (name, make, max = 16, opts) => game.herd?.(`${e.id}:${name}`, make, max, opts) || NO_HERD };
+  }
+  _end(e, sk) { const T = TROUBLES[e.id]; if (!T) return; const c = this._c(e, sk); T.end?.(c); c.cleared?.(e.id); }
   /** The height of whatever is on top at (x, z): roof, street or water. */
   _y(x, z, or) { const hit = this.w.raycast(x, 420, z, 0, -1, 0, 520, _h), wy = this.w.waterAt(x, z), y = Math.max(hit ? _h.y : -1e9, wy); return y > -1e3 ? y : or; }
   _in(x, i) { const B = this.zone?.box || this.bounds; return clamp(x, B[i] + 6, B[i + 2] - 6); }

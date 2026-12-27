@@ -3,7 +3,7 @@
 //
 // `p` is the middle of its head. o.sp: metres a second forwards, o.auto: it is steering, o.rise: taking you back up.
 import { v3, set, copy, clamp, damp, wrapPi } from './math.js';
-import { CAVE, ISLE, ISLES, beyond, isleBeyond, seabed, caveE, atMouth, radius } from '../world/isle.js';
+import { CAVE, ISLE, ALL_ISLES, beyond, isleBeyond, seabed, caveE, atMouth, radius } from '../world/isle.js';
 import { WATER_Y } from '../world/layout.js';
 import { dismount } from './ride.js';
 
@@ -49,7 +49,7 @@ export function dive(s, dt, inp) {
   }
   // the island, the bottom and the top
   const b = beyond(p[0], p[2]), least = keep(p[1]); if (b < least) { const dx = p[0] - ISLE.x, dz = p[2] - ISLE.z, l = Math.hypot(dx, dz) || 1, k = Math.min(least - b, 72 * dt); p[0] += dx / l * k; p[2] += dz / l * k; if (b < least - 6) { p[1] += 7 * dt; o.sp *= 0.96; } }
-  for (const I of ISLES) {
+  for (const I of ALL_ISLES) {
     const dx = p[0] - I.x, dz = p[2] - I.z; if (Math.abs(dx) > I.r + 250 || Math.abs(dz) > I.r + 250) continue;
     const ib = isleBeyond(I, p[0], p[2]), room = keep(p[1]); if (ib < room) { const l = Math.hypot(dx, dz) || 1, k = Math.min(room - ib, 72 * dt); p[0] += dx / l * k; p[2] += dz / l * k; o.sp *= 0.98; }
   }

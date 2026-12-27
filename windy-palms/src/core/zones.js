@@ -1,6 +1,8 @@
 // What goes on where. The city keeps its falling whales, rubber streets, rockets, road rage and the duck. The twisters,
 // burning rocks, visitors and thin air have each moved out to an island of their own. Out on open water the sea makes
 // its own trouble (core/predators.js and world/seas.js).
+import { PLACES } from '../packs/registry.js';
+import { LANDS } from '../packs/lands.js';
 import { ISLES, isleBeyond, offshore } from '../world/isle.js';
 import { BOUNDS } from '../world/layout.js';
 
@@ -22,8 +24,20 @@ const REACH = 90;                                                           // t
 const BOX = Object.fromEntries(ISLES.map((I) => [I.id, [I.x - I.r - 40, I.z - I.r - 40, I.x + I.r + 40, I.z + I.r + 40]]));
 const HERE = Object.fromEntries(Object.entries(ZONES).map(([id, z]) => [id, { id, ...z, box: id === 'city' ? BOUNDS : BOX[id] }]));
 
-/** The zone at (x, z), or null out on open water. Always the same object for the same zone. */
-export function zoneAt(x, z) {
+/** An add-on place's zone, made the first time it is asked for. */
+const packZone = (P) => HERE[P.id] || (HERE[P.id] = { id: P.id, name: P.name, tag: P.tag, sub: P.sub, chaos: P.chaos || [], ...(P.whales ? { whales: P.whales } : {}), pack: P });
+/** The add-on place round (x, y, z): an island's shore, a realm in the sky while you are up there, or one on the sea floor while you are down there. */
+function packAt(x, z, y) {
+  for (const P of PLACES) {
+    if (P.kind === 'island') { const S = LANDS.find((l) => l.id === P.id); if (Math.hypot(x - S.x, z - S.z) < S.r * 1.2 + REACH * 0.7) return packZone(P); }
+    else if (Math.hypot(x - P.x, z - P.z) < P.r + 40 && (P.kind === 'sky' ? y > P.floor : y < -9)) return packZone(P);
+  }
+  return null;
+}
+
+/** The zone at (x, z) and height y, or null out on open water. Always the same object for the same zone. */
+export function zoneAt(x, z, y = 0) {
+  const pack = packAt(x, z, y); if (pack) return pack;
   for (const I of ISLES) if (Math.hypot(x - I.x, z - I.z) < I.r * 1.25 + REACH && isleBeyond(I, x, z) < REACH) return HERE[I.id] || null;
   return offshore(x, z) < REACH ? HERE.city : null;
 }

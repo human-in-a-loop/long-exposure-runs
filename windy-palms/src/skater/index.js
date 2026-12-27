@@ -1,4 +1,5 @@
 // The skater you see: figure, board, poses and slams, driven only by simulation snapshots and events.
+import { RIDEKIT } from '../packs/registry.js';
 import { Group } from '../../vendor/three.min.js';
 import { TRICKS } from '../core/tricks.js';
 import { clamp, clamp01, damp } from '../core/math.js';
@@ -42,6 +43,7 @@ export class SkaterView {
   update(dt, v) {
     if (v.mode === 'bail') { if (!this.doll.on) this._slam({ p: v.p, v: v.v, why: v.wet ? 'splash' : 'trick' }); return this._fall(dt); }
     if (this.doll.on) this.reset();
+    this.root.visible = !(v.mount && RIDEKIT[v.kind]?.pose?.type === 'hide');      // shut inside something
     const ps = this.poser, so = this.solver, mx = v.goofy, t = v.time, was = ps.fresh; ps.update(dt, v); const X = ps.X;
     // blinks, sleepy or wide eyes
     const rest = this.look.face.lid ?? 0.2, blink = Math.max(0, 1 - Math.abs(((t * 0.31 + 0.13) % 1) - 0.5) * 60), air = v.mode === 'air' ? clamp01(v.airT * 3) : 0; X[C.lid] = Math.max(blink, rest * (1 - 0.7 * air) - 0.15 * air + ps.w.push * 0.1) ; const g = so.gaze; g[0] = clamp((ps.T[C.lyaw] - X[C.lyaw]) * 1.6 + Math.sin(t * 0.7) * 0.2, -1, 1); g[1] = clamp((X[C.lpitch] - ps.T[C.lpitch]) * 1.5, -1, 1);

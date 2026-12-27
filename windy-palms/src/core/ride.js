@@ -6,6 +6,7 @@ import { v3, set, copy, clamp, clamp01, lerp, damp, smoothstep, wrapPi } from '.
 import { aim, solid, afoot } from './foot.js';
 import { HULLS } from './hulls.js';
 import { LINES, platform } from '../world/rail.js';
+import { RIDEKIT } from '../packs/registry.js';
 
 export const GALLOP = 13.5, LEAP = 7.4, REACH = 3.3;             // m/s flat out, m/s straight up, and how near you have to be to get on
 const G = 13, STEP_UP = 0.62, FALL = 17, FLOAT = 1.28, R = 0.42, BODY = [STEP_UP + R, 1.5], RIDER = [STEP_UP + R, 1.6, 2.2];
@@ -17,7 +18,7 @@ const strideOf = (sp) => lerp(1.7, 5.4, clamp01((sp - 1.2) / 11));
 
 /** How long and wide each is for whoever bumps into it, how high to clear it, how near to get in, and where to step out: metres to the left, metres ahead. */
 const SIDES = [[1, 0], [-1, 0], [1, -0.7], [-1, -0.7], [0, -1.7], [0, 1.9]], WIDE = [[1.75, 0], [-1.75, 0], [1.75, -1], [-1.75, -1], [0, -3.4], [0, 3.4]];
-const FORM = { horse: { a: -0.8, b: 1, r: 0.66, top: 1.5, reach: REACH, out: SIDES }, car: { a: -1.75, b: 1.75, r: 1.28, top: 1.15, reach: 3.4, out: WIDE }, heli: { a: -1, b: 0.8, r: 1.45, top: 2, reach: 3.4, out: WIDE }, glider: { a: -0.6, b: 0.8, r: 1.1, top: 2.4, reach: 3.2, out: WIDE }, jet: { a: -0.3, b: 0.3, r: 0.6, top: 2, reach: 2.6, out: SIDES }, boat: { a: -1.7, b: 1.7, r: 1.3, top: 1.1, reach: 4.3, out: [[2.4, 0], [-2.4, 0], [3.3, 0], [-3.3, 0], [2.4, -1.6], [-2.4, -1.6], [0, -4], [0, 4]] }, surf: { a: -0.9, b: 0.9, r: 0.5, top: 0.9, reach: 3, out: SIDES }, squid: { a: -6, b: 2, r: 2.5, top: 2.2, reach: 7, out: [[4.2, 0], [-4.2, 0], [4.2, -3], [-4.2, -3], [0, 5]] }, beluga: { a: -90, b: 22, r: 17, top: 6, reach: 24, out: [[24, 0], [-24, 0]] }, train: { a: -20, b: 20, r: 1.8, top: 3, reach: 6.5, out: SIDES } }, form = (h) => (h.kind === 'boat' && h.hull ? AFLOAT[h.hull] : FORM[h.kind] || FORM.horse);
+const FORM = { horse: { a: -0.8, b: 1, r: 0.66, top: 1.5, reach: REACH, out: SIDES }, car: { a: -1.75, b: 1.75, r: 1.28, top: 1.15, reach: 3.4, out: WIDE }, heli: { a: -1, b: 0.8, r: 1.45, top: 2, reach: 3.4, out: WIDE }, glider: { a: -0.6, b: 0.8, r: 1.1, top: 2.4, reach: 3.2, out: WIDE }, jet: { a: -0.3, b: 0.3, r: 0.6, top: 2, reach: 2.6, out: SIDES }, boat: { a: -1.7, b: 1.7, r: 1.3, top: 1.1, reach: 4.3, out: [[2.4, 0], [-2.4, 0], [3.3, 0], [-3.3, 0], [2.4, -1.6], [-2.4, -1.6], [0, -4], [0, 4]] }, surf: { a: -0.9, b: 0.9, r: 0.5, top: 0.9, reach: 3, out: SIDES }, squid: { a: -6, b: 2, r: 2.5, top: 2.2, reach: 7, out: [[4.2, 0], [-4.2, 0], [4.2, -3], [-4.2, -3], [0, 5]] }, beluga: { a: -90, b: 22, r: 17, top: 6, reach: 24, out: [[24, 0], [-24, 0]] }, train: { a: -20, b: 20, r: 1.8, top: 3, reach: 6.5, out: SIDES } }, form = (h) => RIDEKIT[h.kind]?.form || (h.kind === 'boat' && h.hull ? AFLOAT[h.hull] : FORM[h.kind] || FORM.horse);
 /** The same for each boat: a tanker is got on to from a long way off, and left well clear of its side. */
 const AFLOAT = Object.fromEntries(Object.entries(HULLS).map(([k, H]) => [k, { a: -H.len * 0.75, b: H.len * 0.75, r: H.r + 0.15, top: k === 'tanker' ? 5 : k === 'yacht' ? 2.2 : 1.1, reach: k === 'tanker' ? 9 : k === 'kayak' ? 3.4 : 4.3, out: [[1, 0], [-1, 0], [1, -0.55], [-1, -0.55], [0, -1], [0, 1]].flatMap(([x, z]) => [1.2, 2.4].map((m) => [x * (H.r + m), z * (H.len + m)])) }]));
 
@@ -33,6 +34,7 @@ export function mount(s) {
 /** Out on whichever side has room. Out of a flying helicopter: board under the feet, good luck. */
 export function dismount(s) {
   const o = s.foot, h = o?.horse; if (!h) return false; const { p, w, v } = s, sn = Math.sin(o.yaw), cs = Math.cos(o.yaw), wy = w.waterAt(p[0], p[2]);
+  const K = RIDEKIT[h.kind]; if (K?.dismount) { const done = K.dismount(s, h); if (done !== undefined) return done; }
   // nobody gets off at the bottom of the sea: it takes you up first
   if (h.kind === 'squid' && p[1] < wy - 2.5) { if (!o.rise) { o.rise = true; s.emit('squidRise', {}); } return false; }
   // a train lets you off at stations and nowhere else
@@ -46,15 +48,15 @@ export function dismount(s) {
     settle(s); s._snap(() => { p[0] += cs * 22; p[2] -= sn * 22; p[1] = wy - 0.9; set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); }); set(v, 0, 0, 0); s.foot = afoot(); set(s.n, 0, 1, 0); s.foot.swim = 1; s.foot.wy = wy; s.foot.burst = 0; s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw] }); return true;
   }
   const wet = p[1] < wy - (h.kind ? -0.2 : 0.9); let to = null;
-  if ((h.kind === 'heli' || h.kind === 'glider' || h.kind === 'jet') && o.air > 0 && o.alt > 2.2) { settle(s); const m = w.sphere(p[0] + cs * 1.7, p[1] + 1, p[2] - sn * 1.7, 0.5, _s) ? 0 : 1.7; s._snap(() => { p[0] += cs * m; p[2] -= sn * m; set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); s.mode = 'ground'; }); s.foot = null; s.dir = 1; s.groundT = 0; s.kappa = 0; set(s.n, 0, 1, 0); s.y0 = p[1]; s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw], drop: o.alt, sky: h.sky }); s._launch(false); if (o.alt > 7) { s.high = true; s.shouted = false; s.emit('skydive', { alt: o.alt }); } return true; }
+  if ((h.kind === 'heli' || h.kind === 'glider' || h.kind === 'jet' || K?.flies) && o.air > 0 && o.alt > 2.2) { settle(s); const m = w.sphere(p[0] + cs * 1.7, p[1] + 1, p[2] - sn * 1.7, 0.5, _s) ? 0 : 1.7; s._snap(() => { p[0] += cs * m; p[2] -= sn * m; set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); s.mode = 'ground'; }); s.foot = null; s.dir = 1; s.groundT = 0; s.kappa = 0; set(s.n, 0, 1, 0); s.y0 = p[1]; s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw], drop: o.alt, sky: h.sky }); s._launch(false); if (o.alt > 7) { s.high = true; s.shouted = false; s.emit('skydive', { alt: o.alt }); } return true; }
   // out of a boat and up on to a dock, if there is one alongside
-  if (h.kind === 'boat' || h.kind === 'squid') for (const [x, z] of form(h).out) { const X = p[0] + cs * x + sn * z, Z = p[2] - sn * x + cs * z; if (w.raycast(X, p[1] + 2.4, Z, 0, -1, 0, 2.2, _h) && _h.ny > 0.7 && _h.y > wy + 0.3 && !w.sphere(X, _h.y + 1, Z, 0.3, _s)) { to = [X, _h.y, Z]; break; } }
+  if (h.kind === 'boat' || h.kind === 'squid' || K?.floats) for (const [x, z] of form(h).out) { const X = p[0] + cs * x + sn * z, Z = p[2] - sn * x + cs * z; if (w.raycast(X, p[1] + 2.4, Z, 0, -1, 0, 2.2, _h) && _h.ny > 0.7 && _h.y > wy + 0.3 && !w.sphere(X, _h.y + 1, Z, 0.3, _s)) { to = [X, _h.y, Z]; break; } }
   const dry = !!to;
   if (!dry) for (const [x, z] of form(h).out) { const X = p[0] + cs * x + sn * z, Z = p[2] - sn * x + cs * z; if (w.sphere(X, p[1] + 1.1, Z, 0.3, _s) || w.raycast(p[0], p[1] + 1.4, p[2], (X - p[0]), 0, (Z - p[2]), 1, _h)) continue; if (wet) { to = [X, Math.min(p[1], wy - 0.9), Z]; break; } if (w.raycast(X, p[1] + 1, Z, 0, -1, 0, 2.2, _h) && _h.ny > 0.7) { to = [X, _h.y, Z]; break; } }
   settle(s); if (!to) to = [...p]; s._snap(() => { copy(p, to); set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); }); const k = o.sp > 1 ? 0.35 : 0; v[0] *= k; v[2] *= k; s.foot = afoot(); set(s.n, 0, 1, 0); if (o.air > 0 && !dry) { s.foot.air = 1e-3; s.foot.jumped = true; } else v[1] = 0; if (wet && !dry) { s.foot.swim = 1; s.foot.wy = wy; s.foot.burst = 0; } s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw] }); return true;
 }
 /** Leave the horse standing where it is, on the ground below if it was in the air. */
-export function settle(s) { const o = s.foot, h = o?.horse; if (!h) return; copy(h.p, s.p); h.yaw = wrapPi(o.yaw); h.f = [...s.f]; h.up = [...s.up]; if (o.air > 0) { const y = s.p[1], wy = s.w.waterAt(s.p[0], s.p[2]); h.p[1] = Math.max(s.w.raycast(s.p[0], y + 0.5, s.p[2], 0, -1, 0, 2400, _h) ? _h.y : wy, h.kind === 'heli' || h.kind === 'glider' || h.kind === 'boat' ? wy : h.kind ? wy - 0.42 : -1e3); if (h.kind) { h.f = [Math.sin(o.yaw), 0, Math.cos(o.yaw)]; h.up = [0, 1, 0]; h.sink = Math.max(SINK, (y - h.p[1]) / 25); h.sky = (y - h.p[1]) / h.sink; } } }
+export function settle(s) { const o = s.foot, h = o?.horse; if (!h) return; copy(h.p, s.p); h.yaw = wrapPi(o.yaw); h.f = [...s.f]; h.up = [...s.up]; if (o.air > 0) { const y = s.p[1], wy = s.w.waterAt(s.p[0], s.p[2]); h.p[1] = Math.max(s.w.raycast(s.p[0], y + 0.5, s.p[2], 0, -1, 0, 2400, _h) ? _h.y : wy, h.kind === 'heli' || h.kind === 'glider' || h.kind === 'boat' || RIDEKIT[h.kind]?.floats || RIDEKIT[h.kind]?.flies ? wy : h.kind ? wy - 0.42 : -1e3); if (h.kind) { h.f = [Math.sin(o.yaw), 0, Math.cos(o.yaw)]; h.up = [0, 1, 0]; h.sink = Math.max(SINK, (y - h.p[1]) / 25); h.sky = (y - h.p[1]) / h.sink; } } }
 /** What is left in the air comes down by itself, at least this fast and never for much more than 25 seconds. */
 export const SINK = 7;
 /** How far the car's body stands above its usual place on the springs, for whoever draws the car and whoever sits in it. */

@@ -4,6 +4,7 @@ import { smoothstep, lerp } from '../core/math.js';
 import { seafloor } from './seafloor.js';
 import { streamAt } from './stream.js';
 import { CRATER, craterBed } from './farsea.js';
+import { LANDS } from '../packs/lands.js';
 
 export const ISLE = { x: 30, z: -40, ae: 640, aw: 590, bn: 720, bs: 660 };
 /** The bay: the direction it faces (radians, 0 east, turning towards south), how wide it is, and where its sand is. */
@@ -39,6 +40,8 @@ export const ISLES = [
   // and farthest the other way: a potato farm, at the end of the Red Line
   { id: 'spud', name: 'Spudmore', sub: 'Potatoes. Far, far away', x: 3900, z: 2700, r: 300, ph: [0.9, 2.1, 4.4], off: 0.55, boat: 'Hot Potato', blend: [6, 26] },
 ];
+/** Those and the add-on islands (packs/lands.js): every bit of land out in the sea. */
+export const ALL_ISLES = [...ISLES, ...LANDS];
 /** Metres from the middle of one of them to its shore in one direction. */
 export function isleRadius(I, a) { return I.r * (1 + 0.1 * Math.sin(2 * a + I.ph[0]) + 0.07 * Math.sin(3 * a + I.ph[1]) + 0.04 * Math.sin(7 * a + I.ph[2])); }
 export function isleBeyond(I, x, z) { const dx = x - I.x, dz = z - I.z; return Math.hypot(dx, dz) - isleRadius(I, Math.atan2(dz, dx)); }
@@ -47,7 +50,7 @@ export function along(I, a, s, cross = 0) { return [I.x + Math.cos(a) * s - Math
 /** Each island's jetty points roughly home: its direction, and how far out it starts and ends. */
 export function jetty(I) { const a = Math.atan2(ISLE.z - I.z, ISLE.x - I.x) + I.off, r = isleRadius(I, a); return { a, from: r - 10, to: r + 28 }; }
 /** Metres out to sea from whichever land is nearest: negative ashore. */
-export function offshore(x, z) { let m = beyond(x, z); for (const I of ISLES) if (Math.hypot(x - I.x, z - I.z) - I.r * 1.25 < m) m = Math.min(m, isleBeyond(I, x, z)); return m; }
+export function offshore(x, z) { let m = beyond(x, z); for (const I of ALL_ISLES) if (Math.hypot(x - I.x, z - I.z) - I.r * 1.25 < m) m = Math.min(m, isleBeyond(I, x, z)); return m; }
 /** The bed round one of the small islands, b metres out from its shore. */
 export function shelf(b) { return b <= 0 ? -6.3 : b < 25 ? -6.3 - b * 0.23 : b < 75 ? -12 - (b - 25) * 0.48 : b < 130 ? -36 - (b - 75) * 1.02 : -92; }
 
@@ -64,7 +67,7 @@ export function seabed(x, z) {
   const river = streamAt(x, z); if (river) return river.y - 0.35 - river.deep * (1 - (river.d / river.hw) ** 4);
   // the Great Crater, far out under the end of the boardwalk
   if (x < CRATER.x + CRATER.outer && x > CRATER.x - CRATER.outer && Math.abs(z - CRATER.z) < CRATER.outer) return craterBed(x, z, mainBed(x, z));
-  let rise = -1e9; for (const I of ISLES) if (Math.abs(x - I.x) < I.r * 1.25 + 130 && Math.abs(z - I.z) < I.r * 1.25 + 130) { const s = shelf(isleBeyond(I, x, z)); if (s > -91) rise = Math.max(rise, s); }   // a shelf only lifts the floor, it never fills a hole in it
+  let rise = -1e9; for (const I of ALL_ISLES) if (Math.abs(x - I.x) < I.r * 1.25 + 130 && Math.abs(z - I.z) < I.r * 1.25 + 130) { const s = shelf(isleBeyond(I, x, z)); if (s > -91) rise = Math.max(rise, s); }   // a shelf only lifts the floor, it never fills a hole in it
   return Math.max(rise, mainBed(x, z));
 }
 function mainBed(x, z) {
@@ -91,6 +94,6 @@ float isleBeyond(vec2 p) {
   float w = 1.${WOBBLE.map(([n, q, k]) => ` + ${f(k)} * sin(${f(n)} * a + ${f(q)})`).join('')};
   float e = abs(mod(a - ${f(BAY.at)} + 3.14159265, 6.2831853) - 3.14159265), bay = 1. - smoothstep(${f(BAY.full)}, ${f(BAY.none)}, e);
   float m = length(d) - mix(base * w, ${f(ISLE.x - BAY.x)} / max(.3, -c), bay);
-${ISLES.map((I) => `  m = isleSmall(p, vec2(${f(I.x)}, ${f(I.z)}), ${f(I.r)}, vec3(${I.ph.map(f).join(', ')}), m);`).join('\n')}
+${ALL_ISLES.map((I) => `  m = isleSmall(p, vec2(${f(I.x)}, ${f(I.z)}), ${f(I.r)}, vec3(${I.ph.map(f).join(', ')}), m);`).join('\n')}
   return m;
 }`;
