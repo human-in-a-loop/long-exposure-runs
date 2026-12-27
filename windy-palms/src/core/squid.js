@@ -7,7 +7,8 @@ import { CAVE, ISLE, ISLES, beyond, isleBeyond, seabed, caveE, atMouth, radius }
 import { WATER_Y } from '../world/layout.js';
 import { dismount } from './ride.js';
 
-export const TOP = 17, SURFACE = WATER_Y - 0.5;
+export const TOP = 34, SURFACE = WATER_Y - 0.5;                    // twice the squid it was
+const PACE = 2, FASTEST = 46;                                         // how much quicker it takes itself home
 const CLEAR = 3.2;                                                   // how far off the bottom its belly stays
 
 /** How far from the shore it must keep at this depth, so that it never swims into the island. */
@@ -34,9 +35,9 @@ export function dive(s, dt, inp) {
   if (burst && o.ink <= 0) { o.ink = 2.4; s.emit('ink', { p: v3(...p), v: v3(...v) }); }
   o.ink = Math.max(0, o.ink - dt); const boost = o.ink > 1 ? 1.7 : 1;
   let want, up, turn;
-  if (o.rise || o.auto) { const [tx, ty, tz, fast] = route(p, o.rise), d = wrapPi(Math.atan2(tx - p[0], tz - p[2]) - o.yaw), flat = Math.hypot(tx - p[0], tz - p[2]); turn = clamp(d * 2.2, -1.7, 1.7); want = fast * boost * (Math.abs(d) > 1.6 ? 0.25 : 1) * (flat < 4 ? flat / 4 : 1); up = clamp((ty - p[1]) * 0.7, -11, o.rise ? 15 : 9); }
-  else { turn = -x * 1.5; want = (y > 0 ? TOP * y : 6 * y) * boost; up = lift * 9; }
-  o.yaw = wrapPi(o.yaw + turn * dt); o.sp += clamp(want - o.sp, -16 * dt, (boost > 1 ? 30 : 11) * dt); o.vy += clamp(up - o.vy, -18 * dt, 18 * dt);
+  if (o.rise || o.auto) { const [tx, ty, tz, fast] = route(p, o.rise), d = wrapPi(Math.atan2(tx - p[0], tz - p[2]) - o.yaw), flat = Math.hypot(tx - p[0], tz - p[2]); turn = clamp(d * 2.2, -1.7, 1.7); want = Math.min(FASTEST, fast * PACE) * (caveE(p[0], p[1], p[2]) < 1.5 ? 0.6 : 1) * boost * (Math.abs(d) > 1.6 ? 0.25 : 1) * (flat < 4 ? flat / 4 : 1); up = clamp((ty - p[1]) * 0.7, -11, o.rise ? 15 : 9); }
+  else { turn = -x * 1.6; want = (y > 0 ? TOP * y : 12 * y) * boost; up = lift * 18; }
+  o.yaw = wrapPi(o.yaw + turn * dt); o.sp += clamp(want - o.sp, -32 * dt, (boost > 1 ? 60 : 22) * dt); o.vy += clamp(up - o.vy, -36 * dt, 36 * dt);
   const sn = Math.sin(o.yaw), cs = Math.cos(o.yaw); v[0] = sn * o.sp; v[1] = o.vy; v[2] = cs * o.sp;
   const was = caveE(p[0], p[1], p[2]), B = s.bounds, ox = p[0], oy = p[1], oz = p[2];
   p[0] = clamp(p[0] + v[0] * dt, B[0] + 8, B[2] - 8); p[1] += v[1] * dt; p[2] = clamp(p[2] + v[2] * dt, B[1] + 8, B[3] - 8);
@@ -47,12 +48,12 @@ export function dive(s, dt, inp) {
     else if (was >= outer - 0.02 && now < outer) { p[0] = ox; p[1] = Math.max(oy, p[1]); p[2] = oz; const k = -0.4 * dt; p[0] += (CAVE.x - p[0]) * k; p[2] += (CAVE.z - p[2]) * k; p[1] += 4 * dt; o.sp *= 0.9; }
   }
   // the island, the bottom and the top
-  const b = beyond(p[0], p[2]), least = keep(p[1]); if (b < least) { const dx = p[0] - ISLE.x, dz = p[2] - ISLE.z, l = Math.hypot(dx, dz) || 1, k = Math.min(least - b, 30 * dt); p[0] += dx / l * k; p[2] += dz / l * k; if (b < least - 6) { p[1] += 7 * dt; o.sp *= 0.96; } }
+  const b = beyond(p[0], p[2]), least = keep(p[1]); if (b < least) { const dx = p[0] - ISLE.x, dz = p[2] - ISLE.z, l = Math.hypot(dx, dz) || 1, k = Math.min(least - b, 72 * dt); p[0] += dx / l * k; p[2] += dz / l * k; if (b < least - 6) { p[1] += 7 * dt; o.sp *= 0.96; } }
   for (const I of ISLES) {
     const dx = p[0] - I.x, dz = p[2] - I.z; if (Math.abs(dx) > I.r + 250 || Math.abs(dz) > I.r + 250) continue;
-    const ib = isleBeyond(I, p[0], p[2]), room = keep(p[1]); if (ib < room) { const l = Math.hypot(dx, dz) || 1, k = Math.min(room - ib, 30 * dt); p[0] += dx / l * k; p[2] += dz / l * k; o.sp *= 0.98; }
+    const ib = isleBeyond(I, p[0], p[2]), room = keep(p[1]); if (ib < room) { const l = Math.hypot(dx, dz) || 1, k = Math.min(room - ib, 72 * dt); p[0] += dx / l * k; p[2] += dz / l * k; o.sp *= 0.98; }
   }
-  const floor = Math.min(SURFACE - 0.2, seabed(p[0], p[2]) + CLEAR); if (p[1] < floor) { p[1] += Math.min(floor - p[1], 16 * dt); o.vy = Math.max(o.vy, 0); }
+  const floor = Math.min(SURFACE - 0.2, seabed(p[0], p[2]) + CLEAR); if (p[1] < floor) { p[1] += Math.min(floor - p[1], 36 * dt); o.vy = Math.max(o.vy, 0); }
   if (p[1] > SURFACE) { if (oy < SURFACE - 0.4 && o.vy > 3) s.emit('dive', { speed: o.vy, p: v3(p[0], WATER_Y, p[2]), v: v3(...v), horse: true }); p[1] = SURFACE; o.vy = Math.min(0, o.vy); }
   else if (oy >= SURFACE - 0.05 && p[1] < SURFACE - 0.05) s.emit('dive', { speed: 6, p: v3(p[0], WATER_Y, p[2]), v: v3(...v), horse: true });
 

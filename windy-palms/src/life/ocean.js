@@ -1,5 +1,6 @@
 // Who lives out in the open sea: patches of jellyfish, shoals of squid, and the rare ones, each in its own water. All
 // invented or drawn from memory with a free hand. It also keeps the list of which of them the player has met.
+import { SMALL, inReach } from '../core/spear.js';
 import { Group } from '../../vendor/three.min.js';
 import { Shape, Batch, LAMP } from './shape.js';
 import { material, SPEC } from './deep.js';
@@ -124,7 +125,7 @@ const narwhal = () => make({ part: FLUKE, gloss: 0.55 }, (s) => {
   s.with({ c: 0xfff4dc, part: 0 }, () => { for (let i = 0; i < 9; i++) s.rod([Math.sin(i * 1.7) * 0.02, 0.06, 2.05 + i * 0.2], [Math.sin((i + 1) * 1.7) * 0.02, 0.06, 2.25 + i * 0.2], 0.055 - i * 0.005); });
   eyes(s, 0.38, -0.02, 1.7, 0.06);
 });
-const shark = (c, belly, snout) => (s) => {
+export const shark = (c, belly, snout) => (s) => {
   hull(s, c, [[-1.6, 0.04, -0.07, 0.09], [-0.7, 0.25, -0.26, 0.3], [0.4, 0.4, -0.36, 0.42], [1.3, 0.3, -0.24, 0.28], [snout, 0.08, -0.06, 0.08]], 0.2);
   s.with({ c: belly }, () => s.body([[-0.7, 0.16, -0.29, -0.14], [0.4, 0.3, -0.39, -0.2], [1.3, 0.22, -0.26, -0.14]], { r: 0.08 }));
   s.with({ c }, () => { s.leaf([[0, 0, -1.5], [0, 0.85, -2.3], [0, 0.04, -1.9], [0, -0.45, -2.15]]); s.leaf([[0, 0.38, 0.35], [0, 1.05, -0.28], [0, 0.36, -0.3]]); for (const e of [1, -1]) s.leaf([[e * 0.35, -0.2, 0.65], [e * 1.15, -0.5, -0.05], [e * 0.34, -0.24, 0.12]]); });
@@ -318,6 +319,14 @@ export class Ocean {
    * eye: where we look from. p: the player. wet: they are in the water, so what comes close counts as met.
    * seen: the log, written into. cave: the creatures of the cave, which count too. Returns what happened.
    */
+  spear(chest, f) {
+    let best = null; const o = this._o;
+    for (const q of this.who) {
+      if (!SMALL[q.kind] || q.gone > this.t || Math.abs(q.x - chest[0]) > q.d + 5 || Math.abs(q.z - chest[2]) > q.d + 5) continue;
+      const w = whereIs(q, this.t, o), d = inReach(chest, f, w.x, w.y, w.z); if (d < (best ? best.d : Infinity)) best = { kind: q.kind, d, p: [w.x, w.y, w.z], take: () => { q.gone = this.t + 60; } };
+    }
+    return best;
+  }
   update(dt, eye, p, wet, seen, cave = []) {
     this.t += dt; const t = this.t, out = this.found; out.length = 0;
     this.group.visible = eye.y < WATER_Y + 30;
@@ -329,6 +338,7 @@ export class Ocean {
       seen[kind] = 1; let have = 0; for (const id in LOG) if (seen[id]) have++; out.push({ type: 'spotted', id: kind, name: L.name, rare: L.rare, n: have, of: SPECIES });
     };
     for (const q of this.who) {
+      if (q.gone > t) continue;
       const K = KINDS[q.kind], far = K.size > 5 ? 380 : K.size > 2 ? 260 : 170, dx = q.x - eye.x, dz = q.z - eye.z, reach = far + q.d;
       if (q.mode !== 'crack' && (Math.abs(dx) > reach || Math.abs(dz) > reach)) continue;
       const w = whereIs(q, t, o); if (Math.hypot(w.x - eye.x, w.z - eye.z) > far) continue;

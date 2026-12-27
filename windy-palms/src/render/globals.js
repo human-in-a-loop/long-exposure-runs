@@ -8,7 +8,7 @@ export const G = {
   uSkyTop: { value: v(0.2, 0.4, 0.8) }, uSkyMid: { value: v(0.5, 0.6, 0.8) }, uSkyLow: { value: v(1, 0.8, 0.6) }, uSkyAnti: { value: v(0.7, 0.6, 0.8) },   // horizon towards and away from the sun
   uAmbSky: { value: v(0.5, 0.6, 0.8) }, uAmbGnd: { value: v(0.4, 0.3, 0.2) }, uAmbSide: { value: v(0.2, 0.1, 0.1) }, uFogD: { value: 0.0011 }, uExposure: { value: 1 }, uShadeTint: { value: v(0.01, 0, 0.02) },
   uNight: { value: 0 }, uTime: { value: 0 }, uEye: { value: v(0, 0, 0) }, uWater: { value: v(0.02, 0.1, 0.12) },
-  uNoise: { value: null }, uSigns: { value: null }, uEnv: { value: null },
+  uPatch: { value: v(0, 0, 0) }, uSeaT: { value: 0 }, uNoise: { value: null }, uSigns: { value: null }, uEnv: { value: null },
   uShFar: { value: null }, uShNear: { value: null }, uShDyn: { value: null },
   uShFarM: { value: new Matrix4() }, uShNearM: { value: new Matrix4() }, uShDynM: { value: new Matrix4() }, uShNearC: { value: new Vector4(0, 0, 0, 1) }, uShOn: { value: v(0, 0, 0) },
   uPool: { value: null }, uPoolBox: { value: new Vector4(0, 0, 1, 1) }, uBlob: { value: new Vector4(0, -999, 0, 0) }, uLamp: { value: new Vector4(0, -999, 0, 0) }, uStrata: { value: new Vector4(0, 0, 0, 0) }, uMurk: { value: 1 }, uRes: { value: new Vector2(1, 1) },

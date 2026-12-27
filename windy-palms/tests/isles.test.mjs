@@ -27,7 +27,7 @@ test('you can swim ashore on every island', () => {
   for (const I of ISLES) {
     let landed = 0;
     for (let k = 0; k < 8; k++) {
-      const a = (k + 0.4) / 8 * Math.PI * 2, [x, z] = shore(I, a, 14); assert.equal(w.waterAt(x, z), WATER_Y, `${I.id}: no sea off the beach`);
+      const a = (k + 0.4) / 8 * Math.PI * 2, [x, z] = shore(I, a, 14); assert.ok(Math.abs(w.waterAt(x, z) - WATER_Y) < 2.5, `${I.id}: no sea off the beach`);
       const s = mk([x, WATER_Y, z]); run(s, 16, (n, q, i) => { i.my = 1; i.yaw = towards(a + Math.PI); i.jump = !!q.foot?.swim && n % 120 === 0; });
       if (s.foot && !s.foot.swim && s.p[1] > WATER_Y - 0.6) landed++;
     }

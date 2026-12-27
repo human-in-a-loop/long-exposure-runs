@@ -4,6 +4,7 @@ import { Shape, shapeMaterial, Batch, DARK } from './shape.js';
 import { WATER_Y, RIVER } from '../world/layout.js';
 import { shoreAt, DOCK, ISLES, isleRadius, along } from '../world/isle.js';
 import { rng, TAU, lerp, clamp } from '../core/math.js';
+import { SMALL, inReach } from '../core/spear.js';
 
 /** How a vertex moves: tail side to side, wings up and down, a pulsing bell, tail up and down. */
 const WAG = 1, FLAP = 2, PULSE = 3, FLUKE = 4;
@@ -97,6 +98,21 @@ export class SeaLife {
     this.w = world; this.t = 0; this.schools = homes(world); this.batch = {}; this.leaps = []; this.flying = []; this.wait = 1; this.shown = 0; this.r = rng(9001);
     for (const k in KINDS) { const many = Math.min(9, this.schools.filter((s) => s.kind === k).length); this.batch[k] = new Batch(KINDS[k].make().geometry(50), shapeMaterial({ name: `fish-${k}`, head: HEAD, body: BODY, wrap: 0.4, rim: 0.5 }), Math.max(1, many * KINDS[k].n + 6), { iPos: [4, 'f32'], iTurn: [4, 'f32'], iWag: [2, 'f32'] }); scene?.add(this.batch[k].mesh); }
   }
+  /** Where fish `i` of a school is just now. */
+  _at(s, i) {
+    const K = KINDS[s.kind], t = this.t, lo = Math.max(s.floor + 0.15, WATER_Y - K.depth[1]), hi = WATER_Y - K.depth[0];
+    const a = (i * 0.618 + s.seed) % 1, b = (i * 0.414 + s.seed * 7) % 1, c = (i * 0.732 + s.seed * 3) % 1, R = K.r * (0.45 + 0.75 * a) * (1 + (s.shy || 0) * 1.4), w = s.turn * K.speed / (K.r * (0.9 + 0.2 * b)), th = t * w + b * (K.n > 4 ? 2.6 : TAU) + s.seed * TAU;
+    return { a, c, x: s.x + Math.cos(th) * R, z: s.z + Math.sin(th) * R * 0.72, vx: -Math.sin(th) * w, vz: Math.cos(th) * w * 0.72, y: lo < hi ? lerp(lo, hi, c) + Math.sin(t * (0.6 + a) + b * 9) * 0.12 : hi };
+  }
+  /** For the sword: the nearest small fish in the way of a thrust, and how to take it. */
+  spear(chest, f) {
+    let best = null;
+    for (const s of this.schools) {
+      const K = KINDS[s.kind]; if (!SMALL[s.kind] || Math.hypot(s.x - chest[0], s.z - chest[2]) > K.r * 3 + 5) continue;
+      for (let i = 0; i < K.n; i++) { if (s.gone?.[i] > this.t) continue; const q = this._at(s, i), d = inReach(chest, f, q.x, q.y, q.z); if (d < (best ? best.d : Infinity)) best = { kind: s.kind, d, p: [q.x, q.y, q.z], take: () => { (s.gone ||= [])[i] = this.t + 45; } }; }
+    }
+    return best;
+  }
   _put(kind, x, y, z, yaw, pitch, size, wag) {
     const B = this.batch[kind]; if (this.n[kind] >= B.max) return; const j = this.n[kind]++, i = j * 4, D = B.data, cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cx = Math.cos(-pitch / 2), sx = Math.sin(-pitch / 2);
     D.iPos[i] = x; D.iPos[i + 1] = y; D.iPos[i + 2] = z; D.iPos[i + 3] = size * BIG[kind]; D.iTurn[i] = cy * sx; D.iTurn[i + 1] = sy * cx; D.iTurn[i + 2] = -sy * sx; D.iTurn[i + 3] = cy * cx; D.iWag[j * 2] = wag; D.iWag[j * 2 + 1] = LEN[kind]; this.shown++;
@@ -109,11 +125,11 @@ export class SeaLife {
     const near = [];
     // high above there is nothing to see of them; deep below, only what is near
     if (eye.y < 140) for (const s of this.schools) {
-      const K = KINDS[s.kind], d = Math.hypot(s.x - eye.x, s.z - eye.z) - K.r; if (d > K.far) continue; near.push(s); const fade = clamp((K.far - d) / 12, 0, 1), lo = Math.max(s.floor + 0.15, WATER_Y - K.depth[1]), hi = WATER_Y - K.depth[0];
+      const K = KINDS[s.kind], d = Math.hypot(s.x - eye.x, s.z - eye.z) - K.r; if (d > K.far) continue; near.push(s); const fade = clamp((K.far - d) / 12, 0, 1);
       const fright = s.kind !== 'shark' && s.kind !== 'jelly' && p && p[1] < WATER_Y + 0.5 ? clamp(1 - Math.hypot(p[0] - s.x, p[2] - s.z) / (K.r + 5), 0, 1) : 0; s.shy = lerp(s.shy || 0, fright, 1 - Math.exp(-3 * dt));
       for (let i = 0; i < K.n; i++) {
-        const a = (i * 0.618 + s.seed) % 1, b = (i * 0.414 + s.seed * 7) % 1, c = (i * 0.732 + s.seed * 3) % 1, R = K.r * (0.45 + 0.75 * a) * (1 + s.shy * 1.4), w = s.turn * K.speed / (K.r * (0.9 + 0.2 * b)), th = t * w + b * (K.n > 4 ? 2.6 : TAU) + s.seed * TAU;
-        const x = s.x + Math.cos(th) * R, z = s.z + Math.sin(th) * R * 0.72, vx = -Math.sin(th) * w, vz = Math.cos(th) * w * 0.72, y = lo < hi ? lerp(lo, hi, c) + Math.sin(t * (0.6 + a) + b * 9) * 0.12 : hi;
+        if (s.gone?.[i] > t) continue;                       // on the end of somebody's sword
+        const { a, c, x, y, z, vx, vz } = this._at(s, i);
         this._put(s.kind, x, y, z, s.kind === 'jelly' ? a * TAU : Math.atan2(vx, vz), 0, (0.8 + 0.45 * c) * fade, t * (s.kind === 'jelly' ? 3 : 4 + K.speed * 1.6) + i * 1.7);
       }
     }

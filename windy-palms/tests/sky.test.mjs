@@ -15,8 +15,8 @@ const skater = (steeds) => new Skater(w, { lifts: d.lifts, gaps: d.gaps, swims: 
 const run = (s, secs, f) => { const i = emptyInput(), ev = []; for (let n = 0; n < secs / STEP; n++) { if (f?.(i, n * STEP, s) === false) break; s.step(STEP, i); ev.push(...s.drain()); i.jump = i.ride = i.hop = false; } ev.of = (t) => ev.filter((e) => e.type === t); return ev; };
 const dice = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-test('the towers are ten times as tall, and each has a flat, solid helipad with a lift to it from the street', () => {
-  assert.equal(TALL, 10); assert.equal(d.pads.length, 5); assert.ok(Math.max(...d.pads.map((q) => q.p[1])) > 1500); assert.ok(Math.min(...d.pads.map((q) => q.p[1])) > 500);
+test('the towers stand as tall as real ones, and each has a flat, solid helipad with a lift to it from the street', () => {
+  const tops = d.pads.map((q) => q.p[1]); assert.equal(TALL, 3); assert.equal(d.pads.length, 5); assert.ok(Math.max(...tops) > 440 && Math.max(...tops) < 560, `${tops}`); assert.ok(Math.min(...tops) > 150, `${tops}`);
   for (const pad of d.pads) {
     const [x, y, z] = pad.p;
     for (let i = 0; i < 12; i++) for (const k of [0.3, 0.8]) { const a = i * Math.PI / 6, q = down(x + Math.sin(a) * pad.r * k, z + Math.cos(a) * pad.r * k, y + 3); assert.ok(Math.abs(q - y) < 0.25, `${pad.name} is not flat: ${q} for ${y}`); }
@@ -42,7 +42,7 @@ test('the parachute never opens by itself: pull nothing and you hit the ground, 
     assert.equal(e.of('chute').length, 0, `${pad.name}: something opened it`); assert.equal(e.of('pullup').length, 1, `${pad.name}: no warning`); assert.equal(e.of('land').length, 0, `${pad.name}: rode away from that`);
     ends.push(e.of('bail')[0]?.why || e.of('dive')[0]?.type);
   }
-  assert.ok(ends.every(Boolean), `${ends}`); assert.ok(ends.filter((q) => q === 'splat').length >= 3, `${ends}`);
+  assert.ok(ends.every(Boolean), `${ends}`); assert.ok(ends.filter((q) => q === 'splat').length >= 2, `${ends}`);      // some roofs hang over the river
 });
 
 test('a hang glider waits on every roof, takes off from the edge and flies', () => {

@@ -1,8 +1,10 @@
 // Sky dome, the baked reflection map, lake and river water, and lamp halos.
-import { Mesh, Scene, Camera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute, ShaderMaterial, GLSL3, BackSide, AdditiveBlending, SphereGeometry, DoubleSide, WebGLCubeRenderTarget, LinearMipmapLinearFilter, NoColorSpace, Vector3 } from '../../vendor/three.min.js';
+import { Group, Mesh, Scene, Camera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute, ShaderMaterial, GLSL3, BackSide, AdditiveBlending, SphereGeometry, DoubleSide, WebGLCubeRenderTarget, LinearMipmapLinearFilter, NoColorSpace, Vector3 } from '../../vendor/three.min.js';
 import { G } from './globals.js';
 import { HEAD, CLOUDS } from './glsl.js';
 import { ISLE_GLSL } from '../world/isle.js';
+import { SEA_GLSL } from '../world/seas.js';
+import { WATER_Y } from '../world/layout.js';
 
 export function makeSky() {
   const m = new ShaderMaterial({ name: 'sky', glslVersion: GLSL3, uniforms: G, side: BackSide, depthWrite: false, depthTest: true,
@@ -59,30 +61,61 @@ void main() {
   }
 }
 
+/** A fine dish of rings round the eye (one across: the shader sizes it), closest together in the middle. */
+function patchGrid(rings = 56, spokes = 144) {
+  const pos = [0, 0, 0], idx = [];
+  for (let i = 1; i <= rings; i++) for (let j = 0; j < spokes; j++) { const r = (i / rings) ** 1.35, a = j / spokes * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); }
+  for (let j = 0; j < spokes; j++) idx.push(0, 1 + (j + 1) % spokes, 1 + j);
+  for (let i = 0; i + 1 < rings; i++) for (let j = 0; j < spokes; j++) { const a = 1 + i * spokes + j, b = 1 + i * spokes + (j + 1) % spokes, c = a + spokes, d = b + spokes; idx.push(a, b, d, a, d, c); }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); return g;
+}
+const PATCH_VERT = `precision highp float; uniform vec3 uPatch; uniform float uSeaT; out vec3 vP;
+` + ISLE_GLSL + SEA_GLSL + `
+void main() {
+  vec2 xz = uPatch.xy + position.xz * uPatch.z; float off = isleBeyond(xz), edge = 1. - smoothstep(.72, .97, length(position.xz));
+  float y = ${WATER_Y.toFixed(1)} + (seaSwell(xz, uSeaT).x * seaRough(xz, off) - seaDip(xz)) * edge;
+  vP = vec3(xz.x, y, xz.y); gl_Position = uPatch.z > 0. ? projectionMatrix * viewMatrix * vec4(vP, 1.) : vec4(2., 2., 2., 1.);
+}`;
+
 export function makeWater(list) {
   const pos = [], quad = (x0, z0, x1, z1, y) => pos.push(x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0);
   for (const w of list) quad(w.x0, w.z0, w.x1, w.z1, w.y);
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   // clear close up, so you can see who lives in it; a mirror further off. From underneath it is a bright, moving ceiling.
-  const m = new ShaderMaterial({ name: 'water', glslVersion: GLSL3, uniforms: G, transparent: true, side: DoubleSide,
-    vertexShader: `precision highp float; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
-    fragmentShader: HEAD + /* glsl */`
+  const water = (patch) => new ShaderMaterial({ name: patch ? 'swell' : 'water', glslVersion: GLSL3, uniforms: G, transparent: true, side: DoubleSide,
+    vertexShader: patch ? PATCH_VERT : `precision highp float; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+    fragmentShader: (patch ? '#define PATCH\n' : '') + HEAD + /* glsl */`
 in vec3 vP; out vec4 outCol;
-` + ISLE_GLSL + /* glsl */`
+uniform vec3 uPatch; uniform float uSeaT;
+` + ISLE_GLSL + SEA_GLSL + /* glsl */`
 void main() {
+  float ashore = isleBeyond(vP.xz);
+#ifdef PATCH
+  if (ashore < 6.) discard;
+#else
+  if (uPatch.z > 0. && ashore > 6. && vP.y < -5. && distance(vP.xz, uPatch.xy) < uPatch.z * .985) discard;   // the swell is drawn here instead
+#endif
   vec3 V = uEye - vP; float l = length(V); V /= l; float t = uTime * .035, k = 1. / (1. + l * .009), lake = step(vP.x, -340.);
   vec4 a = texture(uNoise, vP.xz * vec2(.05, .034) + vec2(t, t * .4)), b = texture(uNoise, vP.xz * vec2(.13, .09) - vec2(t * 1.3, -t)), c0 = texture(uNoise, vP.xz * .009 + vec2(t * .15, 0.));
   if (V.y < 0.) {
     float rip = smoothstep(.42, .78, a.g * .55 + b.r * .45), thin = smoothstep(4., 45., l); vec3 u = mix(uWater * .9, vec3(.22, .6, .66) * (uSunCol * .12 + uAmbSky * .7), rip);
     float gone = 1. - exp(-l * .014); outCol = vec4(tone(mix(mix(u, uWater * .3, thin), deepCol(uEye.y), gone)), mix(mix(.55, .96, thin) + rip * .2, 1., gone)); return;
   }
-  vec2 slope = vec2(a.g + b.r - 1., a.r + b.g - 1.); vec3 n = normalize(vec3(slope.x * .36 * k + (c0.g - .5) * .06, 1., slope.y * .36 * k + (c0.r - .5) * .06));
+  // how the sea feels here: glassy lagoons, steep heaving patches, and swell that fades with distance before it can shimmer
+  float mood = vP.y < -0. ? clamp(seaAmp(vP.xz) / .22, .08, 2.4) : 1., rr = vP.y < -0. ? seaRough(vP.xz, ashore) : 0.; vec3 sw = seaSwell(vP.xz, uSeaT);
+  vec2 slope = vec2(a.g + b.r - 1., a.r + b.g - 1.) * min(mood, 1.5); vec3 n = normalize(vec3(slope.x * .36 * k + (c0.g - .5) * .06 - sw.y * rr * 1.5 / (1. + l * .004), 1., slope.y * .36 * k + (c0.r - .5) * .06 - sw.z * rr * 1.5 / (1. + l * .004)));
   float ndv = max(dot(V, n), 0.), f = .025 + .975 * pow(1. - ndv, 5.); vec3 r = reflect(-V, n); r.y = abs(r.y) + .07 + .45 * smoothstep(100., 900., l); float sh = sunShade(vP, vec3(0., 1., 0.));
   vec3 deep = uWater * (.7 + .7 * c0.g) + vec3(.2, .55, .5) * (uSunCol * .012 + uAmbSky * .05) * smoothstep(.5, .8, a.g + slope.x * .3); vec3 c = mix(deep, envCol(r, 2.6) * .95, f * .94);
-  float off = isleBeyond(vP.xz) + (c0.g - .5) * 22., near = step(-30., off) * (1. - smoothstep(20., 150., off));                       // bright water round the island
+  float off = ashore + (c0.g - .5) * 22., near = step(-30., off) * (1. - smoothstep(20., 150., off));                       // bright water round the island
   c = mix(c, vec3(.04, .5, .46) * (uSunCol * .12 + uAmbSky * .55) + c * .3, near * .75);
   float surf = (1. - smoothstep(0., 7., abs(off - 2.))) + .75 * smoothstep(.6, 1., sin(off * .5 + uTime * .9 + c0.r * 6.)) * step(2., off) * (1. - smoothstep(14., 34., off));      // surf breaking all round
   if (abs(off - 14.) < 30.) c = mix(c, (uSunCol * .3 * sh + uAmbSky) * .85, clamp(surf, 0., 1.) * smoothstep(.34, .62, b.r * .7 + a.r * .3) * .85);
+  // troughs run dark, crests break white, and the whirlpool winds itself down into the dark
+  float rough = smoothstep(.55, 1.5, rr), crest = smoothstep(.42, .95, sw.x + (b.r - .5) * .7); c *= 1. + rough * .28 * clamp(sw.x, -1., 1.);
+  float caps = rough * crest * smoothstep(.45, .68, a.r * .6 + b.g * .5);
+  vec2 wm = vP.xz - vec2(-520., 1240.); float wd = length(wm);
+  if (wd < 125.) { float arm = sin(atan(wm.y, wm.x) * 3. + wd * .16 - uTime * 2.6 + c0.r * 2.); caps = max(caps, smoothstep(.45, .95, arm) * smoothstep(125., 55., wd) * smoothstep(8., 30., wd) * (.5 + .5 * b.r)); c = mix(c, vec3(.004, .02, .032), smoothstep(34., 4., wd)); }
+  c = mix(c, (uSunCol * .3 * sh + uAmbSky) * .9, clamp(caps, 0., 1.) * .9);
   // glitter: a broad glow along the sun's path plus sparks that wink on and off
   vec3 H = normalize(V + uSunDir); float g = max(dot(n, H), 0.), spark = texture(uNoise, vP.xz * .31 + vec2(t * 3., -t * 2.)).a * texture(uNoise, vP.xz * .17 - vec2(t * 2.4, t)).a; c += uSunCol * sh * (pow(g, 160.) * .45 + pow(g, 30.) * 7. * smoothstep(.5, .72, spark) * (1. - smoothstep(60., 400., l) * .8));
   c += lamps(vP + vec3(slope.x, 0., slope.y) * 6., vec3(0., 1., 0.)) * .3 * (.4 + a.g);
@@ -92,7 +125,9 @@ void main() {
   float clear = .78 * (1. - smoothstep(16., 85., l)) * smoothstep(.05, .5, V.y), foam = clamp(surf, 0., 1.) * step(abs(off - 14.), 30.) * .6;
   outCol = finish(c, uEye + (vP - uEye) * (1. - .6 * hi), 1. - clear * (1. - foam));      // thinner air when seen from a tower
 }` });
-  const mesh = new Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.renderOrder = 3; return mesh;
+  const flat = new Mesh(g, water(false)), heave = new Mesh(patchGrid(), water(true)), all = new Group();
+  for (const mesh of [flat, heave]) { mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.renderOrder = 3; all.add(mesh); }
+  return all;
 }
 
 /** Halos for lights that move (headlights, train windows): fixed size, one draw call. Add .mesh to renderer.scene. */

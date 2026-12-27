@@ -1,4 +1,5 @@
 // Builds the whole city: runs every part, then hands triangles to the renderer and the physics.
+import { swell } from './seas.js';
 import { Builder } from './kit.js';
 import { PARTS } from './parts.js';
 import { BOUNDS, WATER_Y, BEACH, RIVER } from './layout.js';
@@ -30,7 +31,7 @@ export async function buildWorld({ only, onProgress, strict = false, extra = [] 
   }
   for (const fn of extra) fn(b);
   if (onProgress) await onProgress(list.length / (list.length + 2), 'Setting the concrete');
-  const world = new CollisionWorld(); world.setGeometry(b.collision()); world.setEdges(b.edges); world.setGuides(b.guides); world.waters = b.waters;
+  const world = new CollisionWorld(); world.setGeometry(b.collision()); world.setEdges(b.edges); world.setGuides(b.guides); world.waters = b.waters; world.seaT = 0; world.swell = (x, z) => swell(x, z, world.seaT);
   if (onProgress) await onProgress((list.length + 1) / (list.length + 2), 'Switching on the lights');
   const chunks = b.chunks(), h = {}; b.spawns.sort((p, q) => p.order - q.order);
   const groundAt = (x, z, from = 400) => (world.raycast(x, from + 0.2, z, 0, -1, 0, 80, h) ? h.y : Math.max(world.waterAt(x, z), WATER_Y));

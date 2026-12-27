@@ -15,7 +15,7 @@ const towards = (a) => Math.atan2(Math.cos(a), Math.sin(a));
 test('the island is round, stands clear of the sea and has no holes in it', () => {
   for (let k = 0; k < 120; k++) {
     const a = k / 120 * Math.PI * 2, [x, z] = shoreAt(a, -30), [X, Z] = shoreAt(a, 60);
-    assert.ok(ground(x, z) > -1e3 || w.waterAt(x, z) > -1e3, `nothing at ${x | 0}, ${z | 0}`); assert.equal(w.waterAt(X, Z), WATER_Y, `no sea beyond ${X | 0}, ${Z | 0}`); assert.ok(beyond(X, Z) > 40 && beyond(x, z) < 0);
+    assert.ok(ground(x, z) > -1e3 || w.waterAt(x, z) > -1e3, `nothing at ${x | 0}, ${z | 0}`); assert.ok(Math.abs(w.waterAt(X, Z) - WATER_Y) < 2.5, `no sea beyond ${X | 0}, ${Z | 0}`); assert.ok(beyond(X, Z) > 40 && beyond(x, z) < 0);
   }
 });
 test('you can walk into the sea from any side, swim, and walk back out', () => {
@@ -45,7 +45,7 @@ test('a boat goes far out to sea, will not climb the beach, and lets you off whe
   // away from the dock, then turn until she heads west, then hold it open
   const west = (n, q, i) => { const d = Math.atan2(Math.sin(-Math.PI / 2 - q.foot.yaw), Math.cos(-Math.PI / 2 - q.foot.yaw)); i.my = 1; i.mx = Math.max(-1, Math.min(1, -d * 2)) * 0.6; };
   run(s, 50, west); assert.ok(beyond(s.p[0], s.p[2]) > 600, `only ${beyond(s.p[0], s.p[2]) | 0} m out at ${s.p.map((v) => v | 0)}`); assert.ok(Math.abs(s.p[1] - WATER_Y) < 0.5);
-  run(s, 0.6, (n, q, i) => { i.jump = n === 0; }); assert.ok(s.p[1] > WATER_Y + 0.4, 'no hop'); run(s, 1.5, () => {}); assert.ok(Math.abs(s.p[1] - WATER_Y) < 0.1, 'did not land');
+  run(s, 0.6, (n, q, i) => { i.jump = n === 0; }); assert.ok(s.p[1] > WATER_Y + 0.4, 'no hop'); run(s, 1.5, () => {}); assert.ok(Math.abs(s.p[1] - w.waterAt(s.p[0], s.p[2])) < 0.1, 'did not land');
   run(s, 0.3, (n, q, i) => { i.ride = n === 0; }); assert.ok(s.foot.swim && !s.foot.horse, 'should be swimming'); assert.ok(beyond(h.p[0], h.p[2]) > 500);
   run(s, 0.3, (n, q, i) => { i.ride = n === 0; }); assert.equal(s.foot.horse, h, 'climbed back in');
   // back to shore: it stops at the sand

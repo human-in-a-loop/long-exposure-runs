@@ -6,7 +6,7 @@ import { HEAD } from '../render/glsl.js';
 import { Shape } from './shape.js';
 import { FRAG } from './deep.js';
 import { CAVE, ISLES, beyond, isleBeyond, seabed } from '../world/isle.js';
-import { REEF, CRACK, PEAKS, BRINE, VENTS, LAYERS, crackAt, crackHalf, strata } from '../world/seafloor.js';
+import { REEF, CRACK, PEAKS, BRINE, VENTS, KETTLE, LAYERS, crackAt, crackHalf, strata } from '../world/seafloor.js';
 import { WATER_Y } from '../world/layout.js';
 import { rng, TAU, noise2, clamp, clamp01, lerp, smoothstep } from '../core/math.js';
 
@@ -180,6 +180,8 @@ function dress(soup, x0, z0, r, fine) {
     for (let i = 0; i < 46; i++) { const [x, z] = anywhere(), d = Math.hypot(x - m.x, z - m.z) / m.r; if (d > 0.95 || n === 0 && d < 0.09) continue; if (i < 20) stand(x, z, PROPS.rock(r, 0x5c566e, 1 + r() * 2.6), {}, 0.6); else if (i < 27) stand(x, z, PROPS.spire(r, 0x6e688a), {}, 0.8); else if (d < 0.55) stand(x, z, PROPS[['tubes', 'anemone', 'fan', 'pen'][r() * 4 | 0]](r, [0x57d6c8, 0xb0a0ff, 0xff9ac0, 0x8ad0ff][r() * 4 | 0]), {}); }
     if (n === 0 && inside(m.x, m.z)) stand(m.x, m.z, ruin(r), { yaw: 0.4 }, -0.4);
   }
+  // the Kettle: a field of little chimneys off Emberhead
+  for (const [vx, vz, h] of KETTLE) if (inside(vx, vz)) { stand(vx, vz, chimney(r, h), {}, 0); for (let i = 0; i < 4; i++) stand(vx + (r() - 0.5) * 12, vz + (r() - 0.5) * 12, PROPS.worms(r), {}); }
   // the crack: crystals in the walls, worms round the chimneys, a whale on the lip
   if (x0 + SIDE > 1220 && x0 < 1640 && z0 + SIDE > -520 && z0 < 980) {
     for (let i = 0; i < 70; i++) { const [x, z] = anywhere(), c = crackAt(x, z), half = crackHalf(c.at); if (c.d > half || half < 6) continue; const y = seabed(x, z); if (i % 3 === 0 && y < -180) stand(x, z, PROPS.pen(r, r() < 0.5 ? 0xc07aff : 0x5ad8ff), {}); else if (i % 3 === 1) stand(x, z, PROPS.crystal(r, [0x9a6aff, 0x35f0d0, 0xff5fd0][r() * 3 | 0]), {}, 0.5); else stand(x, z, PROPS.rock(r, 0x2c2836, 1.4 + r() * 2.4), {}, 0.8); }
@@ -265,6 +267,9 @@ export class SeaFloor {
     }
     want.sort((a, b) => a[0] - b[0]); for (const [, i, j] of want.slice(0, dt > 0 ? 2 : want.length)) this._build(i, j);
     for (const q of this.sheets) q.m.visible = Math.hypot(q.x - eye.x, q.z - eye.z) < q.r + 420;
-    if (parts && dt > 0) for (const [vx, vz] of VENTS) if (Math.abs(vx - eye.x) < 130 && Math.abs(vz - eye.z) < 130 && Math.random() < dt * 9) parts.burst('ink', [vx + (Math.random() - 0.5), seabed(vx, vz) + 9 + Math.random() * 3, vz + (Math.random() - 0.5)], [0, 4.2, 0], 1, { spread: 0.7, up: 1.6, size: 2.2 });
+    if (parts && dt > 0) for (const list of [VENTS, KETTLE]) for (const [vx, vz, h = 10] of list) if (Math.abs(vx - eye.x) < 130 && Math.abs(vz - eye.z) < 130) {
+      if (Math.random() < dt * 9) parts.burst('ink', [vx + (Math.random() - 0.5), seabed(vx, vz) + h - 1 + Math.random() * 3, vz + (Math.random() - 0.5)], [0, 4.2, 0], 1, { spread: 0.7, up: 1.6, size: 2.2 });
+      if (Math.random() < dt * 14) parts.burst('bubble', [vx, seabed(vx, vz) + h - 1, vz], [0, 5, 0], 2, { spread: 1, up: 1.5, size: 1.6 });
+    }
   }
 }

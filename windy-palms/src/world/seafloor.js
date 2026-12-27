@@ -12,6 +12,8 @@ export const PEAKS = [{ x: -90, z: 1390, r: 250, top: -26 }, { x: 262, z: 1520, 
 export const BRINE = { x: -1120, z: -1150, r: 240, floor: -106, pools: [[0, 0, 62, -105], [96, 54, 34, -103.5], [-86, -70, 40, -104], [-60, 92, 26, -102], [80, -96, 30, -103]] };
 /** Chimneys of hot black water, on the floor of the crack. */
 export const VENTS = [[1488, 40], [1472, 140], [1505, 84], [1400, 430], [1392, 505]];
+/** A field of smaller ones off Emberhead, shallow enough to stumble into: [x, z, height]. */
+export const KETTLE = [[566, 1168, 8], [544, 1196, 6], [592, 1194, 9], [570, 1224, 5], [538, 1158, 5], [602, 1150, 7]];
 
 /** The names to print on a chart and on the screen, and the middle of each place. */
 export const PLACES = [
@@ -20,6 +22,7 @@ export const PLACES = [
   { id: 'crack', name: 'The Long Crack', sub: 'The deepest water there is', x: 1455, z: 100, r: 0 },
   { id: 'peaks', name: 'The Drowned Sisters', sub: 'Three mountains nobody has climbed, only swum', x: -90, z: 1420, r: 330 },
   { id: 'pools', name: 'The Mirror Pools', sub: 'Lakes at the bottom of the sea', x: BRINE.x, z: BRINE.z, r: BRINE.r },
+  { id: 'kettle', name: 'The Kettle', sub: 'Boiling vents. Do not hover over a chimney', x: 570, z: 1185, r: 70 },
 ];
 
 /** Places to go over the side: where on the chart, and how far under the diver starts. */
@@ -89,6 +92,7 @@ export function placeAt(x, z) {
   const c = crackAt(x, z); if (c.d < CRACK.half * 1.5) return PLACES[2];
   if (PEAKS.some((m) => Math.hypot(x - m.x, z - m.z) < m.r * 0.9)) return PLACES[3];
   if (Math.hypot(x - BRINE.x, z - BRINE.z) < BRINE.r) return PLACES[4];
+  if (Math.hypot(x - PLACES[5].x, z - PLACES[5].z) < PLACES[5].r) return PLACES[5];
   return null;
 }
 

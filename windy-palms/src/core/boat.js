@@ -5,6 +5,7 @@
 import { v3, set, copy, clamp, clamp01, lerp, damp, wrapPi } from './math.js';
 import { solid } from './foot.js';
 import { WATER_Y } from '../world/layout.js';
+import { current } from '../world/seas.js';
 
 export const TOP = 21, HOP = 5.2;
 const G = 13, R = 1.15, HEIGHTS = [0.45], BACK = 6, DRAFT = 0.45, LEN = 2.3;
@@ -26,7 +27,9 @@ export function sail(s, dt, inp) {
     lat -= clamp(lat, -6 * dt, 6 * dt);
   }
   v[0] = sn * sp + cs * lat; v[2] = cs * sp - sn * lat;
-  const B = s.bounds, X = clamp(p[0] + v[0] * dt, B[0] + 6, B[2] - 6), Z = clamp(p[2] + v[2] * dt, B[1] + 6, B[3] - 6);
+  const flow = current(p[0], WATER_Y, p[2], _flow), pulled = flow.c && flow.k > 0.15 ? flow.c.id : null; if (pulled !== o.flow) { o.flow = pulled; if (pulled) s.emit('current', { id: pulled, name: flow.c.name, sub: flow.c.sub }); }
+  const B = s.bounds, X = clamp(p[0] + (v[0] + flow.x) * dt, B[0] + 6, B[2] - 6), Z = clamp(p[2] + (v[2] + flow.z) * dt, B[1] + 6, B[3] - 6);
+  if (flow.c?.spin) o.yaw = wrapPi(o.yaw - flow.k * 0.9 * dt);      // the whirlpool slews a boat round
   // the shallows stop it: feel ahead under whichever end is leading
   const lead = sp >= 0 ? LEN : -LEN, wy = WATER_Y;
   if (!free && !floats(w, X + sn * lead, Z + cs * lead, wy) && floats(w, p[0], p[2], wy)) { if (Math.abs(sp) > 5) { s.emit('crash', { speed: Math.abs(sp) * 0.6, kind: 'shore' }); s.squashV -= 1.5; } v[0] *= -0.18; v[2] *= -0.18; } else { p[0] = X; p[2] = Z; }
@@ -44,12 +47,12 @@ export function sail(s, dt, inp) {
   } else {
     const lift = o.lift ?? 0; o.lift = clamp(rose, -25, 25);
     // the face of a big wave throws it clear over the top
-    if (lift > 4 && o.lift < lift - 0.6 && p[1] > WATER_Y + 3) { o.air = 1e-3; v[1] = lift * 0.9; o.peak = p[1]; s.emit('boatAir', { speed: lift }); } else { p[1] = sea; v[1] = 0; }
+    if (lift > 3 && o.lift < lift - 0.5 && p[1] > WATER_Y + 1) { o.air = 1e-3; v[1] = lift * 0.95; o.peak = p[1]; s.emit('boatAir', { speed: lift }); } else { p[1] = sea; v[1] = 0; }
   }
 
   // nose up on the throttle, leaning into the turn, never quite still
-  const fly = o.air > 0, k = damp(fly ? 2 : 7, dt), ahead = Math.max(WATER_Y, w.waterAt(p[0] + sn * 2.5, p[2] + cs * 2.5)), astern = Math.max(WATER_Y, w.waterAt(p[0] - sn * 2.5, p[2] - cs * 2.5)), lie = clamp(Math.atan2(ahead - astern, 5), -0.55, 0.55);
-  o.grade += ((fly ? clamp(v[1] * 0.04, -0.4, 0.4) : lie + 0.11 * clamp01(Math.abs(sp) / 12) + 0.018 * Math.sin(o.t * 1.9)) - o.grade) * k; o.roll += ((fly ? 0 : clamp(-rate * sp * 0.012, -0.2, 0.2) + 0.025 * Math.sin(o.t * 1.3 + 1)) - o.roll) * k;
+  const fly = o.air > 0, k = damp(fly ? 2 : 7, dt), level = (x, z) => { const y = w.waterAt(x, z); return y > -1e3 ? y : WATER_Y; }, ahead = level(p[0] + sn * 2.5, p[2] + cs * 2.5), astern = level(p[0] - sn * 2.5, p[2] - cs * 2.5), list = fly ? 0 : clamp(Math.atan2(level(p[0] + cs * 1.4, p[2] - sn * 1.4) - level(p[0] - cs * 1.4, p[2] + sn * 1.4), 2.8), -0.4, 0.4), lie = clamp(Math.atan2(ahead - astern, 5), -0.55, 0.55);
+  o.grade += ((fly ? clamp(v[1] * 0.04, -0.4, 0.4) : lie + 0.11 * clamp01(Math.abs(sp) / 12) + 0.018 * Math.sin(o.t * 1.9)) - o.grade) * k; o.roll += ((fly ? 0 : clamp(-rate * sp * 0.012, -0.2, 0.2) + list + 0.025 * Math.sin(o.t * 1.3 + 1)) - o.roll) * k;
   const c = Math.cos(o.grade), t = Math.sin(o.grade), a = Math.cos(o.roll), b = Math.sin(o.roll); set(s.f, sn * c, t, cs * c); set(s.up, -sn * t * a - cs * b, c * a, -cs * t * a + sn * b); set(s.n, 0, 1, 0); o.sp = sp; s.airT = o.air; s.surf = 0; copy(h.p, p); h.yaw = o.yaw;
 }
-const _h = {};
+const _h = {}, _flow = {};

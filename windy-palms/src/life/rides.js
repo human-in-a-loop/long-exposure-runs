@@ -104,6 +104,19 @@ function hangGlider() {
   s.with(WIRE, () => { s.rod([0, 2.95, 0.15], nose, 0.008); s.rod([0, 2.95, 0.15], tail, 0.008); s.rod([0, 2.28, -0.05], [0, 1.45, -0.1], 0.014); });
   return s;
 }
+/** The rocket suit: two thrusters on the back with stubby swept fins, a boot rocket on each foot, and the hoses between. */
+function jetSuit() {
+  const s = new Shape(), A = { slot: 1, gloss: 0.78 }, B = { slot: 2, gloss: 0.6 }, STEEL = { c: 0xc9d0d8, gloss: 0.9 }, HOSE = { c: 0x2a2730, gloss: 0.2 }, FLAME = { c: 0xffb347, lamp: LAMP.HEAD, gloss: 0 };
+  for (const e of [1, -1]) {
+    s.with(A, () => s.at(e * 0.15, 1.12, -0.29, () => { s.cyl(0, 0.52, 0.105, 0.105, 10, { caps: false }); s.at(0, 0.52, 0, () => s.ball(0.105, 0.16, 0.105, 10, 5)); }));
+    s.with(STEEL, () => s.at(e * 0.15, 1.0, -0.29, () => s.cyl(0, 0.13, 0.13, 0.08, 10, { caps: false }))); s.with(FLAME, () => s.at(e * 0.15, 0.96, -0.29, () => s.cyl(0, 0.05, 0.02, 0.085, 8)));
+    s.with(B, () => { s.leaf([[e * 0.24, 1.56, -0.3], [e * 0.95, 1.14, -0.42], [e * 0.85, 1.06, -0.42], [e * 0.24, 1.24, -0.3]]); s.leaf([[e * 0.9, 1.3, -0.42], [e * 0.95, 1.14, -0.42], [e * 0.85, 1.06, -0.42]]); });
+    s.with(A, () => s.at(e * 0.12, 0.1, -0.13, () => s.cyl(0, 0.24, 0.062, 0.062, 8))); s.with(STEEL, () => s.at(e * 0.12, 0.02, -0.13, () => s.cyl(0, 0.09, 0.08, 0.05, 8, { caps: false })));
+    s.with(HOSE, () => { s.rod([e * 0.12, 1.1, -0.27], [e * 0.13, 0.74, -0.17], 0.018); s.rod([e * 0.13, 0.74, -0.17], [e * 0.12, 0.34, -0.13], 0.018); });
+  }
+  s.with(B, () => s.box(-0.1, 1.2, -0.27, 0.1, 1.55, -0.18)); s.with(STEEL, () => s.box(-0.27, 1.5, -0.27, 0.27, 1.54, -0.2));
+  return s;
+}
 /** A stubby open boat, waterline at y = 0: hull, gunwales, a bench, a windscreen and an outboard. */
 function boat() {
   const s = new Shape(), HULL = { slot: 1, gloss: 0.7 }, BAND = { slot: 2, gloss: 0.6 }, FLOOR = { c: 0x9a6b45, gloss: 0.15 }, SEAT = { c: 0xf6ecd6, gloss: 0.3 }, N = 7;
@@ -144,4 +157,4 @@ function squid() {
   for (let i = 0; i < 9; i++) for (const e of [1, -1]) { const z = -10 + i * 0.92, rx = i < 2 ? 1.2 + i * 0.4 : i < 7 ? 2.15 : 1.7; s.with(SPOT, () => s.at(e * rx * 0.9, 0.62 + (i % 2) * 0.22, z, () => s.ball(0.11, 0.11, 0.11, 5, 3))); }
   return s;
 }
-export const garage = (cars, helis, gliders = 0, boats = 0) => ({ squid: make(squid(), 'squid', 1, 50), boat: make(boat(), 'boat', Math.max(1, boats), 40), glider: make(hangGlider(), 'glider', Math.max(1, gliders), 40), car: make(lowrider(), 'lowrider', cars, 38), heli: make(bumble(), 'bumble', helis, 50), chute: make(canopy(), 'canopy', 1, 60) });
+export const garage = (cars, helis, gliders = 0, boats = 0, jets = 0) => ({ jet: make(jetSuit(), 'jet', Math.max(1, jets), 40), squid: make(squid(), 'squid', 1, 50), boat: make(boat(), 'boat', Math.max(1, boats), 40), glider: make(hangGlider(), 'glider', Math.max(1, gliders), 40), car: make(lowrider(), 'lowrider', cars, 38), heli: make(bumble(), 'bumble', helis, 50), chute: make(canopy(), 'canopy', 1, 60) });

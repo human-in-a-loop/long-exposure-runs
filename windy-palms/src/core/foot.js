@@ -47,7 +47,7 @@ export function walk(s, dt, inp) {
   if (o.climb) return climb(s, dt);
 
   // where the thumb points, seen from the camera
-  const { x: dx, z: dz, m, go } = aim(inp), deep = s.swims ? clamp01((w.waterAt(p[0], p[2]) - p[1]) / 1.1) : 0;
+  const { x: dx, z: dz, m, go } = aim(inp), deep = s.swims ? clamp01((w.waterAt(p[0], p[2]) - p[1]) / 1.1) : 0; if (deep <= 0) s.ranIn = false;
   const soft = (s.surf === SURF.SAND ? 0.72 : 1) * (1 - 0.5 * deep), up = clamp(-(n[0] * dx + n[2] * dz) / Math.max(0.3, n[1]), -0.6, 1.2), want = go ? lerp(1.15, RUN, smoothstep(0.35, 0.96, m)) * soft * (1 - 0.42 * clamp01(up)) : 0;
   const free = o.air > 0, slip = o.skid > 0, grip = (free ? (go ? 8 : 0) : slip ? (go ? 3 : 0) : go ? 27 : 17) * dt; let ax = dx * want - v[0], az = dz * want - v[2]; const al = Math.hypot(ax, az); if (al > grip && al > 0) { ax *= grip / al; az *= grip / al; } v[0] += ax; v[2] += az;
   const sp = Math.hypot(v[0], v[2]), face = slip ? (sp > 0.5 ? Math.atan2(v[0], v[2]) : null) : go ? Math.atan2(dx, dz) : null; if (face !== null) { const y = Math.atan2(f[0], f[2]), a = y + wrapPi(face - y) * damp(free ? 5 : 15, dt); set(f, Math.sin(a), 0, Math.cos(a)); }
@@ -57,7 +57,7 @@ export function walk(s, dt, inp) {
   o.press = go && wall > 0.45 ? o.press + dt : 0;
 
   // up: jump, fall, bump the head
-  if (o.tap > 0 && (o.air < 0.1 && !o.jumped)) { v[1] = HOP; o.air = Math.max(o.air, 1e-3); o.jumped = true; o.skid = 0; o.tap = 0; o.peak = p[1]; s.squashV += 2; s.emit('footJump', { speed: sp, surf: s.surf }); }
+  if (o.tap > 0 && (o.air < 0.1 && !o.jumped)) { v[1] = s.boots > 0 ? HOP * 2.8 : HOP; o.air = Math.max(o.air, 1e-3); o.jumped = true; o.skid = 0; o.tap = 0; o.peak = p[1]; s.squashV += 2; s.emit('footJump', { speed: sp, surf: s.surf }); }
   if (o.air > 0) {
     o.air += dt; v[1] -= G * (s.grav || 1) * dt; const y0 = p[1]; p[1] += v[1] * dt; o.peak = Math.max(o.peak ?? y0, p[1]); if (v[1] > 0 && w.raycast(p[0], p[1] + 1, p[2], 0, 1, 0, 0.72, _h)) { v[1] = 0; p[1] = Math.min(p[1], _h.y - 1.72); }
     if (v[1] <= 0.5 && w.raycast(p[0], y0 + 0.6, p[2], 0, -1, 0, 0.6 + (y0 - p[1]) + 0.01, _h)) { const hard = Math.max(0, -(v[0] * _h.nx + v[1] * _h.ny + v[2] * _h.nz)); if (land(s, _h, hard, o)) return; }
@@ -82,7 +82,9 @@ export const stride = (sp) => lerp(1.05, 2.7, clamp01((sp - 0.8) / (RUN - 0.8)))
 const fall = (o) => { o.air = 1e-3; o.jumped = false; o.skid = 0; o.peak = undefined; };
 /** Feet on the ground again. True when that was too far to stay on them. */
 function land(s, h, hard, o) {
-  const { p, v } = s; if (hard > FALL) { s.foot = null; s._bail('fall', hard); return true; } set(p, p[0], h.y, p[2]); set(s.n, h.nx, h.ny, h.nz); s.surf = h.surf; const t = o.air; o.air = 0; o.jumped = false; s.squashV -= Math.min(5, hard * 0.45);
+  const { p, v } = s;
+  if (s.boots > 0 && hard > 9) { set(p, p[0], h.y, p[2]); v[1] = Math.min(24, hard * 0.5); o.air = 1e-3; o.jumped = true; o.peak = h.y; s.squashV -= 4; s.emit('boing', { speed: hard, p: [...p] }); return false; }     // bounce boots: never a slam, only up again
+  if (hard > FALL) { s.foot = null; s._bail('fall', hard); return true; } set(p, p[0], h.y, p[2]); set(s.n, h.nx, h.ny, h.nz); s.surf = h.surf; const t = o.air; o.air = 0; o.jumped = false; s.squashV -= Math.min(5, hard * 0.45);
   const soft = 1 - 0.45 * clamp01((hard - 5) / 7); v[0] *= soft; v[2] *= soft; v[1] = 0; if (t > 0.12) s.emit('footLand', { speed: hard, surf: h.surf, height: Math.max(0, (o.peak ?? h.y) - h.y) }); return false;
 }
 

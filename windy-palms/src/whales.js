@@ -4,7 +4,7 @@ import { Craters } from './core/crater.js';
 
 /** Seconds of play before the first shower, between showers, and whales in one: sixty to ninety of them in about five seconds. CRATERS: most holes in the city at once. */
 export const FIRST = 40, EVERY = [90, 150], MANY = [60, 90], MOST = 120, GIANTS = 2, CRATERS = 30;
-const G = 13, WARNING = 1.6, REBUILD = 45, _h = {}, _a = {};
+const G = 13, WARNING = 1.6, REBUILD = 45, _h = {}, _a = {}, HOLES = [-460, -556, 466, 466];
 
 export class Whales {
   /** world: CollisionWorld; chunks: the drawn city; bounds: [x0, z0, x1, z1] the whales stay inside. */
@@ -14,16 +14,21 @@ export class Whales {
   }
   _between([a, b]) { return a + (b - a) * this.rand(); }
 
+  /** Where the player is now: a zone (core/zones.js) or null out at sea. A shower already falling is left to finish. */
+  moveTo(zone, p) {
+    if (zone !== this.zone) { this.zone = zone; this.here = !!zone?.whales; if (this.here) { this.every = zone.whales; this.wait = Math.min(this.wait, this.every[0] * 0.5); } }
+    if (!this.queue && !this.list.length) this.bounds = zone?.box || [p[0] - 120, p[2] - 120, p[0] + 120, p[2] + 120];
+  }
   /** Start a shower now, unless one is on its way down already. */
   summon() {
     if (this.queue || this.list.some((f) => f.state === 'fall')) return false;
-    this.queue = Math.round(this._between(MANY)); this.giants = GIANTS; this.first = true; this.next = WARNING; this.wait = this._between(EVERY); this.events.push({ type: 'whales' }); return true;
+    this.queue = Math.round(this._between(MANY)); this.giants = GIANTS; this.first = true; this.next = WARNING; this.wait = this._between(this.every || EVERY); this.events.push({ type: 'whales' }); return true;
   }
 
   /** sk: the player's Skater; heading: the way the camera looks. */
   update(dt, sk, heading = 0) {
     if (dt <= 0) return;
-    if (this.on && !this.list.length && !this.queue && (this.wait -= dt) <= 0) this.summon();
+    if (this.on && this.here !== false && !this.list.length && !this.queue && (this.wait -= dt) <= 0) this.summon();
     this.frame++; if (this.queue) this.next -= dt;
     for (let i = 0; i < 4 && this.queue && this.next <= 0; i++) { if (this.list.length < MOST && this._spawn(sk, heading)) { this.first = false; this.queue--; this.next += (0.3 + this.rand() * 0.55) / 10; } else this.next += 0.05; if (this.list.length >= MOST) this.queue = 0; }
     for (const f of this.list) { if (f.state === 'fall') this._fall(f, dt, sk); else if (f.state === 'swim') this._swim(f, dt, sk); else this._sink(f, dt); }
@@ -60,7 +65,7 @@ export class Whales {
     f.t += dt; f.vy = Math.max(-f.cap, f.vy - G * this.grav * dt); f.y += f.vy * dt; f.yaw = wrapPi(f.yaw + f.spin * dt); f.pitch = Math.sin(f.t * 1.7) * 0.3 - 0.15; f.roll = Math.sin(f.t * 1.1 + f.id) * 0.35; f.wag += dt * 9;
     if (f.vy > 0 || f.y - 1.3 * f.size > f.gy) return;
     f.state = 'swim'; f.t = 0; f.y = f.gy; f.roll = 0; f.spin = 0; f.want = f.yaw; f.above = false;
-    if (!f.wet) this.crater(f.x, f.gy, f.z, 7 * f.size);
+    if (!f.wet && f.x > HOLES[0] && f.x < HOLES[2] && f.z > HOLES[1] && f.z < HOLES[3]) this.crater(f.x, f.gy, f.z, 7 * f.size);      // only the city's streets break
     this.events.push({ type: 'whale', p: [f.x, f.gy, f.z], size: f.size, wet: f.wet, id: f.id });
     this._knock(f, sk);
   }

@@ -5,8 +5,8 @@ import { deco, shade, mixCol, band, CORAL, WARM, walls, door, roof } from './com
 
 const hex = (cx, cz, R, turn = 0) => Array.from({ length: 6 }, (_, i) => { const a = (i + 0.5) * TAU / 6 + turn; return [cx + R * Math.sin(a), cz + R * Math.cos(a)]; });
 
-/** The skyline is this many times as tall as it was first drawn. */
-export const TALL = 10;
+/** The skyline is this many times as tall as it was first drawn: about 200 to 480 m, the height of real towers. */
+export const TALL = 3;
 
 /** A deck with an H on it for the top of the tall things, and no railing: that is the point. x, y, z: the middle of its surface. */
 export function helipad(b, x, y, z, r, name) {
@@ -129,7 +129,7 @@ function slant(b, x0, z0, x1, z1, h, { c, aux = 0, y0 = 0, glow = PAL.turquoise 
 }
 /** Four sails of teal and bronze glass leaning into the wind. y0 is the height of the plaza they stand on. */
 export function glassCluster(b, y0 = 0) {
-  // every sail keeps its own slope and stands ten times as high
+  // every sail keeps its own slope and stands TALL times as high
   const tall = (h) => { const m = (h[0] + h[1] + h[2] + h[3]) / 4; return h.map((v) => Math.round(m * TALL + v - m)); }, A = tall([118, 106, 98, 110]), peak = Math.max(...A) + 3;
   slant(b, 4.5, -10.5, 22.5, 7.5, A, { c: PAL.glassTeal, aux: 11, y0 });
   slant(b, -22.5, -7.5, -6, 9, tall([90, 98, 88, 80]), { c: PAL.glassBronze, aux: 50, y0, glow: CORAL });

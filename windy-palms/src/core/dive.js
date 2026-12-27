@@ -20,6 +20,12 @@ export function pull(s) {
 export function sky(s, dt, inp) {
   const { p, v } = s;
   s.altT -= dt; if (s.altT <= 0) { s.altT = 0.08; s.alt = height(s); } else s.alt = Math.max(0, s.alt + v[1] * dt);
+  // out of a cannon: straight at the island until over it, or until the chute opens
+  const K = s.shot; if (K) {
+    const dx = K.x - p[0], dz = K.z - p[2], d = Math.hypot(dx, dz); K.t += dt;
+    if (!s.chute && d > K.r && K.t < 40) { v[0] = dx / d * K.vh; v[2] = dz / d * K.vh; return true; }
+    s.shot = null; if (d <= K.r * 1.6) { v[0] *= 0.1; v[2] *= 0.1; s.emit('arrived', { name: K.name, alt: s.alt }); }
+  }
   if (!s.high && !s.vertAir && v[1] < -17 && s.alt > 55) { s.high = true; s.shouted = false; s.emit('skydive', { alt: s.alt }); }
   if (s.high && !s.chute && !s.shouted && s.alt < SHOUT && v[1] < -22) { s.shouted = true; s.emit('pullup', { alt: s.alt }); }
   if (!s.high && !s.chute) return false;

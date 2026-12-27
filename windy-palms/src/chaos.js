@@ -29,25 +29,34 @@ export class Chaos {
     if (!this.bag.length) { this.bag = Object.keys(TROUBLE); for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } }
     return this.bag.pop();
   }
-  /** Start this one, or whichever comes out of the bag. */
-  start(id) {
-    id ||= this._pick(); if (this.has(id)) return false; this.now.push({ id, t: 0, secs: TROUBLE[id].secs }); this.events.push({ type: 'chaos', id, title: TROUBLE[id].title, sub: TROUBLE[id].sub }); return true;
+  /** Start this one, or whichever comes out of the bag. zone: where it belongs, if it started by itself; it stops when you leave. */
+  start(id, zone = null) {
+    id ||= this._pick(); if (!id || this.has(id)) return false; this.now.push({ id, t: 0, secs: TROUBLE[id].secs, zone: zone?.id });
+    this.events.push({ type: 'chaos', id, title: TROUBLE[id].title, sub: TROUBLE[id].sub, where: zone && zone.id !== 'city' ? zone.name : '' }); return true;
   }
+  /** Where the player is now: a zone (core/zones.js), null out at sea, or left alone for anything anywhere. */
+  moveTo(zone) {
+    if (zone === this.zone) return; const fresh = this.zone !== undefined && zone?.chaos.length; this.zone = zone; if (fresh) this.wait = Math.min(this.wait, 5);
+    for (const e of this.now) if (e.zone && e.zone !== zone?.id) e.done = true;
+  }
+  /** One of the things that happen here. */
+  _local() { const list = this.zone.chaos.filter((id) => !this.has(id)); return list[Math.floor(this.rand() * list.length)]; }
   /** Everything off at once. */
   stop(sk) { this.now = []; if (sk) { sk.grav = 1; sk.bouncy = sk.boost = false; sk.beam = null; } }
 
   /** sk: the player's Skater; heading: the way the camera looks. */
   update(dt, sk, heading = 0) {
     if (dt <= 0) return;
-    if (this.on && (this.wait -= dt) <= 0) { this.wait = this._between(EVERY); this.start(); if (this.rand() < 0.25) this.start(); }
-    for (const e of this.now) { e.t += dt; this[`_${e.id}`]?.(e, dt, sk, heading); if (e.t >= e.secs) e.done = true; }
+    if (this.on && this.zone !== null && (this.wait -= dt) <= 0) {
+      this.wait = this._between(EVERY); const Z = this.zone, one = () => (Z ? Z.chaos.length && this.start(this._local() || Z.chaos[0], Z) : this.start()); one(); if (this.rand() < 0.25) one(); }
+    for (const e of this.now) { if (e.done) continue; e.t += dt; this[`_${e.id}`]?.(e, dt, sk, heading); if (e.t >= e.secs) e.done = true; }
     if (this.now.some((e) => e.done)) { if (this.now.some((e) => e.done && e.id === 'ufo')) sk.beam = null; this.now = this.now.filter((e) => !e.done); }
     sk.grav = this.has('moon') ? 0.27 : 1; sk.bouncy = this.has('bounce'); sk.boost = this.has('rocket');
   }
 
   /** The height of whatever is on top at (x, z): roof, street or water. */
   _y(x, z, or) { const hit = this.w.raycast(x, 420, z, 0, -1, 0, 520, _h), wy = this.w.waterAt(x, z), y = Math.max(hit ? _h.y : -1e9, wy); return y > -1e3 ? y : or; }
-  _in(x, i) { return clamp(x, this.bounds[i] + 6, this.bounds[i + 2] - 6); }
+  _in(x, i) { const B = this.zone?.box || this.bounds; return clamp(x, B[i] + 6, B[i + 2] - 6); }
 
   _twister(e, dt, sk, heading) {
     if (e.x === undefined) { const a = heading + (this.rand() - 0.5) * 1.1; e.x = this._in(sk.p[0] + Math.sin(a) * 55, 0); e.z = this._in(sk.p[2] + Math.cos(a) * 55, 1); e.y = e.to = this._y(e.x, e.z, sk.p[1]); e.again = 0; e.tick = 0; }

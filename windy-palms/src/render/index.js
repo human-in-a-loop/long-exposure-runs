@@ -8,6 +8,7 @@ import { makeSky, makeWater, makeGlows, Env } from './sky.js';
 import { Shadows } from './shadows.js';
 import { Particles } from './particles.js';
 import { Pacer } from './pacer.js';
+import { offshore } from '../world/isle.js';
 
 export { TIMES, G };
 export { litMaterial } from './litMaterial.js';
@@ -83,7 +84,10 @@ export class Renderer {
   /** focus: Vector3-like point the shadows centre on (the skater). */
   render(dt, focus) {
     if (this.lost) return; const gl = this.gl, cam = this.camera; for (const t of SENDS) gl.initTexture(t); SENDS.clear(); G.uTime.value = (G.uTime.value + dt) % 3600; gl.info.reset();
-    cam.updateMatrixWorld(); G.uEye.value.setFromMatrixPosition(cam.matrixWorld); const e = G.uEye.value, f = _f.set(focus.x, focus.y, focus.z), acting = this.actors.children.length > 0;
+    cam.updateMatrixWorld(); G.uEye.value.setFromMatrixPosition(cam.matrixWorld); const e = G.uEye.value;
+    // the heaving patch of sea goes where the eye goes, a few metres at a time, whenever there is open water near enough
+    if (e.y < 130 && offshore(e.x, e.z) > -170) G.uPatch.value.set(Math.round(e.x / 4) * 4, Math.round(e.z / 4) * 4, 210); else G.uPatch.value.set(0, 0, 0);
+    const f = _f.set(focus.x, focus.y, focus.z), acting = this.actors.children.length > 0;
     G.uBlob.value.set(f.x, f.y, f.z, acting && this.actors.visible ? 1 : 0); if (this.stale) { this.env.bake(gl); this.stale = false; }
     for (const m of this.chunks) if (m.userData.detail) { const s = m.geometry.boundingSphere, x = s.center.x - e.x, z = s.center.z - e.z, r = this.detailFar + s.radius; m.visible = true; m.userData.near = x * x + z * z < r * r; }
     this.particles.update(dt, cam);

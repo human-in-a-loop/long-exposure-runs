@@ -84,10 +84,20 @@ export class Sfx {
       case 'settle': this.hit(LANDS[e.surf ?? s] || 'land', { g: 0.1 + 0.07 * e.speed, rate: j * 1.15 }); break;
       case 'push': this.hit('push', { g: 0.32, rate: j * (0.9 + 0.03 * (e.speed || 0)), pan: v?.goofy ? 0.15 : -0.15 }); break;
       case 'dive': { const k = ramp(1, 13, (e.drop || 0) + e.speed * 0.5); this.hit('splash', { g: 0.24 + 0.6 * k, rate: j * (1.25 - 0.3 * k) }); break; }
+      case 'splashdown': { const k = ramp(2, 20, e.speed); this.hit('splash', { g: 0.35 + 0.6 * k, rate: j * (1.2 - 0.5 * k) }); if (k > 0.55) this.hit('whomp', { g: 0.4 * k, rate: j * 1.2 }); this.hit('stroke', { g: 0.2, rate: j * 0.6, at: 0.22 }); break; }
+      case 'skip': this.hit('slap', { g: 0.45, rate: j * 0.8 }); this.hit('splash', { g: 0.3, rate: j * 1.5 }); break;
       case 'stroke': this.hit('stroke', { g: e.big ? 0.4 : 0.2, rate: j * (e.big ? 0.8 : 1), pan: 0.25 * (e.side || 0) }); break;
       case 'cast': this.hit('whoosh', { g: 0.22, rate: j * 1.6 }); break; case 'plop': this.hit('stroke', { g: 0.3, rate: j * 1.7 }); break; case 'reelIn': this.hit('flick', { g: 0.3, rate: j * 0.7 }); break;
       case 'bite': this.hit('splash', { g: 0.3, rate: j * 1.6 }); for (let i = 0; i < 3; i++) this.note('ding', 4, { g: 0.26, at: i * 0.11, oct: 1 }); break;
       case 'caught': this.hit('splash', { g: 0.5, rate: j }); [0, 2, 4, 6].forEach((n, i) => this.note('ding', n, { g: 0.24, at: 0.15 + i * 0.09, oct: 1 })); break;
+      case 'stalked': this.note('ding', 0, { g: 0.22, oct: -2 }); this.note('ding', 1, { g: 0.26, at: 0.42, oct: -2 }); this.note('ding', 0, { g: 0.22, at: 0.84, oct: -2 }); break;
+      case 'chomp': this.hit('crunch', { g: 0.7, rate: j * 0.7 }); this.hit('splash', { g: 0.6, rate: j * 0.6, at: 0.03 }); this.hit('thud', { g: 0.5, rate: 0.7 }); break;
+      case 'scald': this.hit('whoosh', { g: 0.7, rate: j * 2.2 }); this.hit('thud', { g: 0.4, rate: 0.8 }); break;
+      case 'chomped': this.hit('crunch', { g: 0.8, rate: 0.5 }); [4, 2, 0].forEach((n, i) => this.note('ding', n, { g: 0.3, at: 0.2 + i * 0.22, oct: -1 })); break;
+      case 'ram': this.hit('thud', { g: 0.8, rate: 0.55 }); this.hit('clatter', { g: 0.3, rate: 0.6, at: 0.04 }); break;
+      case 'frenzy': for (let i = 0; i < 6; i++) this.note('ding', i % 2, { g: 0.28, at: i * 0.16, oct: -2 }); break;
+      case 'quake': for (let i = 0; i < 7; i++) this.hit('whomp', { g: 0.6 - i * 0.05, rate: 0.35 + rnd(0, 0.2), at: i * 0.5 }); this.hit('whoosh', { g: 0.5, rate: 0.25 }); break;
+      case 'gust': this.hit('whoosh', { g: 0.6, rate: 0.35 }); break; case 'current': case 'dragged': this.hit('whoosh', { g: 0.3, rate: 0.5 }); break; case 'dunked': this.hit('splash', { g: 0.8, rate: 0.45 }); this.hit('whomp', { g: 0.3, rate: 0.9 }); break;
       case 'tsunami': for (let i = 0; i < 6; i++) this.note('ding', i % 2 ? 0 : 5, { g: 0.3, at: i * 0.28 }); this.hit('whoosh', { g: 0.5, rate: 0.3, at: 0.3 }); break;
       case 'tsunamiHere': case 'washed': for (let i = 0; i < 5; i++) this.hit('splash', { g: 0.85 - i * 0.1, rate: 0.32 + i * 0.05, at: i * 0.34 }); this.hit('whoosh', { g: 0.7, rate: 0.24 }); break;
       case 'ink': this.hit('whoosh', { g: 0.5, rate: j * 0.5 }); this.hit('splash', { g: 0.25, rate: j * 0.55, at: 0.05 }); break; case 'squidCave': [0, 3, 5, 7, 10].forEach((n, i) => this.note('ding', n, { g: 0.2, at: i * 0.22 })); break;
@@ -96,6 +106,14 @@ export class Sfx {
       case 'carHop': this.hit('hydro', { g: 0.5, rate: j }); this.hit('boing', { g: 0.16, rate: j * 0.7, at: 0.04 }); if (e.wet) this.hit('splash', { g: 0.3, rate: j }); break;
       case 'carLand': { const w = clamp(e.speed / 16); this.hit(e.wet ? 'splash' : 'thud', { g: 0.25 + 0.6 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.1 + 0.34 * w, rate: j * 0.8 }); if (e.speed > 9 && !e.wet) this.hit('scrape', { g: 0.4, rate: j * 0.8, at: 0.02 }); break; }
       case 'crash': { const w = clamp(e.speed / 20); this.hit('crunch', { g: 0.3 + 0.5 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.24 + 0.4 * w, rate: j * 0.9, at: 0.03 }); this.hit('thud', { g: 0.3 + 0.4 * w, rate: 0.8 }); break; }
+      case 'stab': this.hit('whoosh', { g: 0.22, rate: j * 1.9 }); break;
+      case 'speared': this.hit('slap', { g: 0.4, rate: j * 1.3 }); [2, 5].forEach((n, i) => this.note('ding', n, { g: 0.22, at: 0.08 + i * 0.09, oct: 1 })); break;
+      case 'bounced': this.hit('thud', { g: 0.6, rate: 1.4 }); break; case 'startled': this.hit('whoosh', { g: 0.4, rate: 0.6 }); break;
+      case 'skyburst': this.hit('whomp', { g: 0.35, rate: j * 1.5 }); for (let i = 0; i < 4; i++) this.note('ding', 2 + i * 2, { g: 0.07, at: 0.08 + i * 0.05, oct: 1 }); break;
+      case 'fireworks': this.hit('whoosh', { g: 0.4, rate: 1.6 }); break;
+      case 'cannon': this.hit('whomp', { g: 1, rate: 0.55 }); this.hit('thud', { g: 0.8, rate: 0.6 }); this.hit('whoosh', { g: 0.7, rate: 0.6, at: 0.15 }); break;
+      case 'boing': this.hit('boing', { g: 0.6, rate: j * 0.8 }); break;
+      case 'boots': this.hit('boing', { g: 0.35, rate: 1.3 }); [0, 3, 5].forEach((n, i) => this.note('ding', n, { g: 0.2, at: i * 0.09, oct: 1 })); break;
       case 'skydive': this.hit('whoosh', { g: 0.5, rate: 0.7 }); this.hit('whoosh', { g: 0.35, rate: 0.55, at: 0.6 }); break;
       case 'chute': this.hit('wings', { g: 0.7, rate: 0.5 }); this.hit('thud', { g: 0.3, rate: 1.5, at: 0.08 }); break;
       case 'takeoff': this.hit(e.wet ? 'stroke' : 'whoosh', { g: 0.24, rate: j * 0.8 }); break; case 'touchdown': this.hit(e.wet ? 'splash' : 'land', { g: 0.4, rate: j * 0.8 }); break;
@@ -209,7 +227,7 @@ export class Sfx {
         const g = R[3] * clamp(0.2 + s / 12, 0, 1.1) * 0.52, r = rnd(0.94, 1.08); if (v.manual >= 0) this.hit('clack', { g: v.manual ? g * 1.3 : g, rate: r }); if (v.manual <= 0) this.hit('clack', { g: g * 0.8, rate: r * 0.94, at: WHEELBASE / s });
       }
     } else this.wheels.set(null, 0);
-    const car = live && v.kind === 'car', boat = live && v.kind === 'boat', heli = live && v.kind === 'heli', vr = clamp(Math.abs(v.pace) / 27); if (boat) this.ride.set('engine', 0.3 + 0.36 * vr, 0.4 + 0.7 * vr + (v.footAir > 0 ? 0.4 : 0), 500 + 1500 * vr, 0.12); else if (car) this.ride.set('engine', 0.34 + 0.3 * vr, 0.62 + 1.05 * vr + (v.footAir > 0 ? 0.22 : 0), 700 + 2600 * vr, 0.08); else if (heli) this.ride.set('rotor', 0.12 + 0.5 * v.pace, 0.55 + 0.42 * v.pace + clamp(v.speed / 27) * 0.1 + clamp(v.v[1] / 10, -1, 1) * 0.06, 500 + 3000 * v.pace, 0.12); else this.ride.set(null, 0);
+    const car = live && v.kind === 'car', boat = live && v.kind === 'boat', heli = live && v.kind === 'heli', vr = clamp(Math.abs(v.pace) / 27); if (boat) this.ride.set('engine', 0.3 + 0.36 * vr, 0.4 + 0.7 * vr + (v.footAir > 0 ? 0.4 : 0), 500 + 1500 * vr, 0.12); else if (car) this.ride.set('engine', 0.34 + 0.3 * vr, 0.62 + 1.05 * vr + (v.footAir > 0 ? 0.22 : 0), 700 + 2600 * vr, 0.08); else if (heli) this.ride.set('rotor', 0.12 + 0.5 * v.pace, 0.55 + 0.42 * v.pace + clamp(v.speed / 27) * 0.1 + clamp(v.v[1] / 10, -1, 1) * 0.06, 500 + 3000 * v.pace, 0.12); else if (live && v.kind === 'jet') { const k = clamp(Math.abs(v.pace) / 89), up = v.footAir > 0; this.ride.set('engine', up ? 0.34 + 0.3 * k : 0.14, up ? 1.7 + 1.1 * k : 0.9, 900 + 4200 * k, 0.1); } else this.ride.set(null, 0);
     const smooth = { rollConcrete: 1, rollPaint: 1.4, rollMetal: 0.8, rollWood: 0.6 }[R[0]] || 0; this.hum.g.to(roll ? 0.3 * smooth * ramp(2.5, 16, s) : 0, 0.05); this.hum.f.to(clamp(240 + 88 * s, 200, 3200), 0.06);
     if (live && v.mode === 'grind') {
       const wide = /^(L|R|UR|DR)$/.test(v.grind || ''), steel = v.surf === SURF.METAL, name = v.grindKind === 'coping' && !wide ? 'grindCoping' : wide ? 'slideWood' : steel ? 'grindMetal' : 'grindStone';
