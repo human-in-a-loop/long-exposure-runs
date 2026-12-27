@@ -103,6 +103,8 @@ export function swim(s, dt, inp) {
       if (was <= inner + 0.02 && now > inner || was >= outer - 0.02 && now < outer) { p[0] = ox; p[1] = now > was ? Math.min(oy, p[1]) : Math.max(oy, p[1]); p[2] = oz; v[0] *= 0.5; v[2] *= 0.5; v[1] = 0; }
     }
     const bed = seabed(p[0], p[2]) + LIE; if (p[1] < bed) { p[1] = Math.min(bed, p[1] + 9 * dt); if (v[1] < 0) v[1] = 0; }
+    // whatever stands on the bed (a sunken street, a wreck's deck) holds you up too
+    if (v[1] <= 0.2 && w.raycast(p[0], p[1] + 0.7, p[2], 0, -1, 0, 0.7, _h) && _h.ny > 0.6 && p[1] < _h.y + 0.05) { p[1] = _h.y + 0.05; if (v[1] < 0) v[1] = 0; }
     if (p[1] >= rest && lift > -0.2) { p[1] = rest; o.dive = 0; s.emit('surfaced', { p: v3(p[0], wy, p[2]) }); v[1] = Math.min(v[1], 0.6); }
     else if (p[1] > rest) p[1] = rest;
     if (!o.found && caveE(p[0], p[1] + 1, p[2]) < 0.96) { o.found = true; s.emit('squidCave', {}); }
