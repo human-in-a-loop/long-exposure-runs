@@ -1,6 +1,7 @@
 // The bottom of the open sea: what stands up off the plain and what cuts down into it. Plain numbers, so the diver, the
 // squid, the camera, the drawn floor and the chart all agree about how deep it is anywhere.
 import { smoothstep, lerp, clamp01, noise2 } from '../core/math.js';
+import { CRATER } from './farsea.js';
 
 /** A coral plateau south-west of the city, with a round hole in the middle of it that goes a long way down. */
 export const REEF = { x: -880, z: 760, r: 300, top: -17, hole: { x: -930, z: 790, r: 50, floor: -82 } };
@@ -23,6 +24,7 @@ export const PLACES = [
   { id: 'peaks', name: 'The Drowned Sisters', sub: 'Three mountains nobody has climbed, only swum', x: -90, z: 1420, r: 330 },
   { id: 'pools', name: 'The Mirror Pools', sub: 'Lakes at the bottom of the sea', x: BRINE.x, z: BRINE.z, r: BRINE.r },
   { id: 'kettle', name: 'The Kettle', sub: 'Boiling vents. Do not hover over a chimney', x: 570, z: 1185, r: 70 },
+  { id: 'crater', name: 'The Great Crater', sub: 'A thousand metres, straight down', x: CRATER.x, z: CRATER.z, r: CRATER.rim },
 ];
 
 /** Places to go over the side: where on the chart, and how far under the diver starts. */
@@ -33,6 +35,7 @@ export const DIVES = [
   { id: 'peaks', name: 'The Drowned Sisters', desc: 'Ruins on top, sharks and whales around.', x: -90, z: 1450, y: -18 },
   { id: 'pools', name: 'The Mirror Pools', desc: 'Lakes of brine, and a garden that swims.', x: -1100, z: -1150, y: -74 },
   { id: 'bloom', name: 'Jellyfish Bloom', desc: 'Hundreds of moons off the west dock.', x: -640, z: 330, y: -12 },
+  { id: 'crater', name: 'The Great Crater', desc: 'Twenty miles out. A thousand metres deep.', x: CRATER.x + 40, z: CRATER.z + 70, y: -40 },
 ];
 
 /** Metres from (x, z) to the middle line of the crack, and how far along it that is, 0 to 1. */
@@ -87,6 +90,7 @@ export function seafloor(x, z, plain) {
 
 /** Which named stretch of water (x, z) is in, or null out on the open plain. */
 export function placeAt(x, z) {
+  if (Math.hypot(x - CRATER.x, z - CRATER.z) < CRATER.rim) return PLACES[6];
   const H = REEF.hole; if (Math.hypot(x - H.x, z - H.z) < H.r * 1.3) return PLACES[1];
   if (Math.hypot(x - REEF.x, z - REEF.z) < REEF.r) return PLACES[0];
   const c = crackAt(x, z); if (c.d < CRACK.half * 1.5) return PLACES[2];
@@ -106,8 +110,28 @@ export const LAYERS = [
   { id: 'cold', place: 'peaks', x: -90, z: 1450, r: 420, y: -52, name: 'The cold layer', color: [0.004, 0.014, 0.075], murk: 1.35, sheet: 0x6a86ff },
   { id: 'violet', place: 'crack', x: 1440, z: 220, r: 0, y: -112, name: 'The violet deep', color: [0.028, 0.003, 0.05], murk: 1.25, sheet: 0xc07aff },
 ];
+/** The five waters of the Great Crater, one on top of another, from the roof down. */
+export const DEEPS = [
+  { id: 'green', name: 'The green roof', y: -130, color: [0.012, 0.072, 0.036], murk: 1.15, sheet: 0x58e08a },
+  { id: 'blue', name: 'The blue hour', y: -310, color: [0.004, 0.012, 0.085], murk: 1, sheet: 0x5a7cff },
+  { id: 'red', name: 'The red dusk', y: -500, color: [0.066, 0.006, 0.018], murk: 1.15, sheet: 0xff5a6a },
+  { id: 'milk', name: 'The milk layer', y: -700, color: [0.075, 0.082, 0.095], murk: 1.3, sheet: 0xdfe8ff },
+  { id: 'lantern', name: 'The lantern floor', y: -880, color: [0.002, 0.03, 0.038], murk: 0.7, sheet: 0x3ef0d0 },
+];
+/** Inside the crater each water takes over from the one above, over a few metres. */
+function deeps(x, y, z, out) {
+  const near = 1 - smoothstep(CRATER.rim, CRATER.outer, Math.hypot(x - CRATER.x, z - CRATER.z));
+  for (const L of DEEPS) {
+    const t = smoothstep(L.y + 9, L.y - 9, y); if (t <= 0) break;
+    if (!out.layer) { out.r = L.color[0]; out.g = L.color[1]; out.b = L.color[2]; out.k = t * near; out.murk = 1 + (L.murk - 1) * t; }
+    else { out.r = lerp(out.r, L.color[0], t); out.g = lerp(out.g, L.color[1], t); out.b = lerp(out.b, L.color[2], t); out.murk = lerp(out.murk, L.murk, t); }
+    if (t > 0.5 || !out.layer) out.layer = L;
+  }
+  return out;
+}
 export function strata(x, y, z, out) {
   out.r = out.g = out.b = out.k = 0; out.murk = 1; out.layer = null;
+  if (Math.abs(x - CRATER.x) < CRATER.outer && Math.abs(z - CRATER.z) < CRATER.outer) return deeps(x, y, z, out);
   for (const L of LAYERS) {
     let near; if (L.id === 'violet') near = 1 - smoothstep(CRACK.half * 1.1, CRACK.half * 2, crackAt(x, z).d); else near = 1 - smoothstep(L.r * 0.9, L.r * 1.25, Math.hypot(x - L.x, z - L.z));
     const under = smoothstep(L.y + 2.5, L.y - 2.5, y), k = near * under; if (k <= out.k) continue;

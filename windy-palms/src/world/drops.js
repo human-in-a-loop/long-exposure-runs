@@ -20,7 +20,7 @@ const MAX = 8;
 
 export class Drops {
   /** world: the main CollisionWorld; edges: the builder's own grind lines; draw(chunks) must return a function that removes them. */
-  constructor(world, edges, draw) { this.w = world; this.base = edges; this.draw = draw; this.items = []; }
+  constructor(world, edges, draw) { this.w = world; this.base = edges; this.draw = draw; this.items = []; this.more = () => []; }
   get count() { return this.items.length; }
 
   /** Put `id` down `gap` metres in front of p, facing yaw (radians). Returns the item or null when there is no room. */
@@ -40,7 +40,7 @@ export class Drops {
   }
   _remove(it) { this.w.extra.splice(this.w.extra.indexOf(it.w), 1); it.undraw(); }
   // base lines stay first and in order, so a grind already under way keeps valid neighbours
-  _edges() { this.w.setEdges([...this.base, ...this.items.flatMap((i) => i.edges)]); }
+  _edges() { this.w.setEdges([...this.base, ...this.more(), ...this.items.flatMap((i) => i.edges)]); }
   clear() { for (const it of this.items) this._remove(it); this.items = []; this._edges(); }
 }
 const _h = {};

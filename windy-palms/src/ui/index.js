@@ -53,7 +53,7 @@ export class UI {
   // ------------------------------------------------------------------ used by the pieces
   get mode() { return this.g.view?.mode; }
   /** Up and down are in the player's hands. */
-  get flies() { return this.g.view?.kind === 'heli' || this.g.view?.kind === 'squid' || this.g.view?.kind === 'jet'; }
+  get flies() { return this.g.view?.kind === 'heli' || this.g.view?.kind === 'squid' || this.g.view?.kind === 'beluga' || this.g.view?.kind === 'jet'; }
   /** In the water, where up and down have buttons of their own. */
   get sinks() { const v = this.g.view; return !!v?.swim && !v.mount; }
   /** What those buttons say: -1 dive, 1 up. */
@@ -70,6 +70,9 @@ export class UI {
   toRoof() { const q = this.g.toRoof(); if (!q) return; this.resume(); this.sound('travel'); this.hud.banner('area', q.name, 'The hang glider is up here. Or just walk off.', 3200); this.hud.skipArea = ''; }
   summonSquid() { this.resume(); if (!this.g.summonSquid()) return; this.sound('travel'); this.hud.banner('area', 'Tiny, the colossal squid', 'Twice as fast now, and nothing with teeth will come near.', 3600); this.hud.skipArea = ''; }
   rainWhales() { this.resume(); this.g.rainWhales(); }
+  summonBeluga(crater) { this.resume(); if (!this.g.summonBeluga(crater)) return; this.sound('travel'); this.hud.banner('area', 'Marshmallow, the enormous beluga', crater ? 'Twenty miles out. Let go and it dives.' : 'Five times the size of the squid.', 3600); this.hud.skipArea = ''; }
+  toWalk(mile) { this.g.toWalk(mile); this.resume(); this.sound('travel'); this.hud.banner('area', 'The Long Walk', mile >= 20 ? 'The far end, over the Great Crater.' : mile ? `Mile ${mile} of 20.` : 'Twenty miles of boardwalk, heading west.', 3200); this.hud.skipArea = ''; }
+  toTrain(line) { const q = this.g.toTrain(line); this.resume(); if (!q) return; this.sound('travel'); this.hud.banner('area', q.name, q.sub, 3200); this.hud.skipArea = ''; }
   callTsunami() { this.resume(); this.g.callTsunami(); }
   toFront() { this.resume(); this.sound('travel'); this.hud.skipArea = 'Northreach'; this.g.toFront(); }
   causeChaos() { this.resume(); this.g.causeChaos(); }

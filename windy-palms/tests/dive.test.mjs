@@ -49,7 +49,7 @@ test('the sea is full, nothing swims in the rock and meeting something writes it
 });
 
 test('each little island has its own creatures, and the spouts on Emberhead throw you', () => {
-  const T = new Tribes(null, w); assert.equal(ISLES.length, 9);
+  const T = new Tribes(null, w); assert.equal(ISLES.length, 10);
   for (const [isle, kind] of [['shell', 'drumble'], ['glim', 'prism'], ['bones', 'hermit'], ['frost', 'mammoth'], ['moss', 'snail'], ['ember', 'salamander'], ['mesa', 'beetle'], ['falls', 'frog']]) assert.ok(T.animals.filter((a) => a.isle === isle && a.kind === kind).length >= 3, `no ${kind} on ${isle}`);
   for (const I of ISLES) for (let k = 0; k < 120; k++) T.update(1 / 30, { x: I.x, y: 30, z: I.z }, [I.x, 0, I.z], 4);
   const [x, y, z] = T.spouts[0]; assert.ok(SITES.ember.geysers.length >= 3); T.t = 0.8; T.hot = 0; T.say = 99;

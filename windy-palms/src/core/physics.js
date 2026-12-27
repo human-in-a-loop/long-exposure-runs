@@ -11,6 +11,8 @@ import { TRICKS, GRABS, GRINDS, pickTrick, dir8 } from './tricks.js';
 import { hopOff, hopOn, walk } from './foot.js';
 import { enter, swim } from './swim.js';
 import { mount, dismount, ride, leave, round, steedNear } from './ride.js';
+import { swimBeluga } from './beluga.js';
+import { rideTrain } from './rail.js';
 import { drive, bump } from './drive.js';
 import { fly } from './fly.js';
 import { glide } from './glide.js';
@@ -697,7 +699,7 @@ export class Skater {
 const ease = (t) => { t = clamp01((t - 0.06) / 0.86); return t < 0.5 ? 2 * t * t * 0.9 + t * 0.1 : 1 - (2 * (1 - t) * (1 - t) * 0.9 + (1 - t) * 0.1); };
 const inBox = (p, b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5];
 const GLIDE = 8.4;                                               // m/s down under the parachute that opens for whoever jumps out of a helicopter: brisk, but a landing
-const ID = [0, 0, 0, 1], RIDE = { car: drive, heli: fly, glider: glide, jet, boat: sail, squid: dive, surf }, ENDS = [1.55, -1.55], MIDDLE = [0];
+const ID = [0, 0, 0, 1], RIDE = { car: drive, heli: fly, glider: glide, jet, boat: sail, squid: dive, beluga: swimBeluga, train: rideTrain, surf }, ENDS = [1.55, -1.55], MIDDLE = [0];
 export const qmul = (o, a, b) => { const x = a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], y = a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], z = a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], w = a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]; o[0] = x; o[1] = y; o[2] = z; o[3] = w; return o; };
 const qconj = (q) => [-q[0], -q[1], -q[2], q[3]];
 

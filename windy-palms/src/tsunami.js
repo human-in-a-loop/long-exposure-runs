@@ -95,7 +95,7 @@ void main() {
     if (!this.told && eta < 3.2 && eta > 0) { this.told = true; this.events.push({ type: 'tsunamiHere' }); }
     this.again -= dt;
     // swept off your feet, out of the car, off the horse
-    if (under && !(sk.guard > 0) && this.again <= 0 && !(h && (h.kind === 'boat' || h.kind === 'squid' || h.kind === 'surf')) && !(o?.swim && (offshore(p[0], p[2]) > 14 || o.dive && p[1] < WATER_Y - 4))) {      // a diver is under all that
+    if (under && !(sk.guard > 0) && this.again <= 0 && !(h && (h.kind === 'boat' || h.kind === 'squid' || h.kind === 'surf' || h.kind === 'train' || h.kind === 'beluga')) && !(o?.swim && (offshore(p[0], p[2]) > 14 || o.dive && p[1] < WATER_Y - 4))) {      // a diver is under all that
       const k = 0.8 + this.rand() * 0.4; if (sk.fling(u * 20 * k + (this.rand() - 0.5) * 8, 8 + here * 0.3 * k, v * 20 * k + (this.rand() - 0.5) * 8)) { sk.high = false; this.again = 0.9; if (!this.washed) { this.washed = true; this.events.push({ type: 'washed', p: [...p] }); } }
     } else if ((h?.kind === 'boat' || o?.swim && !(o.dive && p[1] < WATER_Y - 5)) && here > 3) { const push = 9 * damp(1.5, dt); sk.v[0] += u * push; sk.v[2] += v * push; }
     if (this.told && eta < -5 && !this.washed && !this.safe) { this.safe = true; this.events.push({ type: 'dry' }); }

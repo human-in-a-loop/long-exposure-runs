@@ -10,8 +10,8 @@ import { CollisionWorld } from '../core/collision.js';
 export const SEA = [
   { x0: BOUNDS[0] - 40, x1: BEACH.x1, z0: BOUNDS[1], z1: BOUNDS[3], y: WATER_Y },
   // the open ocean on every side; the island stands up out of it
-  { x0: -3900, x1: BOUNDS[0] - 40, z0: -4900, z1: 4600, y: WATER_Y }, { x0: BOUNDS[0] - 40, x1: BOUNDS[2], z0: -4900, z1: BOUNDS[1], y: WATER_Y },
-  { x0: BOUNDS[0] - 40, x1: BOUNDS[2], z0: BOUNDS[3], z1: 4600, y: WATER_Y }, { x0: BOUNDS[2], x1: 4300, z0: -4900, z1: 4600, y: WATER_Y },
+  { x0: -36000, x1: BOUNDS[0] - 40, z0: -4900, z1: 4600, y: WATER_Y }, { x0: BOUNDS[0] - 40, x1: BOUNDS[2], z0: -4900, z1: BOUNDS[1], y: WATER_Y },
+  { x0: BOUNDS[0] - 40, x1: BOUNDS[2], z0: BOUNDS[3], z1: 4600, y: WATER_Y }, { x0: BOUNDS[2], x1: 5600, z0: -4900, z1: 4600, y: WATER_Y },
   { x0: RIVER.x0, x1: RIVER.x1, z0: RIVER.z0 + RIVER.walkW, z1: RIVER.z1 - RIVER.walkW, y: WATER_Y },
 ];
 

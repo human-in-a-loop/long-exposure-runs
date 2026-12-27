@@ -86,9 +86,15 @@ export function makeWater(list) {
     vertexShader: patch ? PATCH_VERT : `precision highp float; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: (patch ? '#define PATCH\n' : '') + HEAD + /* glsl */`
 in vec3 vP; out vec4 outCol;
-uniform vec3 uPatch; uniform float uSeaT;
+uniform vec3 uPatch; uniform float uSeaT; uniform vec4 uHole0, uHole1;
 ` + ISLE_GLSL + SEA_GLSL + /* glsl */`
+// where a glass tunnel goes down through the surface, the sea stays outside it. h: where it starts, and which way it heads.
+bool tunnel(vec4 h) {
+  vec2 q = vP.xz - h.xy; float t = dot(q, h.zw); if (t < 0. || t > 250.) return false;
+  float up = vP.y - (-30. * smoothstep(0., 260., t) + 1.8), wide = 21.16 - up * up; return wide > 0. && abs(q.x * h.w - q.y * h.z) < sqrt(wide);
+}
 void main() {
+  if (tunnel(uHole0) || tunnel(uHole1)) discard;
   float ashore = isleBeyond(vP.xz);
 #ifdef PATCH
   if (ashore < 6.) discard;

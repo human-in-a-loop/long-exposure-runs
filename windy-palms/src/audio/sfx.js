@@ -100,6 +100,8 @@ export class Sfx {
       case 'gust': this.hit('whoosh', { g: 0.6, rate: 0.35 }); break; case 'current': case 'dragged': this.hit('whoosh', { g: 0.3, rate: 0.5 }); break; case 'dunked': this.hit('splash', { g: 0.8, rate: 0.45 }); this.hit('whomp', { g: 0.3, rate: 0.9 }); break;
       case 'tsunami': for (let i = 0; i < 6; i++) this.note('ding', i % 2 ? 0 : 5, { g: 0.3, at: i * 0.28 }); this.hit('whoosh', { g: 0.5, rate: 0.3, at: 0.3 }); break;
       case 'tsunamiHere': case 'washed': for (let i = 0; i < 5; i++) this.hit('splash', { g: 0.85 - i * 0.1, rate: 0.32 + i * 0.05, at: i * 0.34 }); this.hit('whoosh', { g: 0.7, rate: 0.24 }); break;
+      case 'belugaSong': this.hit('whalecall', { g: 0.6, rate: 0.62 }); this.hit('whalecall', { g: 0.3, rate: 0.9, at: 0.9, pan: 0.4 }); break;
+      case 'trainCome': this.note('ding', 7, { g: 0.2 }); this.note('ding', 3, { g: 0.2, at: 0.25 }); break; case 'trainAt': case 'trainNext': this.note('ding', 3, { g: 0.22 }); this.note('ding', 0, { g: 0.22, at: 0.3 }); break;
       case 'ink': this.hit('whoosh', { g: 0.5, rate: j * 0.5 }); this.hit('splash', { g: 0.25, rate: j * 0.55, at: 0.05 }); break; case 'squidCave': [0, 3, 5, 7, 10].forEach((n, i) => this.note('ding', n, { g: 0.2, at: i * 0.22 })); break;
       case 'gotRod': [0, 3, 5].forEach((n, i) => this.note('ding', n, { g: 0.24, at: i * 0.1, oct: 1 })); break;
       case 'swimOut': this.hit('stroke', { g: 0.35, rate: j * 0.75 }); this.hit('slap', { g: 0.3, rate: j * 0.8, at: 0.12 }); this.hit('stroke', { g: 0.2, rate: j * 1.3, at: 0.4 }); break;

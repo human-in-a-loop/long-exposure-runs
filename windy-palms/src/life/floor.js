@@ -23,7 +23,7 @@ void main() {
 // ------------------------------------------------------------------------------------------------ soup
 
 /** Triangles with their own corners, colours and normals, gathered into one mesh. */
-class Soup {
+export class Soup {
   constructor() { this.p = []; this.n = []; this.c = []; }
   push(p, n, col, a) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); this.c.push(col >> 16 & 255, col >> 8 & 255, col & 255, a * 255); }
   tri(a, b, c, col, glow = 0) {
@@ -218,13 +218,13 @@ void main() {
   outCol = vec4(tone(c), clamp(uAlpha * (.4 + .6 * clump) + rim * .5, 0., .95) * vE.x * (1. - far * .75));
 }`;
 const linear = (hex) => [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255].map((v) => Math.pow(v, 2.2));
-function sheetMesh(tris, hex, alpha, rim = 0) {
+export function sheetMesh(tris, hex, alpha, rim = 0) {
   const pos = [], edge = []; for (const t of tris) for (const [p, e] of t) { pos.push(...p); edge.push(...e); }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('edge', new BufferAttribute(new Float32Array(edge), 2)); g.computeBoundingSphere(); g.boundingSphere.radius += 2;
   const m = new Mesh(g, new ShaderMaterial({ name: 'layer', glslVersion: GLSL3, uniforms: { ...G, uTint: { value: linear(hex) }, uAlpha: { value: alpha }, uRim: { value: rim } }, vertexShader: SHEET_V, fragmentShader: SHEET_F, side: DoubleSide, transparent: true, depthWrite: false }));
   m.matrixAutoUpdate = false; m.renderOrder = 4; return m;
 }
-function disc(cx, y, cz, R, fade, rings = 8, n = 48) {
+export function disc(cx, y, cz, R, fade, rings = 8, n = 48) {
   const at = (i, k) => { const a = i / n * TAU, d = R * k / rings; return [[cx + Math.cos(a) * d, y, cz + Math.sin(a) * d], [fade ? 1 - smoothstep(0.7, 1, k / rings) : 1, k / rings]]; }, out = [];
   for (let i = 0; i < n; i++) for (let k = 0; k < rings; k++) { if (k) out.push([at(i, k), at(i + 1, k + 1), at(i + 1, k)]); out.push([at(i, k), at(i, k + 1), at(i + 1, k + 1)]); }
   return out;

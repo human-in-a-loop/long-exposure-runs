@@ -5,6 +5,7 @@
 import { v3, set, copy, clamp, clamp01, lerp, damp, smoothstep, wrapPi } from './math.js';
 import { aim, solid, afoot } from './foot.js';
 import { HULLS } from './hulls.js';
+import { LINES, platform } from '../world/rail.js';
 
 export const GALLOP = 13.5, LEAP = 7.4, REACH = 3.3;             // m/s flat out, m/s straight up, and how near you have to be to get on
 const G = 13, STEP_UP = 0.62, FALL = 17, FLOAT = 1.28, R = 0.42, BODY = [STEP_UP + R, 1.5], RIDER = [STEP_UP + R, 1.6, 2.2];
@@ -16,7 +17,7 @@ const strideOf = (sp) => lerp(1.7, 5.4, clamp01((sp - 1.2) / 11));
 
 /** How long and wide each is for whoever bumps into it, how high to clear it, how near to get in, and where to step out: metres to the left, metres ahead. */
 const SIDES = [[1, 0], [-1, 0], [1, -0.7], [-1, -0.7], [0, -1.7], [0, 1.9]], WIDE = [[1.75, 0], [-1.75, 0], [1.75, -1], [-1.75, -1], [0, -3.4], [0, 3.4]];
-const FORM = { horse: { a: -0.8, b: 1, r: 0.66, top: 1.5, reach: REACH, out: SIDES }, car: { a: -1.75, b: 1.75, r: 1.28, top: 1.15, reach: 3.4, out: WIDE }, heli: { a: -1, b: 0.8, r: 1.45, top: 2, reach: 3.4, out: WIDE }, glider: { a: -0.6, b: 0.8, r: 1.1, top: 2.4, reach: 3.2, out: WIDE }, jet: { a: -0.3, b: 0.3, r: 0.6, top: 2, reach: 2.6, out: SIDES }, boat: { a: -1.7, b: 1.7, r: 1.3, top: 1.1, reach: 4.3, out: [[2.4, 0], [-2.4, 0], [3.3, 0], [-3.3, 0], [2.4, -1.6], [-2.4, -1.6], [0, -4], [0, 4]] }, surf: { a: -0.9, b: 0.9, r: 0.5, top: 0.9, reach: 3, out: SIDES }, squid: { a: -6, b: 2, r: 2.5, top: 2.2, reach: 7, out: [[4.2, 0], [-4.2, 0], [4.2, -3], [-4.2, -3], [0, 5]] } }, form = (h) => (h.kind === 'boat' && h.hull ? AFLOAT[h.hull] : FORM[h.kind] || FORM.horse);
+const FORM = { horse: { a: -0.8, b: 1, r: 0.66, top: 1.5, reach: REACH, out: SIDES }, car: { a: -1.75, b: 1.75, r: 1.28, top: 1.15, reach: 3.4, out: WIDE }, heli: { a: -1, b: 0.8, r: 1.45, top: 2, reach: 3.4, out: WIDE }, glider: { a: -0.6, b: 0.8, r: 1.1, top: 2.4, reach: 3.2, out: WIDE }, jet: { a: -0.3, b: 0.3, r: 0.6, top: 2, reach: 2.6, out: SIDES }, boat: { a: -1.7, b: 1.7, r: 1.3, top: 1.1, reach: 4.3, out: [[2.4, 0], [-2.4, 0], [3.3, 0], [-3.3, 0], [2.4, -1.6], [-2.4, -1.6], [0, -4], [0, 4]] }, surf: { a: -0.9, b: 0.9, r: 0.5, top: 0.9, reach: 3, out: SIDES }, squid: { a: -6, b: 2, r: 2.5, top: 2.2, reach: 7, out: [[4.2, 0], [-4.2, 0], [4.2, -3], [-4.2, -3], [0, 5]] }, beluga: { a: -90, b: 22, r: 17, top: 6, reach: 24, out: [[24, 0], [-24, 0]] }, train: { a: -20, b: 20, r: 1.8, top: 3, reach: 6.5, out: SIDES } }, form = (h) => (h.kind === 'boat' && h.hull ? AFLOAT[h.hull] : FORM[h.kind] || FORM.horse);
 /** The same for each boat: a tanker is got on to from a long way off, and left well clear of its side. */
 const AFLOAT = Object.fromEntries(Object.entries(HULLS).map(([k, H]) => [k, { a: -H.len * 0.75, b: H.len * 0.75, r: H.r + 0.15, top: k === 'tanker' ? 5 : k === 'yacht' ? 2.2 : 1.1, reach: k === 'tanker' ? 9 : k === 'kayak' ? 3.4 : 4.3, out: [[1, 0], [-1, 0], [1, -0.55], [-1, -0.55], [0, -1], [0, 1]].flatMap(([x, z]) => [1.2, 2.4].map((m) => [x * (H.r + m), z * (H.len + m)])) }]));
 
@@ -34,6 +35,16 @@ export function dismount(s) {
   const o = s.foot, h = o?.horse; if (!h) return false; const { p, w, v } = s, sn = Math.sin(o.yaw), cs = Math.cos(o.yaw), wy = w.waterAt(p[0], p[2]);
   // nobody gets off at the bottom of the sea: it takes you up first
   if (h.kind === 'squid' && p[1] < wy - 2.5) { if (!o.rise) { o.rise = true; s.emit('squidRise', {}); } return false; }
+  // a train lets you off at stations and nowhere else
+  if (h.kind === 'train') {
+    if (h.at === null) { s.emit('trainWait', { at: LINES[h.line].stations[h.next].name }); return false; }
+    const q = platform(LINES[h.line].stations[h.at]); s._snap(() => { copy(p, q); set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); }); set(v, 0, 0, 0); s.foot = afoot(); set(s.n, 0, 1, 0); s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw] }); return true;
+  }
+  // the beluga too comes up first; then you slide down its side into the sea
+  if (h.kind === 'beluga') {
+    if (p[1] < wy - 0.5) { if (!o.rise) { o.rise = true; s.emit('belugaRise', {}); } return false; }
+    settle(s); s._snap(() => { p[0] += cs * 22; p[2] -= sn * 22; p[1] = wy - 0.9; set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); }); set(v, 0, 0, 0); s.foot = afoot(); set(s.n, 0, 1, 0); s.foot.swim = 1; s.foot.wy = wy; s.foot.burst = 0; s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw] }); return true;
+  }
   const wet = p[1] < wy - (h.kind ? -0.2 : 0.9); let to = null;
   if ((h.kind === 'heli' || h.kind === 'glider' || h.kind === 'jet') && o.air > 0 && o.alt > 2.2) { settle(s); const m = w.sphere(p[0] + cs * 1.7, p[1] + 1, p[2] - sn * 1.7, 0.5, _s) ? 0 : 1.7; s._snap(() => { p[0] += cs * m; p[2] -= sn * m; set(s.f, sn, 0, cs); set(s.up, 0, 1, 0); s.mode = 'ground'; }); s.foot = null; s.dir = 1; s.groundT = 0; s.kappa = 0; set(s.n, 0, 1, 0); s.y0 = p[1]; s.emit('dismount', { id: h.id, kind: h.kind, at: [...h.p, h.yaw], drop: o.alt, sky: h.sky }); s._launch(false); if (o.alt > 7) { s.high = true; s.shouted = false; s.emit('skydive', { alt: o.alt }); } return true; }
   // out of a boat and up on to a dock, if there is one alongside
@@ -54,7 +65,7 @@ export function leave(s) { const h = s.foot?.horse; if (!h) return; settle(s); s
 /** Nobody rolls or walks through a horse, but you may fly over one. */
 export function round(s) {
   const { p, v } = s, on = s.foot?.horse; for (const h of s.steeds) {
-    const x = p[0] - h.p[0], z = p[2] - h.p[2], y = p[1] - h.p[1], F = form(h); if (h === on || h.sky > 0 || x * x + z * z > Math.max(14, (F.b + F.r + 1) ** 2) || y > F.top || y < -1.4) continue; const sn = Math.sin(h.yaw), cs = Math.cos(h.yaw), a = clamp(x * sn + z * cs, F.a, F.b), dx = x - sn * a, dz = z - cs * a, d = Math.hypot(dx, dz), r = F.r + (on ? (on.kind ? 0.9 : 0.44) : 0); if (d >= r || d < 1e-4) continue;
+    const x = p[0] - h.p[0], z = p[2] - h.p[2], y = p[1] - h.p[1], F = form(h); if (h === on || h.kind === 'beluga' || h.kind === 'train' || h.sky > 0 || x * x + z * z > Math.max(14, (F.b + F.r + 1) ** 2) || y > F.top || y < -1.4) continue; const sn = Math.sin(h.yaw), cs = Math.cos(h.yaw), a = clamp(x * sn + z * cs, F.a, F.b), dx = x - sn * a, dz = z - cs * a, d = Math.hypot(dx, dz), r = F.r + (on ? (on.kind ? 0.9 : 0.44) : 0); if (d >= r || d < 1e-4) continue;
     const nx = dx / d, nz = dz / d, k = Math.min(0.1, r - d), into = v[0] * nx + v[2] * nz; p[0] += nx * k; p[2] += nz * k; if (into < 0) { v[0] -= nx * into; v[2] -= nz * into; }
   }
 }

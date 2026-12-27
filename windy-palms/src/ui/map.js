@@ -1,5 +1,8 @@
 // The city map: a poster drawn once from the same numbers the city is built from.
 import { ROADS, BLOCKS, PLOTS, EL, RIBBONS, DOME, LETTERS, PIER, WHEEL, DAM, RIVER, BEACH, CITY, BOUNDS, SOUTH, hillY } from '../world/layout.js';
+import { FIELDS } from '../world/spud.js';
+import { LINES, TRACKS } from '../world/rail.js';
+import { WALK } from '../world/farsea.js';
 import { MAPBOX, DOCK, CAVE, ISLES, isleRadius, beyond, shoreAt, seabed } from '../world/isle.js';
 import { LAYERS, BRINE, CRACK } from '../world/seafloor.js';
 import { DRAKE } from '../world/seas.js';
@@ -70,18 +73,21 @@ export function drawMap(k = 1.3) {
   const E = [...EL.pts, EL.pts[0]].map((p) => [p[0], p[2]]); line(E, 8, C.ink); line(E, 4, '#fff', [2, 5]); for (const s of EL.stations) rect(s.x - (Math.abs(s.z) > 100 ? 14 : 7), s.z - (Math.abs(s.z) > 100 ? 7 : 14), s.x + (Math.abs(s.z) > 100 ? 14 : 7), s.z + (Math.abs(s.z) > 100 ? 7 : 14), C.ink, 4);
   // the dock with its boats, and where the squid's cave is
   rect(DOCK.x0, DOCK.z - 4, DOCK.x1, DOCK.z + 4, '#8a6242'); for (const [dx, dz] of [[20, -13], [52, 13], [84, -13]]) { g.fillStyle = C.road; g.beginPath(); g.ellipse(DOCK.x0 + dx, DOCK.z + dz, 10, 4.5, 0, 0, 7); g.fill(); }
+  // the two train lines: solid over the sea, dashed where they run under it
+  LINES.forEach((L, i) => { const P = TRACKS[i].pts; g.strokeStyle = L.id === 'blue' ? '#1877c9' : '#d4213c'; g.lineWidth = 34; for (const under of [false, true]) { g.setLineDash(under ? [70, 55] : []); g.beginPath(); let on = false; for (const q of P) { if (q.y < -4 !== under) { on = false; continue; } if (on) g.lineTo(q.x, q.z); else g.moveTo(q.x, q.z); on = true; } g.stroke(); } g.setLineDash([]); for (const st of L.stations) disc(st.at[0], st.at[1], 30, '#fff4e2'); });
+  g.strokeStyle = '#a9825c'; g.lineWidth = 26; g.beginPath(); g.moveTo(WALK.x0, WALK.z); g.lineTo(CHART[0], WALK.z); g.stroke();
   g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 30, 0, 7); g.fill(); label('?', CAVE.x, CAVE.z + 1, 34, '#8ff0ff');
   label('Lake Pacifigan', -520, 40, 31, '#c9f0ea', { rot: -Math.PI / 2, gap: 2 }); label('The Ditch', -190, 338, 25, C.ink, { halo: '#cfc9d4' }); label('Halsted Hills', 160, -530, 27, C.ink);
   return cv;
 }
 
 /** The wider chart: the city's island and the four round it. */
-const CHART = [-2900, -4500, 3400, 3650], GROWN = 1.8;      // how much bigger the sheet is than when the lettering was sized
+const CHART = [-2900, -4500, 4400, 3650], GROWN = 1.95;      // how much bigger the sheet is than when the lettering was sized
 export const CHART_ASPECT = (CHART[2] - CHART[0]) / (CHART[3] - CHART[1]);
 export const toChart = (x, z) => [Math.min(97, Math.max(3, (x - CHART[0]) / (CHART[2] - CHART[0]) * 100)), Math.min(97, Math.max(3, (z - CHART[1]) / (CHART[3] - CHART[1]) * 100))];
 /** Is this on the city map, or away across the water? */
 export const inCity = (x, z) => x > MAPBOX[0] && x < MAPBOX[2] && z > MAPBOX[1] && z < MAPBOX[3];
-const LOOK = { north: ['#8fae5e', '#c9b23c'], falls: ['#3f9446', '#1f6b3a'], frost: ['#eef4ff', '#9fb4d0'], moss: ['#4f8a3c', '#2f5c2c'], ember: ['#4a3c40', '#ff7a2a'], mesa: ['#c9744a', '#e8b877'], shell: ['#8aa84a', '#3f6a30'], glim: ['#584a7a', '#59f0d8'], bones: ['#e2d3ac', '#fff6e0'] };
+const LOOK = { spud: ['#8fb055', '#8a5c38'], north: ['#8fae5e', '#c9b23c'], falls: ['#3f9446', '#1f6b3a'], frost: ['#eef4ff', '#9fb4d0'], moss: ['#4f8a3c', '#2f5c2c'], ember: ['#4a3c40', '#ff7a2a'], mesa: ['#c9744a', '#e8b877'], shell: ['#8aa84a', '#3f6a30'], glim: ['#584a7a', '#59f0d8'], bones: ['#e2d3ac', '#fff6e0'] };
 export function drawChart(k = 0.22) {
   const [x0, z0, x1, z1] = CHART, cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((z1 - z0) * k);
   const g = cv.getContext('2d'); g.scale(k, k); g.translate(-x0, -z0); g.lineJoin = g.lineCap = 'round';
@@ -99,13 +105,14 @@ export function drawChart(k = 0.22) {
     else if (I.id === 'moss') { for (let i = 0; i < 26; i++) disc(I.x + Math.cos(i * 2.4) * (30 + i * 6), I.z + Math.sin(i * 2.4) * (30 + i * 6), 24, inner); }
     else if (I.id === 'shell') { g.fillStyle = inner; g.beginPath(); g.ellipse(I.x, I.z, 64, 76, 0, 0, 7); g.fill(); disc(I.x + 96, I.z, 15, fill); for (const [dx, dz] of [[52, 72], [52, -72], [-50, 72], [-50, -72]]) disc(I.x + dx, I.z + dz, 17, fill); }
     else if (I.id === 'north') { g.fillStyle = inner; g.fillRect(I.x - 210, I.z - 262, 420, 190); g.fillStyle = '#d9c3a0'; g.fillRect(I.x - 150, I.z - 40, 300, 270); g.fillStyle = '#7d5a4a'; for (const [dx, dz] of [[-116, 14], [-58, 12], [34, 12], [112, 12], [-118, 70], [118, 72], [-118, 148], [118, 148]]) g.fillRect(I.x + dx - 18, I.z + dz - 12, 36, 24); g.fillStyle = '#0057b7'; g.fillRect(I.x - 46, I.z + 60, 92, 30); g.fillStyle = '#ffd700'; g.fillRect(I.x - 46, I.z + 90, 92, 30); }
+    else if (I.id === 'spud') { g.fillStyle = inner; for (const [fx0, fz0, fx1, fz1] of FIELDS) g.fillRect(I.x + fx0, I.z + fz0, fx1 - fx0, fz1 - fz0); g.fillStyle = '#b0382c'; g.fillRect(I.x + 40, I.z - 62, 30, 34); disc(I.x - 92, I.z - 76, 16, '#e0b878'); }
     else if (I.id === 'glim') { disc(I.x, I.z, 26, '#332e54'); for (const [dx, dz] of [[-48, -40], [52, -44], [-58, 34], [20, 62], [-6, -66], [0, 0]]) disc(I.x + dx, I.z + dz, 11, inner); }
     else if (I.id === 'bones') { g.strokeStyle = inner; g.lineWidth = 9; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(I.x - 46 + i * 10, I.z - 40); g.lineTo(I.x - 46 + i * 10, I.z - 16); g.stroke(); } disc(I.x + 58, I.z - 28, 11, inner); g.strokeStyle = '#8a6a48'; g.lineWidth = 12; g.beginPath(); g.moveTo(I.x - 52, I.z + 32); g.lineTo(I.x + 48, I.z + 32); g.stroke(); }
     else { for (const [dx, dz, r] of [[40, -50, 40], [-60, -100, 26], [122, 42, 22], [-20, 128, 17], [92, -122, 14]]) disc(I.x + dx, I.z + dz, r, '#8f3f2e'); g.strokeStyle = inner; g.lineWidth = 18; g.beginPath(); g.moveTo(I.x - 34, I.z + 5); g.quadraticCurveTo(I.x - 70, I.z + 80, I.x + 20, I.z + 95); g.quadraticCurveTo(I.x + 40, I.z + 150, I.x - 22, I.z + 186); g.stroke(); }
   }
   g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 70, 0, 7); g.fill();
   const label = (t, x, z, size, c, font = 'Bungee') => { g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
-  label('?', CAVE.x, CAVE.z + 2, 100, '#8ff0ff'); label('Windy Palms', 30, 700, 130 * GROWN, C.road); label('THE DRAKE PASSAGE', (DRAKE.x0 + DRAKE.x1) / 2, (DRAKE.z0 + DRAKE.z1) / 2, 130 * GROWN, '#e9f6ff');
+  label('?', CAVE.x, CAVE.z + 2, 100, '#8ff0ff'); label('Windy Palms', 30, 700, 130 * GROWN, C.road); label('20 MILES THIS WAY', CHART[0] + 640, WALK.z - 100, 80 * GROWN, '#ffe9b8', 'Barlow Condensed'); label('THE DRAKE PASSAGE', (DRAKE.x0 + DRAKE.x1) / 2, (DRAKE.z0 + DRAKE.z1) / 2, 130 * GROWN, '#e9f6ff');
   for (const I of ISLES) { const z = I.z + I.r * 1.12; label(I.name, I.x, z, (I.tribe ? 125 : 96) * GROWN, C.road); if (I.tribe) label(I.tribe, I.x, z + 118 * GROWN, 86 * GROWN, '#ffe9b8', 'Barlow Condensed'); }
   return cv;
 }

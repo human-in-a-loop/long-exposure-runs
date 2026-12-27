@@ -3,6 +3,7 @@
 import { smoothstep, lerp } from '../core/math.js';
 import { seafloor } from './seafloor.js';
 import { streamAt } from './stream.js';
+import { CRATER, craterBed } from './farsea.js';
 
 export const ISLE = { x: 30, z: -40, ae: 640, aw: 590, bn: 720, bs: 660 };
 /** The bay: the direction it faces (radians, 0 east, turning towards south), how wide it is, and where its sand is. */
@@ -35,6 +36,8 @@ export const ISLES = [
   { id: 'bones', name: 'The Boneyard', sub: 'Where old giants rest', x: -1380, z: 440, r: 130, ph: [0.4, 3.2, 4], off: 0, boat: 'Bare Bones', blend: [8, 30] },
   // far to the north on its own: Port Sunflower, and what comes for it now and then (core/war.js)
   { id: 'north', name: 'Northreach', sub: 'Port Sunflower, far to the north', x: 300, z: -3900, r: 420, ph: [1.9, 3.7, 0.8], off: 0, boat: 'Long Way Round' },
+  // and farthest the other way: a potato farm, at the end of the Red Line
+  { id: 'spud', name: 'Spudmore', sub: 'Potatoes. Far, far away', x: 3900, z: 2700, r: 300, ph: [0.9, 2.1, 4.4], off: 0.55, boat: 'Hot Potato', blend: [6, 26] },
 ];
 /** Metres from the middle of one of them to its shore in one direction. */
 export function isleRadius(I, a) { return I.r * (1 + 0.1 * Math.sin(2 * a + I.ph[0]) + 0.07 * Math.sin(3 * a + I.ph[1]) + 0.04 * Math.sin(7 * a + I.ph[2])); }
@@ -59,6 +62,8 @@ export const CAVE = { x: 880, z: -210, floor: -88, r: 56, h: 42, mouth: Math.PI,
 /** Height of the sea bed. Under the beach it follows the coast, then it drops away into the deep. */
 export function seabed(x, z) {
   const river = streamAt(x, z); if (river) return river.y - 0.35 - river.deep * (1 - (river.d / river.hw) ** 4);
+  // the Great Crater, far out under the end of the boardwalk
+  if (x < CRATER.x + CRATER.outer && x > CRATER.x - CRATER.outer && Math.abs(z - CRATER.z) < CRATER.outer) return craterBed(x, z, mainBed(x, z));
   let rise = -1e9; for (const I of ISLES) if (Math.abs(x - I.x) < I.r * 1.25 + 130 && Math.abs(z - I.z) < I.r * 1.25 + 130) { const s = shelf(isleBeyond(I, x, z)); if (s > -91) rise = Math.max(rise, s); }   // a shelf only lifts the floor, it never fills a hole in it
   return Math.max(rise, mainBed(x, z));
 }

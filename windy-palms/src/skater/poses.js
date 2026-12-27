@@ -123,7 +123,7 @@ export class Poser {
     const gd = go('grind', gr ? 1 : 0, 22, 14); if (gr) { this.gid = v.grind; this.gside = v.grindSide * m; } if (gd > 0.002) this._grind(gd, v, gr, t);
     const ar = go('air', air ? 1 : 0, 26, 12); if (ar > 0.002) this._air(ar, v, spin, big, dt); else this.gk = this.wild = 0;
 
-    const on = v.mode === 'foot', ft = go('foot', on ? 1 : 0, 15, 11); this.carry = this.fresh ? +on : clamp01(this.carry + (on ? dt / 0.34 : -dt / 0.2)); const pack = on && (v.swim || v.mount); this.back = this.fresh ? +!!pack : clamp01(this.back + (pack ? dt / 0.35 : -dt / 0.3)); if (ft > 0.002) this._foot(ft, v);
+    const on = v.mode === 'foot', ft = go('foot', on ? 1 : 0, 15, 11); this.carry = this.fresh ? +on : clamp01(this.carry + (on ? dt / 0.34 : -dt / 0.2)); const pack = on && (v.swim || v.mount && v.kind !== 'train' && v.kind !== 'beluga'); this.back = this.fresh ? +!!pack : clamp01(this.back + (pack ? dt / 0.35 : -dt / 0.3)); if (ft > 0.002) this._foot(ft, v);
 
     // landings press the whole body down, sketchy ones shake it
     const sq = v.squash; T[C.hh] += clamp(sq, -0.33, 0.12) * (ground ? 1.05 : 0.5); if (sq < 0) { T[C.cpitch] -= sq * 0.9; T[C.hx] -= sq * 0.16; T[C.lu] += sq * 0.9; T[C.ru] += sq * 0.9; T[C.lpitch] -= sq * 0.5; }
@@ -189,7 +189,7 @@ export class Poser {
     } else if (live && !air && !v.swim && !v.mount) {       // soles follow the slope
       const sz = -(n[0] * f[0] + n[2] * f[2]) / Math.max(0.35, n[1]), sx = -(n[0] * f[2] - n[2] * f[0]) / Math.max(0.35, n[1]) * m; for (const i of [C.lx, C.rx]) { G[i + 1] += clamp(sz * G[i + 2] + sx * G[i], -0.24, 0.24); G[i + 4] -= clamp(Math.atan(sz), -0.6, 0.6) * (1 - this.slip) * 0.8; } G[C.hpitch] += clamp(sz, -0.5, 0.7) * 0.22; G[C.hh] -= Math.abs(clamp(sz, -0.6, 0.6)) * 0.05;
     }
-    const step = (n, on, r) => (this[n] = this.fresh ? +on : (this[n] || 0) + (on - (this[n] || 0)) * r); if (step('wet', live && v.swim && !v.climb ? 1 : 0, 0.13) > 0.01) this._swim(this.wet, v, sp, ph, t); if (live && v.mount) this.seat = v.kind; if (step('sit', live && v.mount && !v.ashore ? 1 : 0, 0.2) > 0.01) { if (this.seat === 'surf') this._surf(this.sit, v, t); else if (this.seat === 'horse' || !this.seat) this._ride(this.sit, v, t); else if (this.seat === 'glider' || this.seat === 'jet') this._glide(this.sit, v, t); else this._drive(this.sit, v, t); }
+    const step = (n, on, r) => (this[n] = this.fresh ? +on : (this[n] || 0) + (on - (this[n] || 0)) * r); if (step('wet', live && v.swim && !v.climb ? 1 : 0, 0.13) > 0.01) this._swim(this.wet, v, sp, ph, t); if (live && v.mount) this.seat = v.kind; if (step('sit', live && v.mount && !v.ashore && v.kind !== 'train' && v.kind !== 'beluga' ? 1 : 0, 0.2) > 0.01) { if (this.seat === 'surf') this._surf(this.sit, v, t); else if (this.seat === 'horse' || !this.seat) this._ride(this.sit, v, t); else if (this.seat === 'glider' || this.seat === 'jet') this._glide(this.sit, v, t); else this._drive(this.sit, v, t); }
     this.T = T; for (let i = 0; i < N; i++) T[i] += (G[i] - T[i]) * k;
   }
   /** Arms are posed from the shoulders' own tilt: this asks for a hand by the world's up and forward instead. */
