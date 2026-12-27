@@ -181,6 +181,15 @@ export class Sfx {
       case 'knockedOut': this.hit('crunch', { g: 0.6 * near(60), rate: 0.5, pan }); break;
       case 'cheer': rest.cheer = this.t + 1.3; this.hit('cheer', { g: clamp(0.14 + 0.04 * (m.n || 1), 0, 0.42) * near(18), rate: rnd(0.94, 1.07), pan }); break;
       case 'dodge': rest.dodge = this.t + 0.9; this.hit('shout', { g: 0.34 * near(9), rate: rnd(0.78, 1.3), pan }); break;
+      // island wildlife
+      case 'cluck': this.hit('cluck', { g: 0.5 * near(14), rate: rnd(0.9, 1.15), pan }); break;
+      case 'oink': this.hit('snort', { g: 0.4 * near(14), rate: rnd(1.3, 1.6), pan }); break;
+      case 'baa': this.hit('baa', { g: 0.55 * near(20), rate: rnd(0.85, 1.15), pan }); break;
+      case 'ribbit': this.hit('ribbit', { g: 0.45 * near(12), rate: rnd(0.9, 1.2), pan }); break;
+      case 'squawk': this.hit('warble', { g: 0.3 * near(22), rate: rnd(1.5, 1.9), pan }); break;
+      case 'penguin': this.hit('quack', { g: 0.35 * near(16), rate: rnd(0.62, 0.75), pan }); break;
+      case 'alien': this.hit('warble', { g: 0.45 * near(16), rate: rnd(2.1, 2.5), pan }); break;
+      case 'ghost': this.hit('whalecall', { g: 0.3 * near(18), rate: rnd(1.9, 2.4), pan }); break;
       case 'birds': rest.birds = this.t + 0.7; this.hit('wings', { g: 0.4 * near(10), rate: rnd(0.92, 1.1), pan }); break;
       case 'local': { rest.local = this.t + 0.05; if (d > 40) break; const g = near(7);      // the other skaters
         if (m.what === 'pop') this.hit('pop', { g: 0.5 * g, rate: rnd(0.92, 1.08), pan }); else if (m.what === 'land') this.hit('catch', { g: 0.55 * g, rate: rnd(0.72, 0.85), pan }); else if (m.what === 'grindOn') this.hit(m.surf === SURF.METAL ? 'grindOnMetal' : 'grindOnStone', { g: 0.4 * g, rate: rnd(0.95, 1.05), pan });

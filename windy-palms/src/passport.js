@@ -3,9 +3,11 @@
 import { ZONES } from './core/zones.js';
 import { PLACES, RIDEKIT, TROUBLES } from './packs/registry.js';
 import { TROUBLE } from './chaos.js';
+import { SPECIES } from './wildlife.js';
 
 const RIDES = [['car', 'Car'], ['heli', 'Helicopter'], ['horse', 'Horse'], ['glider', 'Hang glider'], ['jet', 'Flying suit'], ['surf', 'Surfboard'], ['boat', 'Motor boat'], ['speed', 'Speed boat'], ['yacht', 'Yacht'], ['tanker', 'Freight tanker'], ['kayak', 'Kayak'], ['train', 'The L'], ['squid', 'Colossal squid'], ['beluga', 'Giant beluga']];
 const EXTRA_TROUBLE = [['whales', 'Whale rain'], ['tsunami', 'Tsunami'], ['invasion', 'Invasion'], ['predator', 'Something big at sea']];
+const CITY_LIFE = [['pigeon', 'Pigeon'], ['gull', 'Gull'], ['dog', 'Stray dog'], ['cat', 'Cat'], ['firefly', 'Firefly'], ['dolphin', 'Dolphin']];
 const SKY = [['rain', 'Caught in a shower'], ['storm', 'Out in a thunderstorm'], ['mist', 'Lost in sea mist'], ['rainbow', 'Saw a rainbow'], ['snow', 'Snowed on'], ['night', 'Out after dark'], ['sunrise', 'Saw the sun come up']];
 /** Odd things worth doing. test(v, game): is it being done right now? */
 export const FEATS = [
@@ -30,7 +32,7 @@ export function catalogue() {
   const places = [...Object.entries(ZONES).map(([id, z]) => [id, z.name]), ...PLACES.filter((p) => p.kind !== 'town').map((p) => [p.id, p.name])];
   const rides = [...RIDES, ...Object.values(RIDEKIT).map((r) => [r.kind, r.name || r.kind])];
   const trouble = [...Object.entries({ ...TROUBLE, ...TROUBLES }).map(([id, t]) => [id, t.title]), ...EXTRA_TROUBLE];
-  return [{ kind: 'place', title: 'Places', items: places }, { kind: 'ride', title: 'Rides', items: rides }, { kind: 'trouble', title: 'Trouble', items: trouble }, { kind: 'sky', title: 'Skies', items: SKY }, { kind: 'feat', title: 'Feats', items: FEATS.map((f) => [f.id, f.name]) }];
+  return [{ kind: 'place', title: 'Places', items: places }, { kind: 'ride', title: 'Rides', items: rides }, { kind: 'trouble', title: 'Trouble', items: trouble }, { kind: 'sky', title: 'Skies', items: SKY }, { kind: 'life', title: 'Wildlife', items: [...CITY_LIFE, ...Object.entries(SPECIES).map(([id, S]) => [id, S.name])] }, { kind: 'feat', title: 'Feats', items: FEATS.map((f) => [f.id, f.name]) }];
 }
 export const rankOf = (n, total) => RANKS.reduce((best, [at, name]) => (n >= Math.ceil(at * total) ? name : best), RANKS[0][1]);
 
@@ -64,6 +66,9 @@ export class Passport {
       if (w.base.night > 0.95) known('sky', 'night');
       if (w.moving && w.base.night < 0.5 && w.base.az > 90 && w.base.az < 100 && w.base.el < 14) known('sky', 'sunrise');
     }
+    for (const id of g.critters?.seen || []) known('life', id);
+    for (const id of g.wildlife?.seen || []) known('life', id);
+    if (g.spectacle?.pod?.length) known('life', 'dolphin');
     for (const f of FEATS) if (!this.has('feat', f.id) && f.test(v, g)) put('feat', f.id, f.name);
     return out;
   }

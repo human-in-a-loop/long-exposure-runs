@@ -40,7 +40,7 @@ const GULLS = [[-430, 9, 225, 34], [-330, 22, -140, 26], [-355, 14, 70, 22], [-5
 export class Critters {
   /** game: main.js (world, spawns, audio, view). scene: where they are drawn. */
   constructor(game, scene, rand = Math.random) {
-    this.g = game; this.rand = rand; this.t = 0; this.flocks = []; this.dogs = []; this.cats = []; this.gulls = []; this.flies = [];
+    this.g = game; this.rand = rand; this.seen = new Set(); this.t = 0; this.flocks = []; this.dogs = []; this.cats = []; this.gulls = []; this.flies = [];
     const spot = (id) => game.spawns?.find((s) => s.id === id);
     /** The floor at [right, ahead] of a named place, if it is a proper floor near the place's own height. */
     const floor = (id, r, a) => {
@@ -139,10 +139,14 @@ export class Critters {
     this.t += dt;
     const far = (x, z) => Math.hypot(x - eye.x, z - eye.z) > 160;
     if (dt > 0) { this._flocks(dt, p, speed, big); this._strays(dt, p, speed); this._gulls(dt); this._fireflies(dt, p, night); }
+    // who the player has met, for the passport
+    const by = (q, r, up = 6) => Math.hypot(q[0] - p[0], q[2] - p[2]) < r && Math.abs(q[1] - p[1]) < up; this.seen.clear();
+    if (this.flocks.some((f) => by(f.c, 8))) this.seen.add('pigeon'); if (this.gulls.some((q) => by(q.pos, 40, 30))) this.seen.add('gull');
+    if (this.dogs.some((q) => by(q.pos, 6))) this.seen.add('dog'); if (this.cats.some((q) => by(q.pos, 6))) this.seen.add('cat'); if (this.glowing) this.seen.add('firefly');
     if (!this.pigeons) return;
     let n = 0;
     for (const f of this.flocks) { if (far(f.c[0], f.c[2])) continue; const flying = f.state !== 'feed'; for (const b of f.birds) {
-      const peck = !flying && (b.peck % 4) > 2.4 ? Math.max(0, Math.sin(b.peck * 9)) * 0.55 : 0;
+      const peck = !flying && (b.peck % 4) > 2.4 ? -Math.max(0, Math.sin(b.peck * 9)) * 0.55 : 0;
       this.pigeons.set(n++, b.x, b.y, b.z, b.yaw, flying ? { scale: b.size, rate: 26, phase: b.peck * 3, amp: 1.2 } : { scale: b.size, rate: 0, phase: -Math.PI / 2, amp: 1.9, pitch: peck }); } }
     this.pigeons.flush(n);
     n = 0; for (const g of this.gulls) if (!far(g.pos[0], g.pos[2])) { const glide = (g.flap % 5) > 1.8; this.seabirds.set(n++, g.pos[0], g.pos[1], g.pos[2], g.yaw, { scale: 1.9, rate: glide ? 0 : 9, phase: glide ? 0.25 : g.flap, amp: glide ? 0.5 : 0.8, roll: g.w > 0 ? 0.25 : -0.25 }); }
