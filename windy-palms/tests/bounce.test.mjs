@@ -31,3 +31,9 @@ test('falling that far without a pad under you still hurts', () => {
   const s = new Skater(w, { bounds: [-9000, -9000, 9000, 9000] }); s.reset([L.x + 450, 8, L.z + 450], 0);
   run(s, 0.2); s.fling(0, -17, 0); const ev = run(s, 3); assert.equal(ev.of('bail').length, 1, ev.map((e) => e.type).join(' '));
 });
+
+test('when the rubber city ends with you in the air, that last landing is forgiven', () => {
+  const s = new Skater(w, { bounds: [-9000, -9000, 9000, 9000] }); s.reset([L.x + 450, 8, L.z + 450], 0);
+  run(s, 0.2); s.bouncy = true; s.fling(0, -24, 0); let ev = run(s, 1.1); assert.ok(ev.of('boing').length >= 1, 'no bounce'); assert.ok(s.p[1] > -5, `not back in the air: ${s.p[1]}`);
+  s.bouncy = false; ev = run(s, 5); assert.equal(ev.of('bail').length, 0, `fell: ${ev.of('bail')[0]?.why}`); assert.equal(s.mode, 'ground');
+});

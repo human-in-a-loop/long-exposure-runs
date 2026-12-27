@@ -458,7 +458,7 @@ export class Skater {
     let climbed = false; if (!this.vertAir && Math.abs(hit.ny) < 0.35 && !w.raycast(p[0] + hit.nx * 0.05, p[1] + 0.25, p[2] + hit.nz * 0.05, -hit.nx, 0, -hit.nz, 0.13, _hit2) && w.raycast(p[0] - hit.nx * 0.06, p[1] + 0.25, p[2] - hit.nz * 0.06, 0, -1, 0, 0.25, _hit2) && _hit2.ny > 0.7) { climbed = true; Object.assign(hit, _hit2); set(p, hit.x, hit.y, hit.z); }
     const m = set(_c, hit.nx, hit.ny, hit.nz), vi = -dot(v, m), s = len(v);
     if (this.bouncy && m[1] > 0.7 && vi > 2) {                                         // rubber city: nothing lands, everything goes back up
-      addS(p, p, m, 0.02); v[1] = clamp(vi * 0.82, 9.5, 36); this.pred = null; this.vertAir = null; this.trick = null; this.chute = this.high = false; this.popped = true; this.spin = this.spinV = 0; this.airT = 0.06; this.y0 = this.peak = p[1]; this.emit('boing', { p: v3(...p), speed: vi }); return;
+      addS(p, p, m, 0.02); v[1] = clamp(vi * 0.82, 9.5, 36); this.sprung = v[1]; this.pred = null; this.vertAir = null; this.trick = null; this.chute = this.high = false; this.popped = true; this.spin = this.spinV = 0; this.airT = 0.06; this.y0 = this.peak = p[1]; this.emit('boing', { p: v3(...p), speed: vi }); return;
     }
     if (hit.surf === SURF.NORIDE && m[1] < 0.5) { if (vi > 8) return this._bail('wall', vi); addS(v, v, m, vi * 1.2 + 0.2); addS(p, p, m, 0.02); this.pred = null; this.vertAir = null; if (vi > 1.5) this.emit('wall', { speed: vi }); return; }
     if (m[1] < 0.35 && !(this.vertAir && dot(m, up) > 0.3)) {                         // a wall, not a landing
