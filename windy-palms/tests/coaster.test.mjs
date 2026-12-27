@@ -7,6 +7,7 @@ import { Skater, STEP, emptyInput } from '../src/core/physics.js';
 import '../src/packs/index.js';
 import { RIDEKIT } from '../src/packs/registry.js';
 import { LENGTH, STATION, at, idle } from '../src/packs/rides/coaster.js';
+import { FEATS } from '../src/passport.js';
 
 const { world } = await buildWorld({});
 
@@ -47,7 +48,7 @@ test('a lap goes all the way round by itself and stops where it started', () => 
     if (started && !o.going) return 'stop';
   });
   assert.ok(started, 'never set off'); assert.equal(s.foot.laps, 1, `no full lap: ${s.foot.gone?.toFixed(0)} of ${LENGTH.toFixed(0)} m`);
-  assert.equal(ev.of('bail').length, 0); assert.ok(top > 38 && top <= 52, `fastest ${top}`); assert.ok(secs > 25 && secs < 90, `${secs.toFixed(0)} s round`);
+  assert.equal(ev.of('bail').length, 0); assert.ok(top > 38 && top <= 52, `fastest ${top}`); assert.ok(FEATS.find((f) => f.id === 'big-drop').test({ kind: 'coaster', mount: h.id, speed: top, p: s.p }, { records: {} }), 'no stamp for the drop'); assert.ok(secs > 25 && secs < 90, `${secs.toFixed(0)} s round`);
   const home = at(STATION / 2); assert.ok(Math.hypot(s.p[0] - home.p[0], s.p[2] - home.p[2]) < 1, `stopped at ${s.p.map(Math.round)}`);
   run(s, 0.3); run(s, 1.5, (n, q, i) => { i.ride = n === 1; });
   assert.ok(!s.foot?.horse, 'still in the car'); assert.equal(ev.of('bail').length, 0); assert.ok(Math.abs(s.p[1] - home.p[1]) < 3, `got out at ${s.p[1]}`);

@@ -14,6 +14,7 @@ export const FEATS = [
   { id: 'sky-high', name: 'Above the rooftops', test: (v) => v.p[1] > 300 },
   { id: 'way-up', name: 'Higher than any tower', test: (v) => v.p[1] > 700 },
   { id: 'fast', name: 'Faster than a car', test: (v) => v.speed > 40 },
+  { id: 'big-drop', name: 'Took the big drop', test: (v) => v.kind === 'coaster' && !!v.mount && v.speed > 45 },
   { id: 'deep', name: 'Fifty metres under', test: (v) => v.p[1] < -55 && !!(v.dive || v.mount) },
   { id: 'abyss', name: 'Five hundred metres under', test: (v) => v.p[1] < -500 },
   { id: 'far-out', name: 'Ten miles out', test: (v) => Math.hypot(v.p[0], v.p[2]) > 16000 },
