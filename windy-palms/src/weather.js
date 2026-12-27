@@ -20,6 +20,15 @@ export function dayAt(t) {
 
 /** Spells of weather: how long they last, how often they come (out of one). */
 export const SPELLS = { rain: { secs: [50, 90], odds: 0.42, name: 'A shower', sub: 'Mind the slippery bits' }, storm: { secs: [45, 70], odds: 0.2, name: 'Thunderstorm', sub: 'Stay off the tall things. Or do not' }, mist: { secs: [50, 80], odds: 0.38, name: 'Sea mist', sub: 'Somewhere out there, a foghorn' } };
+/** What drifts in the air of particular places: colour, how it moves (m/s), flake size, how much it swirls, glow. */
+export const AIR = {
+  frost: { colour: [0.95, 0.97, 1], drift: [0.6, -1.6, 0.35], size: [0.05, 0.05], swirl: 0.45, glow: 0, amount: 1 },
+  ember: { colour: [0.2, 0.17, 0.19], drift: [1.4, -0.9, 0.6], size: [0.11, 0.1], swirl: 0.7, glow: 0, amount: 0.95 },
+  petal: { colour: [1, 0.62, 0.78], drift: [1.1, -0.8, 0.5], size: [0.09, 0.07], swirl: 1.1, glow: 0, amount: 0.6 },
+  shroom: { colour: [0.55, 1, 0.7], drift: [0.15, 0.35, 0.1], size: [0.045, 0.045], swirl: 0.9, glow: 1, amount: 0.45 },
+  desert: { colour: [0.93, 0.76, 0.48], drift: [9, -0.5, 3], size: [0.16, 0.016], swirl: 0.15, glow: 0, amount: 0.55 },
+  spud: { colour: [0.86, 0.8, 0.55], drift: [1.6, -0.25, 0.7], size: [0.03, 0.03], swirl: 0.8, glow: 0, amount: 0.25 },
+};
 /** Seconds of clear sky between spells. */
 const CALM = [100, 220];
 const COLOURS = ['top', 'mid', 'low', 'anti', 'ambSky', 'ambGnd', 'ambSide', 'sun', 'glow', 'water'], TARGET = { top: 'uSkyTop', mid: 'uSkyMid', low: 'uSkyLow', anti: 'uSkyAnti', ambSky: 'uAmbSky', ambGnd: 'uAmbGnd', ambSide: 'uAmbSide', sun: 'uSunCol', glow: 'uSunGlow', water: 'uWater' };
@@ -47,30 +56,30 @@ export function between(a, b, k, out) {
 const blank = () => ({ ...Object.fromEntries(COLOURS.map((c) => [c, new Vector3()])), shade: new Vector3(), fog: 0.001, exposure: 1, night: 0, az: 248, el: 24 });
 
 // ---------------------------------------------------------------- rain, snow, lightning and the rainbow
-const RAIN_VERT = `precision highp float; uniform vec3 uEye; uniform float uTime, uAmount, uSnow;
+const RAIN_VERT = `precision highp float; uniform vec3 uEye, uDrift; uniform vec2 uSize; uniform float uTime, uAmount, uSnow, uSwirl;
 in vec4 seed; out float vA; out vec2 vQ;
 void main() {
-  vec3 box = vec3(36., 24., 36.), drift = uSnow > .5 ? vec3(.6, -1.6, .35) : vec3(2.6, -19., 1.4);
+  vec3 box = vec3(36., 24., 36.), drift = uSnow > .5 ? uDrift : vec3(2.6, -19., 1.4);
   vec3 p = seed.xyz * box + drift * (.8 + .4 * seed.w) * uTime; p = mod(p - uEye + box * .5, box) - box * .5 + uEye;
-  if (uSnow > .5) p.x += sin(uTime * 1.3 + seed.w * 40.) * .45;
+  if (uSnow > .5) p.x += sin(uTime * 1.3 + seed.w * 40.) * uSwirl;
   vec3 look = normalize(uEye - p), axis = uSnow > .5 ? vec3(0., 1., 0.) : normalize(drift), side = normalize(cross(axis, look));
-  vec2 size = uSnow > .5 ? vec2(.05, .05) : vec2(.012, .6);
+  vec2 size = uSnow > .5 ? uSize : vec2(.012, .6);
   vec3 q = p + side * position.x * size.x + axis * position.y * size.y;
   vQ = position.xy; vA = step(seed.w, uAmount) * smoothstep(1., 3., length(p - uEye)) * step(-5.9, p.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.);
 }`;
-const RAIN_FRAG = `precision highp float; uniform float uSnow, uNight; in float vA; in vec2 vQ; out vec4 outCol;
+const RAIN_FRAG = `precision highp float; uniform float uSnow, uNight, uGlow; uniform vec3 uColour; in float vA; in vec2 vQ; out vec4 outCol;
 void main() {
   if (vA <= 0.) discard;
   float soft = uSnow > .5 ? smoothstep(1., .3, length(vQ * vec2(2., 2.) - vec2(0., 1.))) : 1. - abs(vQ.x * 2.);
-  vec3 c = uSnow > .5 ? vec3(.95, .97, 1.) : vec3(.72, .8, .92);
-  outCol = vec4(c * (1. - .55 * uNight), (uSnow > .5 ? .85 : .45) * vA * soft);
+  vec3 c = uSnow > .5 ? uColour : vec3(.72, .8, .92);
+  outCol = vec4(c * (1. - .55 * uNight * (1. - uGlow)), (uSnow > .5 ? .85 : .45) * vA * soft);
 }`;
 function precipitation(n) {
   const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const s = new Float32Array(n * 4); let k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647; for (let i = 0; i < s.length; i++) s[i] = rnd();
   g.setAttribute('seed', new InstancedBufferAttribute(s, 4)); g.instanceCount = n;
-  const m = new ShaderMaterial({ name: 'rain', glslVersion: GLSL3, uniforms: { uEye: G.uEye, uTime: G.uTime, uNight: G.uNight, uAmount: { value: 0 }, uSnow: { value: 0 } }, vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, transparent: true, depthWrite: false, side: DoubleSide });
+  const m = new ShaderMaterial({ name: 'rain', glslVersion: GLSL3, uniforms: { uEye: G.uEye, uTime: G.uTime, uNight: G.uNight, uAmount: { value: 0 }, uSnow: { value: 0 }, uDrift: { value: new Vector3(0.6, -1.6, 0.35) }, uSize: { value: { x: 0.05, y: 0.05, isVector2: true } }, uSwirl: { value: 0.45 }, uGlow: { value: 0 }, uColour: { value: new Vector3(0.95, 0.97, 1) } }, vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, transparent: true, depthWrite: false, side: DoubleSide });
   const mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 8; return mesh;
 }
 /** The rainbow: a band round the line from the sun through the eye, 41 to 43 degrees out. Built about +Z, turned each frame. */
@@ -113,7 +122,7 @@ function drawBolt(mesh, from, to, eye, rand) {
 export class Weather {
   /** game: main.js (settings, r, zone, ui, audio, world). scene: where rain and the rest are drawn. */
   constructor(game, scene, rand = Math.random) {
-    this.g = game; this.rand = rand; this.clock = 0; this.kind = 'clear'; this.k = 0; this.goal = 0; this.left = this._between(CALM); this.snow = 0;
+    this.g = game; this.rand = rand; this.clock = 0; this.kind = 'clear'; this.k = 0; this.goal = 0; this.left = this._between(CALM); this.snow = 0; this.air = 'frost';
     this.flash = 0; this.strike = 3; this.thunder = []; this.bow = 0; this.bowFor = 0;
     this.base = blank(); this.envAt = -10; this.shadowDir = new Vector3(); this.dir = new Vector3(); this.envKey = '';
     this.rain = precipitation(900); this.arc = rainbow(); this.bolt = bolt(); scene?.add(this.rain, this.arc, this.bolt);
@@ -188,10 +197,13 @@ export class Weather {
     if (key !== this.envKey || this.moving && this.envAt > 6) { this.envKey = key; this.envAt = 0; r.stale = true; }
     if (this.dir.angleTo(this.shadowDir) > 0.06) { this.shadowDir.copy(this.dir); r.shadows?.dirty(); }
     // what falls from the sky
-    const under = eye.y < -6.1, frost = this.g.zoneWas?.id === 'frost' && eye.y > -6.1;
-    this.snow += ((frost ? 1 : 0) - this.snow) * (1 - Math.exp(-dt / 2.5));
-    const raining = this.kind === 'rain' || this.kind === 'storm' ? this.k : 0, amount = Math.max(raining * (this.kind === 'storm' ? 1 : 0.7), this.snow);
-    this.rain.visible = !under && amount > 0.02; const U = this.rain.material.uniforms; U.uAmount.value = amount; U.uSnow.value = this.snow > raining ? 1 : 0;
+    const under = eye.y < -6.1, here = under ? null : AIR[this.g.zoneWas?.id];
+    // drifting stuff fades in as you arrive; one place's does not turn into another's in mid air
+    const want = here && this.g.zoneWas.id === this.air ? here.amount : 0; if (here && this.snow < 0.03) this.air = this.g.zoneWas.id;
+    this.snow += (want - this.snow) * (1 - Math.exp(-dt / 2.5));
+    const raining = this.kind === 'rain' || this.kind === 'storm' ? this.k : 0, falling = raining * (this.kind === 'storm' ? 1 : 0.7), amount = Math.max(falling, this.snow);
+    this.rain.visible = !under && amount > 0.02; const U = this.rain.material.uniforms; U.uAmount.value = amount; U.uSnow.value = this.snow > falling ? 1 : 0;
+    const A = AIR[this.air]; U.uColour.value.set(...A.colour); U.uDrift.value.set(...A.drift); U.uSize.value.x = A.size[0]; U.uSize.value.y = A.size[1]; U.uSwirl.value = A.swirl; U.uGlow.value = A.glow;
     // a rainbow once it has passed, when the sun is low enough to make one
     if (dt > 0 && this.bowFor > 0) this.bowFor -= dt;
     this.bow += ((this.bowFor > 0 && L.night < 0.3 && L.el < 42 ? 1 : 0) - this.bow) * (1 - Math.exp(-dt / 3));

@@ -60,7 +60,7 @@ export class Passport {
     if (w) {
       if (w.k > 0.7 && w.kind !== 'clear') known('sky', w.kind);
       if (w.bow > 0.8 && w.arc?.visible) known('sky', 'rainbow');
-      if (w.snow > 0.9) known('sky', 'snow');
+      if (w.air === 'frost' && w.snow > 0.9) known('sky', 'snow');
       if (w.base.night > 0.95) known('sky', 'night');
       if (w.moving && w.base.night < 0.5 && w.base.az > 90 && w.base.az < 100 && w.base.el < 14) known('sky', 'sunrise');
     }

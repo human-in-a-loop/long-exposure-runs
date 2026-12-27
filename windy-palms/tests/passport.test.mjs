@@ -22,7 +22,7 @@ test('a stamp counts once, and ranks climb', () => {
 
 test('looking at the game stamps what is going on', () => {
   const p = new Passport({}), g = { view: { p: [0, -60, 0], speed: 2, mount: 'b1', kind: 'boat', hull: 'yacht', dive: 0 }, records: {}, zoneWas: { id: 'ember' }, chaos: { now: [{ id: 'meteors' }] }, whales: { list: [] },
-    weather: { k: 1, kind: 'rain', bow: 0, arc: { visible: false }, snow: 0, moving: false, base: { night: 0, az: 248, el: 24 } } };
+    weather: { k: 1, kind: 'rain', bow: 0, arc: { visible: false }, snow: 0, air: 'frost', moving: false, base: { night: 0, az: 248, el: 24 } } };
   const got = p.look(g).map((s) => `${s.kind}:${s.id}`).sort();
   assert.deepEqual(got, ['feat:deep', 'place:ember', 'ride:yacht', 'sky:rain', 'trouble:meteors']);
   assert.deepEqual(p.look(g), [], 'nothing new the second time');
