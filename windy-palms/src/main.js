@@ -79,7 +79,7 @@ import { LINES, platform } from './world/rail.js';
 import { BelugaView } from './life/beluga.js';
 import { SURFACE as WHALE_TOP, roomy } from './core/beluga.js';
 import { CraterView } from './life/crater.js';
-import { WALK, CRATER, MILE, mileAt } from './world/farsea.js';
+import { WALK, CRATER, MILE, mileAt, peaceful } from './world/farsea.js';
 import { REACHES, stall } from './world/reaches.js';
 
 const _ground = {};
@@ -134,8 +134,12 @@ class Game {
   _fishing(e) { if (this.settings.buzz && (e.type === 'bite' || e.type === 'caught' || e.type === 'gotRod')) buzz(e.type === 'bite' ? 'heavy' : 'medium'); this.ui.event(e); this.audio.event(e, this.view); this.fx.event(e, this.view); if (e.type === 'caught' || e.type === 'gotRod') this.save(); }
   /** One thrust of the sword, under water. */
   stab() { if (this.state !== 'play') return; for (const e of this.spear.stab(this.sk, this.records)) { if (this.settings.buzz && (e.type === 'speared' || e.type === 'bounced')) buzz(e.type === 'speared' ? 'medium' : 'heavy'); this.ui.event(e); this.audio.event(e, this.view); this.fx.event(e, this.view); if (e.type === 'speared') this.save(); } }
-  rainWhales() { this.whales.summon(); }
-  callTsunami() { return this.tsunami.summon(); }
+  /** Is the player out on the Long Walk, where nothing is allowed to go wrong? peaceful() in world/farsea.js says where. */
+  get peace() { const p = this.sk?.p; return !!p && peaceful(p[0], p[2]); }
+  /** Trouble was asked for out there: say why none comes. */
+  _declined() { if (!this.peace) return false; this.ui.event({ type: 'note', text: 'The Long Walk keeps the peace. Head ashore for trouble.', icon: 'walk' }); return true; }
+  rainWhales() { if (!this._declined()) this.whales.summon(); }
+  callTsunami() { return !this._declined() && this.tsunami.summon(); }
   /** To Port Sunflower, with a raid on the way. */
   toFront() { if (Math.hypot(this.sk.p[0] - FRONT.x, this.sk.p[2] - FRONT.z) > 600) this.place({ spawn: 'north' }); this.war.call(); }
   /** Life on the islands: the tribes speak up, and the volcano does not care to be stood in. */
@@ -180,12 +184,12 @@ class Game {
     }
   }
   _tsunami(dt) {
-    const T = this.tsunami, sk = this.sk; T.on = this.settings.tsunami && !this.ui.tutor?.step?.side; T.update(dt, sk, this.r.camera.position, this.fx.p, this.life.traffic);
+    const T = this.tsunami, sk = this.sk, calm = this.peace; T.on = this.settings.tsunami && !this.ui.tutor?.step?.side && !calm; if (calm) T.calm(); T.update(dt, sk, this.r.camera.position, this.fx.p, this.life.traffic);
     for (const e of T.drain()) { this.ui.event(e); this.audio.event(e, this.view); if (e.type === 'tsunamiHere' || e.type === 'washed') this._stamp('trouble', 'tsunami', 'Tsunami'); if (this.settings.buzz && (e.type === 'tsunami' || e.type === 'tsunamiHere' || e.type === 'washed')) buzz(e.type === 'tsunami' ? 'medium' : 'heavy'); if (e.type === 'tsunamiHere' || e.type === 'washed') this.cam.kick(e.type === 'washed' ? 1.4 : 0.8); }
     this.ui.root?.classList.toggle('drenched', T.drenched);
   }
   /** Trouble on request. */
-  causeChaos(id) { return this.chaos.start(id); }
+  causeChaos(id) { return !this._declined() && this.chaos.start(id); }
   /** A game of P-A-L-M-S is played on a board: step onto it if you are walking. */
   playPalms() {
     const o = this.sk.foot; if (o?.horse || o?.swim) { this.ui.event({ type: 'note', text: 'Get back on your board first, then take them on.', icon: 'trick' }); return null; }
@@ -193,7 +197,7 @@ class Game {
   }
   /** Who is after you out there, and what they have done about it. */
   _hunt(dt) {
-    const H = this.hunters, sk = this.sk, f = sk.foot, on = this.settings.sharks && !this.ui.tutor?.step?.side; H.on = on && this.settings.chaos;
+    const H = this.hunters, sk = this.sk, f = sk.foot, on = this.settings.sharks && !this.ui.tutor?.step?.side && !this.peace; H.on = on && this.settings.chaos;
     const how = !on || sk.mode !== 'foot' || !f ? null : f.horse?.kind === 'squid' || f.horse?.kind === 'beluga' ? 'squid' : f.horse?.kind === 'boat' ? 'boat' : f.swim && !f.climb ? (f.dive ? 'dive' : 'swim') : null;
     const squid = this.rides.get('tiny');
     if (squid && !squid.gone && sk.mode === 'foot' && f?.swim && !f.horse && !f.climb) this._escort(dt, squid, sk.p);
@@ -224,7 +228,7 @@ class Game {
   }
   /** Whatever else is going wrong. */
   _chaos(dt) {
-    const C = this.chaos, sk = this.sk, T = this.life.traffic; C.on = this.settings.chaos && !this.ui.tutor?.step?.side; C.moveTo(zoneAt(sk.p[0], sk.p[2], sk.p[1])); C.update(dt, sk, this.cam.heading); this.whales.grav = T.grav = sk.grav; T.riot = C.has('riot');
+    const C = this.chaos, sk = this.sk, T = this.life.traffic, calm = this.peace; if (calm && C.now.length) C.stop(sk); C.on = this.settings.chaos && !this.ui.tutor?.step?.side && !calm; C.moveTo(zoneAt(sk.p[0], sk.p[2], sk.p[1])); C.update(dt, sk, this.cam.heading); this.whales.grav = T.grav = sk.grav; T.riot = C.has('riot');
     for (const e of C.drain()) {
       if (e.type === 'smash') { if (C.has('twister')) T.toss(e.p[0], e.p[2], 11 * e.size, 13); this.whales.flatten(e, { traffic: C.has('twister') ? null : T, crowd: this.life.crowd, locals: this.locals, rides: this.rides }); continue; }
       e.p ||= [...sk.p]; this.fx.event(e, this.view); this.audio.life(e); if (e.type === 'chaos' || e.type === 'abducted' || e.type === 'dropped' || e.type === 'swept') this.ui.event(e);
@@ -237,7 +241,7 @@ class Game {
   }
   /** Whales, when it is that sort of weather. */
   _whales(dt) {
-    const W = this.whales, sk = this.sk; W.on = this.settings.whales && !this.ui.tutor?.step?.side; W.moveTo(zoneAt(sk.p[0], sk.p[2], sk.p[1]), sk.p); W.update(dt, sk, this.cam.heading); this.whaleView.list = W.list;
+    const W = this.whales, sk = this.sk, calm = this.peace; W.on = this.settings.whales && !this.ui.tutor?.step?.side && !calm; W.moveTo(zoneAt(sk.p[0], sk.p[2], sk.p[1]), sk.p); if (calm) W.hush(sk.p); W.update(dt, sk, this.cam.heading); this.whaleView.list = W.list;
     let booms = 0; for (const e of W.drain()) {
       e.p ||= [...sk.p]; if (e.type !== 'whale' || ++booms < 4) this.fx.event(e, this.view); this.audio.life(e); if (e.type === 'whales' || e.type === 'rebuilt') this.ui.event(e); if (e.type !== 'whale') continue;
       W.flatten(e, { traffic: this.life.traffic, crowd: this.life.crowd, locals: this.locals, rides: this.rides }); const near = 1 / (1 + (Math.hypot(e.p[0] - sk.p[0], e.p[1] - sk.p[1], e.p[2] - sk.p[2]) / 28) ** 2); this.cam.kick(near * e.size); if (this.settings.buzz && near > 0.25) feel(e);
@@ -435,6 +439,7 @@ class Game {
     this.crater.update(dt, eye, v.p); for (const e of this.crater.drain()) this.ui.event(e);
     this.belugaView.update(this.rides.get('marshmallow'), eye); this.railView.update(this.rail, eye, v.kind === 'train' && v.mount ? v : null);
     for (const e of this.ocean.update(dt, eye, v.p, this.state === 'play' && (!!v.swim || squid || big), this.records.seen, this.deep.who)) {
+      if (e.type === 'zap' && this.peace) continue;      // no stings beside the walk
       this.ui.event(e);
       if (e.type === 'spotted') { this.audio.event({ type: 'bite' }, v); this.save(); } else if (e.type === 'zap' && !squid && !big) { this.sk.v[0] += e.x * 8; this.sk.v[2] += e.z * 8; this.cam.kick(0.9); this.audio.event({ type: 'boing', speed: 16 }, v); if (this.settings.buzz) buzz('heavy'); }
     }

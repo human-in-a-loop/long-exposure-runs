@@ -134,16 +134,18 @@ export class Weather {
   /** Something to do with the sky: 'rain', 'storm', 'mist' or 'clear'. */
   call(kind) {
     if (kind === 'clear') { this.goal = 0; this.left = 0; return true; }
-    if (!SPELLS[kind]) return false;
+    if (!SPELLS[kind] || (this.g.peace && kind !== 'mist')) return false;           // no rain or thunder out on the Long Walk
     this.kind = kind; this.goal = 1; this.left = this._between(SPELLS[kind].secs); this.bowFor = 0;
     this.g.ui?.event({ type: 'note', text: `${SPELLS[kind].name}. ${SPELLS[kind].sub}`, icon: 'wave' }); return true;
   }
   /** The next kind of weather after this one, for the map's button. */
-  next() { const order = ['rain', 'storm', 'mist', 'clear'], at = order.indexOf(this.goal ? this.kind : 'clear'), kind = order[(at + 1) % order.length]; this.call(kind); return kind; }
+  next() { const order = this.g.peace ? ['mist', 'clear'] : ['rain', 'storm', 'mist', 'clear'], at = order.indexOf(this.goal ? this.kind : 'clear'), kind = order[(at + 1) % order.length]; this.call(kind); return kind; }
 
   _spells(dt) {
     const on = this.g.settings.weather !== false;
     if (!on && this.goal && this.kind !== 'clear') { this.goal = 0; this.left = 0; }
+    // on the Long Walk a shower or a thunderstorm clears in a moment, and nothing new blows up
+    if (this.g.peace) { if (this.kind === 'rain' || this.kind === 'storm') { this.goal = 0; this.left = 0; this.k = Math.max(0, this.k - dt * 0.6); } else if (this.kind === 'clear') this.left = Math.max(this.left, 20); }
     this.left -= dt;
     if (this.kind === 'clear') {
       if (on && this.left <= 0) { let r = this.rand(); for (const [id, s] of Object.entries(SPELLS)) { r -= s.odds; if (r <= 0) { this.call(id); break; } } if (this.kind === 'clear') this.call('rain'); }

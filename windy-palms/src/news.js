@@ -5,9 +5,12 @@
 import { REACHES } from './world/reaches.js';
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 15;
+export const NEWS_AT = 16;
 
 export const NEWS = [
+  { group: 'Peace and quiet', items: [
+    { title: 'The Long Walk is peaceful', text: 'No bubbles, storms, big waves or anything that bites, the whole way out.', go: { walk: 0.05 } },
+  ] },
   // one entry for each stretch of the walk; each takes you just inside its gate
   { group: 'Seafood on the Long Walk', items: REACHES.map((R) => ({ title: R.name, text: `Miles ${R.from} to ${R.to}. ${R.sub}. Bring a pole.`, go: { walk: R.from ? R.from + 0.02 : 0.05 } })) },
   { group: 'Worse weather', items: [

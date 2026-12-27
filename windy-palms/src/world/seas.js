@@ -2,6 +2,7 @@
 // the same swell written out again for the shaders, so what floats agrees with what is drawn.
 import { offshore } from './isle.js';
 import { streamAt } from './stream.js';
+import { peaceful } from './farsea.js';
 import { smoothstep } from '../core/math.js';
 
 /** How far an ordinary day's waves stand above and below the level, out in the open. */
@@ -87,6 +88,7 @@ export function current(x, y, z, out) {
   out.x = out.y = out.z = out.k = 0; out.c = null;
   const r = streamAt(x, z);      // the river has a current of its own, high above the sea's
   if (r && y > r.y - r.deep - 1.5 && y < r.y + 2) { const k = 0.4 + 0.6 * r.k; out.x = r.ux * r.speed * k; out.z = r.uz * r.speed * k; out.k = 1; out.c = RIVER_FLOW; return out; }
+  if (peaceful(x, z)) return out;             // nothing drags anybody away from the Long Walk
   for (const c of CURRENTS) {
     let k;
     if (c.a) {                                                                  // a band: how far off its middle line

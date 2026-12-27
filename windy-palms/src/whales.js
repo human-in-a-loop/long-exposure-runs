@@ -1,4 +1,5 @@
 // It occasionally rains whales. They flatten what they land on, then swim about in the street as if it were the bay.
+import { peaceful } from './world/farsea.js';
 import { clamp, damp, wrapPi } from './core/math.js';
 import { Craters } from './core/crater.js';
 
@@ -19,6 +20,8 @@ export class Whales {
     if (zone !== this.zone) { this.zone = zone; this.here = !!zone?.whales; if (this.here) { this.every = zone.whales; this.wait = Math.min(this.wait, this.every[0] * 0.5); } }
     if (!this.queue && !this.list.length) this.bounds = zone?.box || [p[0] - 120, p[2] - 120, p[0] + 120, p[2] + 120];
   }
+  /** Somebody (at p) has got to where the peace is: no more come, and none stays near them or over the Long Walk. */
+  hush(p) { this.queue = 0; if (this.list.length) this.list = this.list.filter((f) => !peaceful(f.x, f.z) && Math.hypot(f.x - p[0], f.z - p[2]) > 60); }
   /** Start a shower now, unless one is on its way down already. */
   summon() {
     if (this.queue || this.list.some((f) => f.state === 'fall')) return false;

@@ -32,6 +32,13 @@ export function craterRoom(y) {
 }
 export const inCrater = (x, z) => Math.hypot(x - CRATER.x, z - CRATER.z) < CRATER.rim;
 
+/**
+ * The Long Walk, the water beside it and the crater it ends over keep the peace: no bubbles or other trouble, no storms
+ * or big waves, and nothing that bites, stings or drops on you.
+ */
+export const PEACE = 100;                                              // metres of water either side of the planks
+export const peaceful = (x, z) => (x <= WALK.x0 + 4 && x >= CRATER.x - CRATER.outer && Math.abs(z - WALK.z) <= PEACE) || Math.hypot(x - CRATER.x, z - CRATER.z) <= CRATER.outer;
+
 /** On the boardwalk's planks: how many miles out, or -1. */
 export function mileAt(x, y, z) {
   if (x > WALK.x0 || x < WALK.x1 - 20 || Math.abs(z - WALK.z) > WALK.half + 14 || y < WALK.y - 1.5 || y > WALK.y + 12) return -1;

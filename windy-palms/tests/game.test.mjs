@@ -53,3 +53,24 @@ test('one button puts you aboard in the middle of the Drake, pointed the right w
   g.settings.weather = true; g.start(); assert.ok(g.toDrake()); assert.equal(g.sk.foot?.horse?.id, 'mortgage'); run(g, 8);
   assert.equal(g.sk.foot?.horse?.id, 'mortgage', 'thrown off while pointing into it'); assert.ok(g.weather.wild > 0.9, `${g.weather.wild}`); assert.ok(g.toDrake(), 'pressing it again is fine');
 });
+
+test('out on the Long Walk nothing goes wrong, and ashore it still does', { skip }, () => {
+  if (g.state === 'pause') g.resume(); Object.assign(g.settings, { weather: true, chaos: true, whales: true, tsunami: true, sharks: true, tips: false }); g.start();
+  // everything already under way when somebody gets there is called off
+  g.place({ spawn: g.spawns[0].id }); run(g, 1); assert.ok(g.causeChaos('bubbles')); g.weather.call('storm'); g.weather.k = 1; assert.ok(g.callTsunami()); g.rainWhales(); run(g, 1);
+  assert.ok(g.chaos.has('bubbles') && g.tsunami.active && g.whales.queue + g.whales.list.length > 0, 'the trouble never started ashore');
+  g.toWalk(5); run(g, 4); assert.ok(g.peace);
+  assert.equal(g.chaos.now.length, 0, 'bubbles followed'); assert.equal(g.tsunami.active, false, 'the wave followed'); assert.equal(g.whales.queue, 0); assert.ok(!g.whales.list.some((f) => Math.hypot(f.x - g.sk.p[0], f.z - g.sk.p[2]) < 200), 'a whale came too');
+  assert.equal(g.weather.kind, 'clear', 'still storming'); assert.equal(g.weather.k, 0);
+  // and nothing new starts, asked for or not
+  g.ui.log.length = 0; assert.equal(g.causeChaos('bubbles'), false); assert.equal(g.causeChaos(), false); assert.equal(g.callTsunami(), false); g.rainWhales(); assert.equal(g.weather.call('storm'), false); assert.equal(g.weather.call('rain'), false);
+  assert.ok(g.ui.log.some((e) => e.type === 'note' && /peace/.test(e.text)), 'nothing said why');
+  for (let i = 0; i < 4; i++) assert.ok(['mist', 'clear'].includes(g.weather.next()));
+  g.weather.call('clear'); Object.assign(g.chaos, { wait: 0 }); Object.assign(g.whales, { wait: 0 }); Object.assign(g.tsunami, { wait: 0 }); g.weather.left = 0; g.hunters.wild = 0; run(g, 6);
+  assert.equal(g.chaos.now.length, 0); assert.equal(g.tsunami.active, false); assert.equal(g.whales.queue + g.whales.list.length, 0); assert.ok(!['storm', 'rain'].includes(g.weather.kind));
+  // over the side among the creatures: nothing picks a fight, however long you stay in
+  const x = g.sk.p[0], before = g.records.stamps?.trouble?.predator; g.place({ p: [x, -12, g.sk.p[2] + 40], yaw: 0, foot: true }); g.hunters.wild = 0; g.hunters.told = -99; g.ui.log.length = 0; run(g, 12);
+  assert.ok(g.peace); assert.ok(!g.ui.log.some((e) => ['stalked', 'chomp', 'frenzy', 'quake', 'gust', 'scald', 'zap'].includes(e.type)), JSON.stringify(g.ui.log.map((e) => e.type).slice(0, 20))); assert.equal(g.hunters.hearts, 3); assert.equal(g.records.stamps?.trouble?.predator, before);
+  // back ashore the town is as lively as ever
+  g.place({ spawn: g.spawns[0].id }); run(g, 1); assert.ok(!g.peace); assert.ok(g.causeChaos('bubbles')); assert.ok(g.tsunami.active || g.callTsunami()); assert.ok(g.weather.call('storm')); g.chaos.stop(g.sk); g.tsunami.calm(); g.weather.call('clear'); g.whales.hush(g.sk.p);
+});

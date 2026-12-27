@@ -83,6 +83,8 @@ void main() {
   /** The Drake Passage keeps one for itself: not so tall, out of nowhere, running with the rest of the sea. */
   rogue(p, yaw) { if (!this.summon(Math.atan2(-Math.cos(yaw), -Math.sin(yaw)), [p[0], p[2]], 20)) return false; this.events[this.events.length - 1] = { type: 'rogue' }; return true; }
   _done() { this.active = false; this.w.surge = null; this.w.wave = null; this.drenched = false; if (this.mesh) this.mesh.visible = false; this.wait = AGAIN + this.rand() * SPREAD; this.events.push({ type: 'tsunamiGone' }); }
+  /** Let any wave die away: somebody has got to where the peace is. */
+  calm() { this.waiting = 0; if (this.active) this._done(); }
   /** sk: the Skater. eye: the camera, optional. fx: particles, optional. traffic: optional. */
   update(dt, sk, eye, fx, traffic) {
     if (!(dt > 0)) return;
