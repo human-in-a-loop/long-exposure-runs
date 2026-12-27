@@ -5,7 +5,7 @@ import { Shape } from '../../life/shape.js';
 import { make } from '../../life/rides.js';
 import { defineRide } from '../registry.js';
 import { clamp, set } from '../../core/math.js';
-import { rig, icon, done, tapped, throttle, anim, note, put, GRAV } from './common.js';
+import { rig, icon, done, tapped, throttle, anim, note, below, put, GRAV } from './common.js';
 
 /** The line the track follows, as [x, y, z]; the first two are the ends of the station. */
 export const PATH = [
@@ -53,7 +53,7 @@ const HOME = STATION / 2;
 
 export function step(s, dt, inp) {
   const { p, v } = s, o = s.foot, h = o.horse, A = anim(h); o.t += dt; s.groundT += dt;
-  if (o.run === undefined) Object.assign(o, { u: HOME, run: 0, going: false, rest: 2.5, laps: 0, gone: 0 });
+  if (o.run === undefined) Object.assign(o, { u: HOME, run: 0, going: false, rest: 2.5, laps: 0, gone: 0, check: 0 });
   const thr = throttle(inp), tap = tapped(o, inp);
   if (!o.going) {
     o.rest -= dt; o.run = 0;
@@ -74,7 +74,9 @@ export function step(s, dt, inp) {
   const q = at(o.u);
   set(p, q.p[0] + q.up[0] * 0.3, q.p[1] + q.up[1] * 0.3, q.p[2] + q.up[2] * 0.3); set(v, q.t[0] * o.run, q.t[1] * o.run, q.t[2] * o.run);
   o.yaw = Math.atan2(q.t[0], q.t[2]); set(s.f, q.t[0], q.t[1], q.t[2]); set(s.up, q.up[0], q.up[1], q.up[2]);
-  o.sp = o.run; o.air = o.going ? o.air + dt : 0; o.alt = p[1] - Math.max(0, q.p[1] - 60); A.u = o.u;
+  o.sp = o.run; o.air = o.going ? o.air + dt : 0; A.u = o.u;
+  // how far down it is to the hill or the sea, for getting out in a hurry
+  if ((o.check -= dt) <= 0) { o.check = 0.1; const r = below(s.w, p[0], p[1] + 0.5, p[2], 400), wy = s.w.waterAt(p[0], p[2]); o.alt = p[1] - Math.max(r ? r.y : -1e3, wy > -1e3 ? wy : -1e3); }
   done(s, o);
 }
 

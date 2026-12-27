@@ -62,3 +62,13 @@ test('jumping out over the top drops you, and the empty car rolls back to the st
   for (let t = 0; t < 50; t += 1 / 30) idle(h, 1 / 30, home);
   assert.deepEqual(h.p, home.p); assert.equal(h.sky || 0, 0);
 });
+
+test('jumping out low over the sea ends in a swim, not a fall through anything', () => {
+  const { s } = climbIn();
+  run(s, 90, (n, q) => (q.foot?.going && q.p[1] < 0 ? 'stop' : undefined));
+  assert.ok(s.p[1] < 1, `never got down to the water: ${s.p[1]}`);
+  run(s, 1, (n, q, i) => { i.ride = n === 1; });
+  const ev = run(s, 8);
+  assert.ok(!s.foot?.horse, 'still in the car'); assert.ok(s.foot?.swim, `not swimming: ${s.mode} at ${s.p.map(Math.round)}`);
+  assert.ok(s.p[1] > -9, `sank to ${s.p[1]}`);
+});
