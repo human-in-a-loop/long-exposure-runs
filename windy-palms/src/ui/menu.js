@@ -66,8 +66,20 @@ export class Menu {
   }
   _centre() { const z = this.zoom, s = this.sheet, w = this.wrap; if (!s) return; s.style.setProperty('--z', z); s.classList.toggle('near', z > 1); const k = [parseFloat(this.me.style.left) / 100, parseFloat(this.me.style.top) / 100]; w.scrollLeft = s.offsetWidth * k[0] - w.clientWidth / 2; w.scrollTop = s.offsetHeight * k[1] - w.clientHeight / 2; }
 
-  // ------------------------------------------------------------------ dares and records
+  // ------------------------------------------------------------------ dares, records and the passport
   dares() {
+    const which = this.log ?? 'dares', pick = this._seg([['dares', 'Dares'], ['passport', 'Passport']], which, (v) => { this.log = v; this.open('dares', true); }, 'Dares or passport');
+    if (which === 'passport') return [pick, ...this._passport()];
+    return [pick, ...this._dares()];
+  }
+  _passport() {
+    const g = this.ui.g, book = g.passport.pages(), next = book.next ? `${book.next[0] - book.got} more to be ${/^[AEIOU]/.test(book.next[1]) ? 'an' : 'a'} ${book.next[1]}.` : 'That is the lot of ranks. Show off.';
+    return [h('header', {}, h('h2', {}, book.rank), h('p', {}, `${book.got} of ${book.total} stamps. ${next}`)),
+      ...book.sections.map((s) => h('section', { class: 'stamps' }, h('h3', {}, `${s.title} ${s.got}/${s.items.length}`),
+        h('ul', {}, s.items.map((i) => h('li', { class: i.got ? 'got' : '' }, i.got ? i.name : s.kind === 'feat' ? i.name : '?'))))),
+      h('p', { class: 'lead' }, `Golden doughnuts: ${Object.keys(g.records.secrets || {}).length}. Sea creatures met: ${g.seaLog.filter((q) => q[1]).length} of ${g.species}.`)];
+  }
+  _dares() {
     const g = this.ui.g, r = g.records, p = g.view.p, far = ({ at }) => { const q = typeof at === 'string' ? (g.spawns || []).find((s) => s.id === at)?.p : at; return q ? Math.hypot(q[0] - p[0], q[2] - p[2]) : 1e6; }, D = [...(g.dares || [])].sort((a, b) => far(a) - far(b)), done = D.filter((d) => d.done).length, gaps = Object.keys(r.gaps || {}).length;
     const stat = (k, v, u) => h('div', { class: 'stat' }, h('dt', {}, k), h('dd', {}, v, u && h('i', {}, u)));
     return [h('dl', { class: 'stats' }, stat('Best combo', num(r.best || 0)), stat('Best air', (r.bestAir || 0).toFixed(1), 'm'), stat('Top speed', (r.topSpeed || 0).toFixed(1), 'm/s'), stat('Longest grind', (r.longGrind || 0).toFixed(1), 'm'), stat('Gaps found', String(gaps), g.data?.gaps?.length ? `/${new Set(g.data.gaps.map((q) => q.name)).size}` : ''), stat('Hospital bills', `$${num(r.bill || 0)}`), r.rod && stat('Fish caught', String(r.fish || 0)), r.bestFish && stat(`Best: ${r.bestFish.name}`, r.bestFish.kg.toFixed(1), 'kg')),

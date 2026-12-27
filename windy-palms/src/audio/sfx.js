@@ -218,7 +218,7 @@ export class Sfx {
     if (v > 2500) this.radio.stab(clamp(0.6 + v / 25000));
   }
   ui(kind) {
-    if (kind === 'open') { this.hit('tap', { g: 0.36, rate: 0.9 }); this.hit('tap', { g: 0.36, rate: 1.2, at: 0.05 }); } else if (kind === 'close') { this.hit('tap', { g: 0.36, rate: 1.1 }); this.hit('tap', { g: 0.34, rate: 0.8, at: 0.05 }); } else if (kind === 'travel') { this.hit('whoosh', { g: 0.4, rate: 1.15 }); this.run('ding', [0, 2, 5], 0.09, 0.12, 0.12, 1); } else if (kind === 'error') this.hit('error', { g: 0.22 }); else this.hit('tap', { g: 0.42, rate: rnd(0.97, 1.03) });
+    if (kind === 'open') { this.hit('tap', { g: 0.36, rate: 0.9 }); this.hit('tap', { g: 0.36, rate: 1.2, at: 0.05 }); } else if (kind === 'close') { this.hit('tap', { g: 0.36, rate: 1.1 }); this.hit('tap', { g: 0.34, rate: 0.8, at: 0.05 }); } else if (kind === 'travel') { this.hit('whoosh', { g: 0.4, rate: 1.15 }); this.run('ding', [0, 2, 5], 0.09, 0.12, 0.12, 1); } else if (kind === 'stamp') { this.hit('tap', { g: 0.5, rate: 0.55 }); this.run('ding', [4, 9], 0.08, 0.1, 0.1, 1); } else if (kind === 'error') this.hit('error', { g: 0.22 }); else this.hit('tap', { g: 0.42, rate: rnd(0.97, 1.03) });
   }
   /** The scratch between radio stations. */
   dial() { this.hit('flick', { g: 0.2, rate: 0.6 }); this.hit('scrape', { g: 0.12, rate: 2.2, at: 0.06 }); }

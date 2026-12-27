@@ -1,6 +1,7 @@
 // Windy Palms: boots the game and runs the loop. Simulation is fixed at 120 Hz; drawing is interpolated between steps.
 import { RIDEKIT } from './packs/registry.js';
 import { Weather } from './weather.js';
+import { Passport } from './passport.js';
 import './core/compat.js';
 import { Renderer, TIMES } from './render/index.js';
 import { G } from './render/globals.js';
@@ -94,7 +95,7 @@ class Game {
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.walk = new Boardwalk(this.world, (chunks) => this.r.addChunks(chunks), () => this.pocket._edges()); this.pocket.more = () => this.walk.edges().concat(this.places?.edges() || []);
     this.places = new Places(this.world, { draw: (c) => this.r.addChunks(c), add: (o) => this.r.scene.add(o), remove: (o) => o.removeFromParent(), glows: (g) => makeGlows(g), changed: () => { this.pocket._edges(); this.sk.lifts = d.lifts.concat(this.places.lifts || []); } });
-    this.places.boot(); this.spawns = d.spawns.concat(this.places.spawns()); this.packs = new PackView(this); this.weather = new Weather(this, this.r.scene); this.rail = new Rail(); this.sk.steeds.push(...this.rail.list); this.railView = new RailView(this.r.scene); this.belugaView = new BelugaView(this.r.scene); this.crater = new CraterView(this.r.scene); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
+    this.places.boot(); this.spawns = d.spawns.concat(this.places.spawns()); this.packs = new PackView(this); this.weather = new Weather(this, this.r.scene); this.passport = new Passport(this.records); this.rail = new Rail(); this.sk.steeds.push(...this.rail.list); this.railView = new RailView(this.r.scene); this.belugaView = new BelugaView(this.r.scene); this.crater = new CraterView(this.r.scene); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
     this.prev = this.sk.snapshot({}); this.cur = this.sk.snapshot({}); this.view = this.sk.snapshot({});
     const at = state.at || (this.spawns.length ? { spawn: this.spawns[0].id } : { p: [0, 0.2, 0], yaw: 0 }); this.place(at);
@@ -147,14 +148,14 @@ class Game {
     const W = this.war, sk = this.sk; W.on = this.settings.war && !this.ui.tutor?.step?.side; W.update(dt, sk);
     for (const e of W.drain()) {
       this.warView.event(e);
-      if (e.type === 'raid' || e.type === 'landing' || e.type === 'repelled') { if (Math.hypot(sk.p[0] - FRONT.x, sk.p[2] - FRONT.z) < 1300) { this.ui.event(e); this.audio.life({ ...e, p: [...sk.p] }); } continue; }
+      if (e.type === 'raid' || e.type === 'landing' || e.type === 'repelled') { if (Math.hypot(sk.p[0] - FRONT.x, sk.p[2] - FRONT.z) < 1300) { this._stamp('trouble', 'invasion', 'Invasion'); this.ui.event(e); this.audio.life({ ...e, p: [...sk.p] }); } continue; }
       if (e.type === 'blasted') { this.cam.kick(1.4); if (this.settings.buzz) buzz('heavy'); continue; }
       if (e.p) { this.audio.life(e); if (e.type === 'blast' && e.size > 1) { const d = Math.hypot(e.p[0] - sk.p[0], e.p[2] - sk.p[2]); if (d < 60) this.cam.kick(0.5 * (1 - d / 60) * e.size); } }
     }
   }
   _tsunami(dt) {
     const T = this.tsunami, sk = this.sk; T.on = this.settings.tsunami && !this.ui.tutor?.step?.side; T.update(dt, sk, this.r.camera.position, this.fx.p, this.life.traffic);
-    for (const e of T.drain()) { this.ui.event(e); this.audio.event(e, this.view); if (this.settings.buzz && (e.type === 'tsunami' || e.type === 'tsunamiHere' || e.type === 'washed')) buzz(e.type === 'tsunami' ? 'medium' : 'heavy'); if (e.type === 'tsunamiHere' || e.type === 'washed') this.cam.kick(e.type === 'washed' ? 1.4 : 0.8); }
+    for (const e of T.drain()) { this.ui.event(e); this.audio.event(e, this.view); if (e.type === 'tsunamiHere' || e.type === 'washed') this._stamp('trouble', 'tsunami', 'Tsunami'); if (this.settings.buzz && (e.type === 'tsunami' || e.type === 'tsunamiHere' || e.type === 'washed')) buzz(e.type === 'tsunami' ? 'medium' : 'heavy'); if (e.type === 'tsunamiHere' || e.type === 'washed') this.cam.kick(e.type === 'washed' ? 1.4 : 0.8); }
     this.ui.root?.classList.toggle('drenched', T.drenched);
   }
   /** Trouble on request. */
@@ -169,6 +170,7 @@ class Game {
       if (e.type === 'chomp' || e.type === 'scald' || e.type === 'ram') { sk.v[0] += e.x; sk.v[1] += e.y; sk.v[2] += e.z; this.cam.kick(e.type === 'ram' ? 0.8 : 1.3); this.fx.p.burst('bubble', [e.p[0], Math.min(WATER_Y - 0.3, e.p[1] + 1), e.p[2]], [0, 1.4, 0], 26, { spread: 2.4, up: 1.4, size: 1.6 }); }
       else if (e.type === 'geyser2') { this.fx.p.burst('bubble', e.p, [0, 8, 0], 22, { spread: 1.6, up: 3, size: 2.4 }); if (Math.hypot(e.p[0] - sk.p[0], e.p[2] - sk.p[2]) < 16) { sk.v[0] += e.x; sk.v[1] += e.y; sk.v[2] += e.z; this.cam.kick(0.5); } continue; }
       else if (e.type === 'quake') this.cam.kick(1.6);
+      if (e.type === 'chomp' || e.type === 'ram' || e.type === 'scald') this._stamp('trouble', 'predator', 'Something big at sea');
       this.ui.event(e); this.audio.event(e, this.view); if (this.settings.buzz && (e.type === 'chomp' || e.type === 'scald' || e.type === 'ram' || e.type === 'quake' || e.type === 'chomped')) buzz('heavy');
       if (e.type === 'chomped') { this.washUp(); break; }
     }
@@ -338,11 +340,17 @@ class Game {
   _combo(e) { if (e.type === 'bank') { this.records.total += e.value; if (e.isBest) this.records.best = e.value; if (e.value > 4000) this.fx.party(this.view); if (e.value > 1500) this.locals.cheer(this.sk); this.life.event(e, this.view); this._dares(this.goals.event(e, this.view)); } this.ui.combo(e); this.audio.combo(e); }
   _area(dt) {
     if ((this.zoneT -= dt) > 0) return; this.zoneT = 0.25; this._dares(this.goals.tick(this.view)); for (const q of this.spawns) if (!this.records.visited[q.id] && Math.abs(q.p[0] - this.view.p[0]) < 24 && Math.abs(q.p[2] - this.view.p[2]) < 24 && Math.abs(q.p[1] - this.view.p[1]) < 14) this.records.visited[q.id] = 1;
-    this._waters(); this._miles();
+    this._waters(); this._miles(); this._stamps(this.passport.look(this));
     // crossing into a part of the map: say what it is known for. The islands' cards stand in for their plain name cards.
     const zone = zoneAt(this.view.p[0], this.view.p[2], this.view.p[1]); if (zone && zone !== this.zoneWas) { const first = this.zoneWas === undefined; this.zoneWas = zone; if (!first) { if (zone.id !== 'city') this.skipArea = zone.name; this.ui.event({ type: 'zone', name: zone.id === 'city' ? 'Back in town' : zone.name, sub: zone.sub }); } } else if (this.zoneWas === undefined) this.zoneWas = null;
     const p = this.view.p, inside = (b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5], z = this.data.zones.find((q) => inside(q.box)) || AREAS.find((q) => inside(q.box)), name = z ? z.name : ''; if (name && name !== this.area) { const first = !this.area; this.area = name; if (!first) this.ui.event({ type: 'area', name, sub: z.sub || '' }); }      // not for the very first place: the view there should be free
   }
+  /** New stamps in the passport: say so, one line for the lot. */
+  _stamps(list) {
+    if (!list.length) return; const name = list.length > 1 ? `${list[0].name} and ${list.length - 1} more` : list[0].name;
+    this.ui.event({ type: 'note', text: `Stamped: ${name}`, icon: 'check' }); this.audio.ui?.('stamp'); this.save();
+  }
+  _stamp(kind, id, name) { if (this.passport.stamp(kind, id)) this._stamps([{ kind, id, name }]); }
   /** Name the stretch of sea you are on or in, and the layer you sink into. */
   _waters() {
     const v = this.view, p = v.p, squid = (v.kind === 'squid' || v.kind === 'beluga') && !!v.mount, wet = !!v.swim || squid || v.kind === 'boat' && !!v.mount, at = wet ? placeAt(p[0], p[2]) || moodAt(p[0], p[2]) : null;
