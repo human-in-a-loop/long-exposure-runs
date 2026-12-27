@@ -154,6 +154,8 @@ export class Hud {
       case 'cannon': this.banner('area', 'Human cannon', `Next stop: ${e.name}. Pull the chute whenever you like.`); break;
       case 'arrived': this.toast(`Over ${e.name}. Open the chute`, 'map'); break;
       case 'skyrail': this.banner('gap', e.name, e.sub, 2600, 4); break;
+      case 'bottle': this.banner('area', 'A message in a bottle', e.note, 7000, 5); this.toast('Marked on your map', 'map'); break;
+      case 'dug': this.banner('gap', 'Treasure!', `${e.find} · $${e.pay}`, 4200, 6); break;
       case 'race-start': this.banner('area', e.name, `Go! Gold under ${runTime(e.gold)}, ${e.by}`, 2600, 4); break;
       case 'race-done': this.banner('gap', `${e.medal[0].toUpperCase()}${e.medal.slice(1)} · ${runTime(e.time)}`, `${e.name}${e.best ? ' · your best yet' : ''}`, 3600, 6); break;
       case 'race-off': this.toast('Gate run abandoned', 'flag'); break;

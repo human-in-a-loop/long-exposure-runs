@@ -9,6 +9,8 @@ import { Spectacle } from './spectacle.js';
 import { Wildlife } from './wildlife.js';
 import { SkyRails } from './skyrails.js';
 import { Races } from './races.js';
+import { Treasure } from './treasure.js';
+import { OpenSea } from './sealife.js';
 import './core/compat.js';
 import { Renderer, TIMES } from './render/index.js';
 import { G } from './render/globals.js';
@@ -83,7 +85,7 @@ class Game {
   constructor() {
     this.disk = new Save(); const s = this.disk.data; this.settings = { ...DEFAULTS, ...(s.settings || {}) };
     // the day moves now: an old save that only ever had the old starting time gets the moving one
-    if (s.settings && s.settings.weather === undefined && this.settings.time === 'golden') this.settings.time = 'cycle'; this.records = { best: 0, bestAir: 0, topSpeed: 0, longGrind: 0, bill: 0, gaps: {}, visited: {}, dares: {}, total: 0, seen: {}, secrets: {}, races: {}, ...(s.records || {}) }; this.sharp = s.sharp; this.marker = null;
+    if (s.settings && s.settings.weather === undefined && this.settings.time === 'golden') this.settings.time = 'cycle'; this.records = { best: 0, bestAir: 0, topSpeed: 0, longGrind: 0, bill: 0, gaps: {}, visited: {}, dares: {}, total: 0, seen: {}, secrets: {}, races: {}, bottles: {}, dug: {}, ...(s.records || {}) }; this.sharp = s.sharp; this.marker = null;
     /** 'loading' | 'title' | 'play' | 'pause' | 'replay' */
     this.state = 'loading'; this.still = 0; this.inp = emptyInput(); this.acc = 0; this.last = 0; this.slow = 1; this.area = ''; this.zoneT = 0; this.saveT = 0;
   }
@@ -102,7 +104,7 @@ class Game {
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.walk = new Boardwalk(this.world, (chunks) => this.r.addChunks(chunks), () => this.pocket._edges()); this.pocket.more = () => this.walk.edges().concat(this.places?.edges() || []);
     this.places = new Places(this.world, { draw: (c) => this.r.addChunks(c), add: (o) => this.r.scene.add(o), remove: (o) => o.removeFromParent(), glows: (g) => makeGlows(g), changed: () => { this.pocket._edges(); this.sk.lifts = d.lifts.concat(this.places.lifts || []); } });
-    this.places.boot(); this.spawns = d.spawns.concat(this.places.spawns(), this.skyrails.spawns(), this.races.spawns()); this.packs = new PackView(this); this.weather = new Weather(this, this.r.scene); this.passport = new Passport(this.records); this.jobs = new Jobs(this.records); this.folk = new Folk(this, this.r.scene); this.beacon = beacon(); this.r.scene?.add(this.beacon); this.critters = new Critters(this, this.r.scene); this.spectacle = new Spectacle(this, this.r.scene); this.wildlife = new Wildlife(this, this.r.scene); this.rail = new Rail(); this.sk.steeds.push(...this.rail.list); this.railView = new RailView(this.r.scene); this.belugaView = new BelugaView(this.r.scene); this.crater = new CraterView(this.r.scene); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
+    this.places.boot(); this.spawns = d.spawns.concat(this.places.spawns(), this.skyrails.spawns(), this.races.spawns()); this.treasure = new Treasure(this.world, this.r.scene, this.records, this.spawns); this.opensea = new OpenSea(this, this.r.scene); this.packs = new PackView(this); this.weather = new Weather(this, this.r.scene); this.passport = new Passport(this.records); this.jobs = new Jobs(this.records); this.folk = new Folk(this, this.r.scene); this.beacon = beacon(); this.r.scene?.add(this.beacon); this.critters = new Critters(this, this.r.scene); this.spectacle = new Spectacle(this, this.r.scene); this.wildlife = new Wildlife(this, this.r.scene); this.rail = new Rail(); this.sk.steeds.push(...this.rail.list); this.railView = new RailView(this.r.scene); this.belugaView = new BelugaView(this.r.scene); this.crater = new CraterView(this.r.scene); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
     this.prev = this.sk.snapshot({}); this.cur = this.sk.snapshot({}); this.view = this.sk.snapshot({});
     const at = state.at || (this.spawns.length ? { spawn: this.spawns[0].id } : { p: [0, 0.2, 0], yaw: 0 }); this.place(at);
@@ -140,6 +142,10 @@ class Game {
   /** Red Kite Mesa's rattlers. */
   _snakes(dt) {
     for (const e of this.snakes.update(dt, this.sk)) { this.ui.event(e); this.audio.event(e.type === 'snakebite' ? { type: 'boing', speed: 20 } : e, this.view); if (e.type === 'snakebite') { this.cam.kick(1.1); if (this.settings.buzz) buzz('heavy'); } }
+  }
+  /** A bottle read, or a chest dug up. */
+  _treasure(e) {
+    this.ui.event(e); this.audio.event(e, this.view); if (e.type === 'dug') this.fx.party?.(this.view); this.save();
   }
   /** A gate run has started, moved on or finished. */
   _race(e) {
@@ -291,7 +297,7 @@ class Game {
   save() { const q = this.r?.pacer; if (q?.held > 20) this.sharp = { i: q.i, thin: q.thin }; this.disk.put({ settings: this.settings, records: this.records, sharp: this.sharp }); }
   /** A save that claude.ai kept: the better of each record, and the settings if this browser had none and nobody has touched them yet. */
   _restore(o) {
-    const best = (a, b) => { for (const k in b) a[k] = typeof b[k] === 'number' ? Math.max(a[k] || 0, b[k]) : best(a[k] || {}, b[k]); return a; }; best(this.records, o.records); this.combo.best = this.records.best; this.goals._list();
+    const best = (a, b) => { for (const k in b) a[k] = typeof b[k] === 'number' ? Math.max(a[k] || 0, b[k]) : best(a[k] || {}, b[k]); return a; }; best(this.records, o.records); this.treasure?._pins(); this.combo.best = this.records.best; this.goals._list();
     if (o.settings?.weather === undefined && o.settings?.time === 'golden') delete o.settings.time;                      // an old save: the day moves now
     if (!this.disk.had) for (const k in o.settings) if (k in DEFAULTS && this.settings[k] === DEFAULTS[k] && o.settings[k] !== DEFAULTS[k]) this.set(k, o.settings[k]); this.ui.touch?.swap();
   }
@@ -318,7 +324,7 @@ class Game {
   stopReplay() { if (this.state !== 'replay') return; this.state = this.back; this.last = 0; this.audio.duck(this.state === 'pause'); this.body.reset(); this.life.rewind(); this.locals.stopReplay(); if (this.cur.mode === 'bail') this.stand(); else { this._blend(1); this.cam.snap(this.view); } }
   get dares() { return this.goals ? this.goals.list : []; }
   _dares(list) { for (const e of list) { if (this.settings.buzz) feel(e); this.ui.event(e); this.audio.event(e, this.view); this.fx.party(this.view); this.save(); } }
-  resetRecords() { Object.assign(this.records, { best: 0, bestAir: 0, topSpeed: 0, longGrind: 0, bill: 0, gaps: {}, visited: {}, total: 0, seen: {}, secrets: {}, races: {} }); this.goals.reset(); this.combo.best = 0; this.save(); }
+  resetRecords() { Object.assign(this.records, { best: 0, bestAir: 0, topSpeed: 0, longGrind: 0, bill: 0, gaps: {}, visited: {}, total: 0, seen: {}, secrets: {}, races: {}, bottles: {}, dug: {} }); this.treasure?._pins(); this.goals.reset(); this.combo.best = 0; this.save(); }
 
   // ------------------------------------------------------------------ loop
   frame(now) {
@@ -328,7 +334,7 @@ class Game {
   }
   tick(dt) {
     if (this.state !== 'play') return; this.ui.input(this.inp, dt, this.view); this.inp.yaw = this.cam.heading; this.acc = Math.min(this.acc + dt * this.slow, 0.12); const sk = this.sk;
-    while (this.acc >= STEP) { this.acc -= STEP; G.uSeaT.value = this.world.seaT = (this.world.seaT + STEP) % 3600; const t = this.prev; this.prev = this.cur; this.cur = t; this.walk.update(sk.p); this.places.step(STEP, this.packs.hooks); this.rail.step(STEP, sk); this._walkWind(STEP); sk.step(STEP, this.inp); this.skyrails.step(sk); for (const e of this.races.step(sk, STEP)) this._race(e); this.gear.step(STEP, sk); this.inp.flick = null; this.inp.jump = this.inp.hop = this.inp.ride = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); this.locals.step(sk); }
+    while (this.acc >= STEP) { this.acc -= STEP; G.uSeaT.value = this.world.seaT = (this.world.seaT + STEP) % 3600; const t = this.prev; this.prev = this.cur; this.cur = t; this.walk.update(sk.p); this.places.step(STEP, this.packs.hooks); this.rail.step(STEP, sk); this._walkWind(STEP); sk.step(STEP, this.inp); this.skyrails.step(sk); for (const e of this.races.step(sk, STEP)) this._race(e); const dig = this.treasure.step(sk); if (dig) this._treasure(dig); this.gear.step(STEP, sk); this.inp.flick = null; this.inp.jump = this.inp.hop = this.inp.ride = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); this.locals.step(sk); }
     for (const e of this.rail.drain()) { this.ui.event(e); this.audio.event(e, this.cur); }
     this.places.update(sk.p); this._hunt(dt * this.slow); this.spear.step(dt * this.slow);
     this._blend(this.acc / STEP);
@@ -401,7 +407,7 @@ class Game {
     this.audio.update(dt, v, this); this.ui.frame(dt, v); this.still = this.state === 'pause' && !this.freeCam ? this.still + 1 : 0;
     this.tribes.update(live, this.r.camera.position, v.p, this.sk.speed); this.snakeView.update(this.r.camera.position, this.snakes.list); this.warView.update(this.state === 'pause' ? 0 : dt * this.slow, this.r.camera.position, this.war); if (this.river.update(live, this.r.camera.position, this.fx.p)) this.ui.root?.classList.add('drenched'); else if (!this.tsunami.drenched) this.ui.root?.classList.remove('drenched'); this._sea(live, v);
     this.packs.draw(live, dt, v); this.weather.update(live, this.r.camera.position); this._jobs(live, v); this.critters.update(live, v.p, this.sk.speed, !!v.mount && v.kind !== 'horse', this.weather.base.night, this.r.camera.position); this.spectacle.update(live, v, this.r.camera.position, this.weather.base.night);
-    this.wildlife.update(live, v.p, this.sk.speed, !!v.mount && v.kind !== 'horse', this.weather.base.night, this.r.camera.position); this.races.draw(this.r.camera.position);
+    this.wildlife.update(live, v.p, this.sk.speed, !!v.mount && v.kind !== 'horse', this.weather.base.night, this.r.camera.position); this.races.draw(this.r.camera.position); this.treasure.draw(live, this.r.camera.position); this.opensea.update(live, v.p, this.r.camera.position, [Math.sin(this.cam.heading), Math.cos(this.cam.heading)], this.sk.speed);
     if (!(this.still > 3)) this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));      // the picture under the menu stays as it is, and the phone cool
   }
   /** Under the water: the light, the floor, and whoever is swimming about on it. */

@@ -7,7 +7,7 @@ const TAU = Math.PI * 2;
 /** Back and belly, one pair for each whale. */
 const HUES = [[0x3d6fb6, 0xdfe9f2], [0x2f8f8a, 0xf2ead2], [0x6e5bb0, 0xf6d9e6], [0x52688a, 0xe8e2d8], [0xd8688a, 0xffe8d6]];
 
-function whale() {
+export function whale() {
   const s = new Shape(), SKIN = { slot: 1, gloss: 0.62 }, BELLY = { slot: 2, gloss: 0.4 }, EYE = { c: 0xfdfcf7, gloss: 0.9 }, BLACK = { c: 0x191a22, gloss: 0.9 };
   const R = [[-5, 0.18, 0.16, 0.35], [-4, 0.42, 0.4, 0.2], [-2.7, 0.9, 0.85, 0.05], [-1, 1.42, 1.35, 0], [0.9, 1.68, 1.55, 0], [2.6, 1.6, 1.42, -0.02], [3.8, 1.3, 1.1, -0.08], [4.6, 0.85, 0.65, -0.15], [4.95, 0.3, 0.2, -0.2]], N = 16;
   const at = (i, j) => { const [z, rx, ry, cy] = R[i], a = TAU * j / N; return [rx * Math.cos(a), cy + ry * Math.sin(a), z]; };
