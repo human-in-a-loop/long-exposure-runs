@@ -25,6 +25,7 @@ export const NEWS = [
     { title: 'Kelp Cathedral', text: 'Quiet, please. Except the otters.', go: { dive: 'kelp' } },
   ] },
   { group: 'Also new', items: [
+    { title: 'Street life', text: 'Food carts, buskers who cheer a good trick, and wheelchair skaters out on their laps.', go: { spawn: 'riverwalk' } },
     { title: 'Gate runs', text: 'Race the clock through glowing rings. Board, car, boat, sky and sea.', go: { spawn: 'race-loop' } },
     { title: 'Buried treasure', text: 'Bottles bob in the sea, the first just off this dock. Each one marks a stash.', go: { spawn: 'race-harbour' } },
   ] },

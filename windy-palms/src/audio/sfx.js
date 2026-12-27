@@ -39,6 +39,9 @@ class Loop {
   }
 }
 
+/** What each busker plays: steps of the radio's scale, or for the two with drums, which thing gets hit. */
+const BUSK = { guitar: [[0, 2, 3, 2, 0, 2, 3, 4], [1, 3, 4, 3, 1, 3, 4, 5]], sax: [[3, null, 4, 5, null, 4, 3, null], [2, null, 3, 1, null, 0, null, null]], buckets: [[0, 2, 1, 2, 0, 0, 1, 2], [0, 1, 2, 1, 0, 1, 1, 1]], dance: [[0, null, 1, null, 0, 0, 1, null], [0, null, 1, 2, 0, null, 1, 2]] };
+
 /** Four bars for the parade band, in steps of whatever key the radio is in; an eighth note each. */
 const MARCH = [[0, null, 0, 1, 2, null, 2, null], [3, null, 2, 1, 0, null, null, null], [4, null, 4, 3, 2, 1, 2, null], [3, 1, 2, null, 0, null, null, null]];
 
@@ -164,6 +167,7 @@ export class Sfx {
       case 'lift': this.hit('whoosh', { g: 0.45, rate: 0.9 }); this.note('ding', 2, { g: 0.22, at: 0.35, oct: 1 }); this.note('ding', 5, { g: 0.24, at: 0.5, oct: 1 }); break;
       case 'gap': this.run('brass', [0, 2, 3], 0.085, 0.2, 0, -1); for (const n of [0, 3, 5]) this.note('brass', n, { g: 0.2, at: 0.27, oct: -1, pan: (n - 3) * 0.12 }); this.note('coin', 5, { g: 0.12, at: 0.3, oct: 1 }); break;
       case 'dare': this.run('ding', [0, 3, 2, 5, 7], 0.1, 0.2, 0, 1); if (e.left === 0) this.run('brass', [0, 2, 3, 5], 0.11, 0.22, 0.6, -1); break;
+      case 'busk': { const k = e.near ?? 1, set = BUSK[e.kind] || BUSK.guitar, drums = e.kind === 'buckets' || e.kind === 'dance'; set[(e.bar || 0) % set.length].forEach((n, i) => { if (n === null) return; if (drums) this.hit(['thud', 'clack', 'tick'][n], { g: [0.24, 0.16, 0.2][n] * k, rate: n ? 1 : 1.15, at: i * 0.15 }); else this.note(e.kind === 'sax' ? 'brass' : 'ding', n, { g: (e.kind === 'sax' ? 0.13 : 0.11) * k, at: i * 0.2, oct: e.kind === 'sax' ? 0 : -1 }); }); break; }
       case 'march': { const k = e.near ?? 1; for (let i = 0; i < 4; i++) this.hit(i % 2 ? 'clack' : 'thud', { g: (i % 2 ? 0.16 : 0.3) * k, rate: i % 2 ? 1.3 : 0.65, at: i * 0.5 }); MARCH[(e.bar || 0) % MARCH.length].forEach((n, i) => { if (n !== null) this.note('brass', n, { g: 0.17 * k, at: i * 0.25, oct: -1 }); }); break; }
       case 'boing': this.hit('boing', { g: 0.4, rate: clamp(1.5 - (e.speed || 10) / 40, 0.6, 1.3) }); break;
       case 'pullup': for (let i = 0; i < 7; i++) this.hit('beep', { g: 0.6, rate: i % 2 ? 1.5 : 1.15, at: i * 0.17 }); break;

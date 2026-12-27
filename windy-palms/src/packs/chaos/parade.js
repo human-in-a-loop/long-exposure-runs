@@ -18,11 +18,11 @@ const BITS = [0xff4f8b, 0xf6cf5a, 0x25c0b7, 0x4f8bff, 0xffffff, 0x9bdc4a, 0xff7f
 // ------------------------------------------------------------------ who is marching
 function body(s, skin, { arms = 'down', legs = 0x22243a } = {}) {
   for (const [side, part] of [[-1, PART.LEG_A], [1, PART.LEG_B]]) {
-    s.with({ c: legs, part }, () => s.box(side * 0.11 - 0.07, 0.08, -0.07, side * 0.11 + 0.07, 0.86, 0.07));
-    s.with({ c: 0x17151f, part }, () => s.box(side * 0.11 - 0.08, 0, -0.09, side * 0.11 + 0.08, 0.1, 0.14));
+    s.with({ c: legs, part }, () => s.at(side * 0.105, 0, 0, {}, () => s.cyl(0.08, 0.88, 0.062, 0.082, 7)));
+    s.with({ c: 0x17151f, part }, () => s.at(side * 0.11, 0.055, 0.025, {}, () => s.ball(0.082, 0.065, 0.13, 7, 4)));
   }
-  s.with({ c: 0xffffff, slot: 1 }, () => s.box(-0.22, 0.85, -0.13, 0.22, 1.44, 0.13));
-  s.with({ c: 0xf6cf5a }, () => s.box(-0.23, 0.9, -0.14, 0.23, 0.97, 0.14));
+  s.with({ c: 0xffffff, slot: 1 }, () => { s.at(0, 0, 0, { sz: 0.66 }, () => { s.cyl(0.84, 1.17, 0.19, 0.175, 9); s.cyl(1.17, 1.36, 0.175, 0.232, 9); }); s.at(0, 1.35, 0, {}, () => s.ball(0.232, 0.11, 0.155, 9, 5)); });
+  s.with({ c: 0xf6cf5a }, () => s.at(0, 0, 0, { sz: 0.68 }, () => s.cyl(0.89, 0.97, 0.198, 0.196, 9, { caps: false })));
   s.with({ c: skin }, () => s.at(0, 1.62, 0, {}, () => s.ball(0.13, 0.145, 0.13, 8, 6)));
   s.with({ c: 0x17151f }, () => { for (const x of [-0.045, 0.045]) s.box(x - 0.014, 1.63, 0.118, x + 0.014, 1.66, 0.134); });
   const hand = arms === 'up' ? [0.3, 1.98, 0.05] : arms === 'fore' ? [0.12, 1.22, 0.32] : [0.28, 0.9, 0.02];
