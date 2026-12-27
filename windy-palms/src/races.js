@@ -14,7 +14,7 @@ export const BY = {
   drive: { text: 'in a car or on a bike', ok: (sk) => { const k = kindOf(sk); return k === 'car' || !!RIDEKIT[k]?.wheels; } },
   boat: { text: 'on the water, in something that floats', ok: (sk) => { const k = kindOf(sk); return BOATS.has(k) || !!RIDEKIT[k]?.floats; } },
   air: { text: 'in the air', ok: (sk) => { const k = kindOf(sk); return FLIERS.has(k) || !!RIDEKIT[k]?.flies || (k === 'board' || k === 'foot') && (sk.mode === 'air' || (sk.foot?.air || 0) > 0); } },
-  swim: { text: 'under the water', ok: (sk) => { const k = kindOf(sk); return !!sk.foot?.swim && !!sk.foot.dive || k === 'squid' || k === 'beluga' || k === 'submarine'; } },
+  swim: { text: 'under the water', ok: (sk) => { const k = kindOf(sk); return !!sk.foot?.swim && !!sk.foot.dive || k === 'squid' || k === 'beluga' || k === 'sub'; } },
 };
 
 /** gates: [x, z] on the ground, or [x, y, z]. The first is the start and the last the finish. Times in seconds.

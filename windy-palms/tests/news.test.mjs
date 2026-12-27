@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { NEWS } from '../src/news.js';
 import { buildWorld } from '../src/world/index.js';
 import { DIVES } from '../src/world/seafloor.js';
-import { PLACES, TROUBLES } from '../src/packs/registry.js';
+import { PLACES, TROUBLES, RIDEKIT } from '../src/packs/registry.js';
 import '../src/packs/index.js';
 import { COURSES } from '../src/races.js';
 
@@ -14,7 +14,7 @@ const dives = new Set([...DIVES, ...PLACES.flatMap((p) => p.dives || [])].map((d
 const items = NEWS.flatMap((g) => g.items);
 
 test('every entry on the list leads somewhere that exists', () => {
-  const lost = items.filter(({ go }) => !(go.spawn ? spawns.has(go.spawn) : go.dive ? dives.has(go.dive) : go.game ? go.game === 'palms' : !!TROUBLES[go.chaos]));
+  const lost = items.filter(({ go }) => !(go.spawn ? spawns.has(go.spawn) : go.dive ? dives.has(go.dive) : go.game ? go.game === 'palms' : go.ride ? !!RIDEKIT[go.ride] : !!TROUBLES[go.chaos]));
   assert.deepEqual(lost.map((n) => n.title), []);
 });
 

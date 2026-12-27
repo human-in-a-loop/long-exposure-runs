@@ -229,6 +229,8 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 28p
 .jobbar:not([hidden]) ~ .jobbar.palms { top: calc(var(--t) + 108px); }
 .jobbar:not([hidden]) ~ .jobbar.race:not([hidden]) ~ .jobbar.palms { top: calc(var(--t) + 160px); }
 .look.locked { opacity: .5; border-style: dashed; }
+.doings h3 { margin: 12px 0 6px; font: 700 17px/1.1 var(--body); color: var(--mustard); }
+.doings .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .doings .btn { justify-content: flex-start; text-align: left; padding: 6px 8px; font-size: 15px; line-height: 1.1; min-width: 0; }
 .newscard { width: 100%; text-align: left; border: 1px solid var(--ink3); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; background: var(--ink2, transparent); color: var(--paper); }
 .newscard strong { display: block; font: 700 18px/1.1 var(--body); } .newscard small { display: block; font-size: 14px; line-height: 1.15; color: var(--dim); margin-top: 2px; }
 .newscard.fresh { border-color: var(--mustard); } .newscard.fresh strong::after { content: ' \2022'; color: var(--mustard); }

@@ -16,6 +16,16 @@ export const NEWS = [
     { title: 'Toybox Atoll', text: 'A giant left the playroom out, and you are very small.', go: { spawn: 'toy-top' } },
     { title: 'Lollipop Isle', text: 'Everything here is made of sweets.', go: { spawn: 'lolly-top' } },
   ] },
+  { group: 'New rides', items: [
+    { title: 'Monster truck', text: 'Climbs walls, jumps, floats and flattens the traffic.', go: { ride: 'monster' } },
+    { title: 'Hot air balloon', text: 'Burn to rise, let air out to drop. Each height has its own wind.', go: { ride: 'balloon' } },
+    { title: 'Giant pelican', text: 'Tap to flap, dive, and skim the sea for fish.', go: { ride: 'pelican' } },
+    { title: 'Submarine', text: 'A headlight, a sonar ping and the whole sea floor.', go: { ride: 'sub' } },
+    { title: 'Seaplane', text: 'Take off from the water and barrel roll.', go: { ride: 'seaplane' } },
+    { title: 'Jet ski', text: 'Fast, bouncy, and there are striped ramps out on the water.', go: { ride: 'jetski' } },
+    { title: 'Hovercraft', text: 'Land or sea, it does not care.', go: { ride: 'hovercraft' } },
+    { title: 'Dirt bike', text: 'Wheelies, backflips and big air off the ditch.', go: { ride: 'dirtbike' } },
+  ] },
   { group: 'In the sky', items: [
     { title: 'Cloud Nine', text: 'A skate park on a cloud. Watch the edges.', go: { spawn: 'cloudnine-deck' } },
     { title: 'The Drifts', text: 'Floating rocks, long rails and whales overhead.', go: { spawn: 'drifts-crown' } },

@@ -660,7 +660,7 @@ export class Skater {
   }
   _world(dt) {
     const { p, v, w } = this; if (this.mode === 'bail') return;
-    const on = this.foot?.horse; if (on?.kind) { if (w.boxes.length) { if (on.kind === 'car') bump(this, ENDS, 0.95, 0.75); else bump(this, MIDDLE, 1.5, 1.4); } if (this.foot && this.steeds.length) round(this); this.near = null; return; }
+    const on = this.foot?.horse; if (on?.kind) { const own = RIDEKIT[on.kind]?.bump; if (own) own(this); else { if (w.boxes.length) { if (on.kind === 'car') bump(this, ENDS, 0.95, 0.75); else bump(this, MIDDLE, 1.5, 1.4); } if (this.foot && this.steeds.length) round(this); } this.near = null; return; }
     const wy = w.waterAt(p[0], p[2]); if (this.swims) { if (p[1] < wy + 0.05 && enter(this, wy) || this.foot?.swim) return; } else if (p[1] < wy + 0.05) { this.emit('splash', { speed: this.speed, p: v3(...p), v: v3(...v) }); this.mode = 'bail'; this.foot = null; this.bailT = 0; this.wet = 1; this.trick = null; this.grab = null; this.gr = null; this.manual = null; return; }
     if (p[1] < -70 && !this.foot?.swim || p[0] < this.bounds[0] || p[2] < this.bounds[1] || p[0] > this.bounds[2] || p[2] > this.bounds[3]) { this.emit('lost', {}); this.wet = 1; this.respawn(); return; }
     if (this.steeds.length) round(this);
