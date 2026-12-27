@@ -20,6 +20,7 @@ const NIGHT = { night: 1, dusk: 0.55, golden: 0.06, noon: 0 };
 class Knob {
   constructor(p, ctx) { this.p = p; this.ctx = ctx; this.v = p.value; this.n = 0; }
   to(v, tau = 0.05) {
+    if (v > this.p.maxValue) v = this.p.maxValue;                          // nothing above what the ear, or the filter, can do
     if (Math.abs(v - this.v) <= Math.abs(this.v) * 0.01 + 1e-5 && (v !== 0 || this.v === 0)) return; const t = this.ctx.currentTime; this.v = v;
     if (++this.n > 240) { this.n = 0; const now = this.p.value; this.p.cancelScheduledValues(0); this.p.setValueAtTime(now, t); } this.p.setTargetAtTime(v, t, tau);
   }
@@ -181,6 +182,7 @@ export class Sfx {
       case 'knockedOut': this.hit('crunch', { g: 0.6 * near(60), rate: 0.5, pan }); break;
       case 'cheer': rest.cheer = this.t + 1.3; this.hit('cheer', { g: clamp(0.14 + 0.04 * (m.n || 1), 0, 0.42) * near(18), rate: rnd(0.94, 1.07), pan }); break;
       case 'dodge': rest.dodge = this.t + 0.9; this.hit('shout', { g: 0.34 * near(9), rate: rnd(0.78, 1.3), pan }); break;
+      case 'skyrail': this.hit('whoosh', { g: 0.55, rate: 0.75 }); this.hit('ding', { g: 0.2 }); break;
       // island wildlife
       case 'cluck': this.hit('cluck', { g: 0.5 * near(14), rate: rnd(0.9, 1.15), pan }); break;
       case 'oink': this.hit('snort', { g: 0.4 * near(14), rate: rnd(1.3, 1.6), pan }); break;

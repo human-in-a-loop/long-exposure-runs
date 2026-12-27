@@ -191,7 +191,7 @@ export class CollisionWorld {
         if (l < 1e-4) continue;
         const m = L.inward ? L.inward[i] : null, m2 = L.inward ? L.inward[(i + 1) % n] : null;
         this.edges.push({
-          id: this.edges.length, line: li, kind: L.kind, surf: L.surf ?? 3,
+          id: this.edges.length, line: li, kind: L.kind, surf: L.surf ?? 3, drag: L.drag || 0,
           ax: a[0], ay: a[1], az: a[2], bx: b[0], by: b[1], bz: b[2], ex: dx / l, ey: dy / l, ez: dz / l, len: l, s0: s,
           mx: m ? m[0] : 0, mz: m ? m[2] ?? m[1] : 0, nx: m2 ? m2[0] : 0, nz: m2 ? m2[2] ?? m2[1] : 0, prev: -1, next: -1,
         });

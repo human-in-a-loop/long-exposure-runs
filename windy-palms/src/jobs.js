@@ -24,7 +24,7 @@ export class Jobs {
   get active() { return this.now; }
   /** Something to carry from where the player stands to one of the spots. giver: who is asking. */
   offer(spots, p, giver = 'Dispatch', avoid = null) {
-    const far = (s) => Math.hypot(s.p[0] - p[0], s.p[2] - p[2]), open = spots.filter((s) => { const d = far(s); return d > NEAR && d < FAR && s.id !== avoid; });
+    const far = (s) => Math.hypot(s.p[0] - p[0], s.p[2] - p[2]), open = spots.filter((s) => { const d = far(s); return !s.aloft && d > NEAR && d < FAR && s.id !== avoid; });
     if (!open.length) return null;
     // mostly around town, now and then across the sea
     const near = open.filter((s) => far(s) < 900), pool = near.length && this.rand() < 0.62 ? near : open;

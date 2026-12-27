@@ -142,6 +142,7 @@ export class Hud {
       case 'bootsOff': this.toast('The bounce has gone out of your boots', 'board'); break;
       case 'cannon': this.banner('area', 'Human cannon', `Next stop: ${e.name}. Pull the chute whenever you like.`); break;
       case 'arrived': this.toast(`Over ${e.name}. Open the chute`, 'map'); break;
+      case 'skyrail': this.banner('gap', e.name, e.sub, 2600, 4); break;
       case 'fireworks': this.toast('Fireworks!', 'board'); break; case 'lost': this.toast('That is the edge of the map. Nice try.', 'map'); break;
       case 'hopOff': if (!this.walked) { this.walked = true; this.toast({ keys: 'W A S D to walk, Space to jump, F to get back on', pad: 'A jumps, LB puts you back on the board' }[this.ui.root.dataset.input] || `Drag on the ${g.settings.swap ? 'left' : 'right'} to look, tap there to jump`, 'walk', 'long'); } break;
       case 'mount': this.rode = e.name; if (e.wild) break; if (RIDEKIT[e.kind]) { const K = RIDEKIT[e.kind]; if (!this._once(`ride-${e.kind}`, { keys: K.near[1], pad: K.near[2] }, K.tip || K.near[3], e.kind)) this.toast(e.name, e.kind); break; } if (e.kind === 'surf') { if (!this._once('surfing', { keys: `This is ${e.name}. W A S D to walk and paddle, F to put it down`, pad: `This is ${e.name}. Left stick to walk and paddle, LB puts it down` }, `This is ${e.name}. Walk into the sea, paddle out, and wait for the big wave`, 'wave')) this.toast(e.name, 'wave'); break; }

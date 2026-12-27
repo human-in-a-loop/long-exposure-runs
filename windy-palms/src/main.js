@@ -7,6 +7,7 @@ import { Folk } from './folk.js';
 import { Critters } from './critters.js';
 import { Spectacle } from './spectacle.js';
 import { Wildlife } from './wildlife.js';
+import { SkyRails } from './skyrails.js';
 import './core/compat.js';
 import { Renderer, TIMES } from './render/index.js';
 import { G } from './render/globals.js';
@@ -92,7 +93,7 @@ class Game {
     this.audio = new AudioEngine(this); this.ui = new UI(this, document.getElementById('ui'));
     const tick = () => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = ok; requestAnimationFrame(() => c.port2.postMessage(0)); setTimeout(ok, 120); });
     this.data = await buildWorld({ only: q.get('parts')?.split(','), onProgress: (k, label) => { this.ui.progress(k, label); return tick(); } });
-    const d = this.data; this.world = d.world; this.spawns = d.spawns; this.r.setWorld(d); this.r.setTime(this.settings.time);
+    const d = this.data; this.world = d.world; this.skyrails = new SkyRails(this.world, this.r.scene, d.b.edges); this.spawns = d.spawns; this.r.setWorld(d); this.r.setTime(this.settings.time);
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
     this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: OCEAN, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy, swims: true });
     this.body = new SkaterView(this.r, this.world, { look: this.settings.look, top: this.settings.top }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.enable(this.settings.traffic); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r); this.horses = new Horses(this.world, this.life); this.rides = new Rides(this.world, this.life, d.pads); this.whales = new Whales(this.world, { chunks: d.chunks, bounds: BOUNDS }); this.whales.on = this.settings.whales; this.whaleView = new WhaleView(); this.r.scene.add(this.whaleView.batch.mesh, this.whaleView.ruins.mesh); this.whaleView.holes = this.whales.craters.list; this.life.sea = this.whaleView; this.life.pod = this.whales; this.sk.steeds = [...this.horses.list, ...this.rides.list];
@@ -100,7 +101,7 @@ class Game {
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.walk = new Boardwalk(this.world, (chunks) => this.r.addChunks(chunks), () => this.pocket._edges()); this.pocket.more = () => this.walk.edges().concat(this.places?.edges() || []);
     this.places = new Places(this.world, { draw: (c) => this.r.addChunks(c), add: (o) => this.r.scene.add(o), remove: (o) => o.removeFromParent(), glows: (g) => makeGlows(g), changed: () => { this.pocket._edges(); this.sk.lifts = d.lifts.concat(this.places.lifts || []); } });
-    this.places.boot(); this.spawns = d.spawns.concat(this.places.spawns()); this.packs = new PackView(this); this.weather = new Weather(this, this.r.scene); this.passport = new Passport(this.records); this.jobs = new Jobs(this.records); this.folk = new Folk(this, this.r.scene); this.beacon = beacon(); this.r.scene?.add(this.beacon); this.critters = new Critters(this, this.r.scene); this.spectacle = new Spectacle(this, this.r.scene); this.wildlife = new Wildlife(this, this.r.scene); this.rail = new Rail(); this.sk.steeds.push(...this.rail.list); this.railView = new RailView(this.r.scene); this.belugaView = new BelugaView(this.r.scene); this.crater = new CraterView(this.r.scene); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
+    this.places.boot(); this.spawns = d.spawns.concat(this.places.spawns(), this.skyrails.spawns()); this.packs = new PackView(this); this.weather = new Weather(this, this.r.scene); this.passport = new Passport(this.records); this.jobs = new Jobs(this.records); this.folk = new Folk(this, this.r.scene); this.beacon = beacon(); this.r.scene?.add(this.beacon); this.critters = new Critters(this, this.r.scene); this.spectacle = new Spectacle(this, this.r.scene); this.wildlife = new Wildlife(this, this.r.scene); this.rail = new Rail(); this.sk.steeds.push(...this.rail.list); this.railView = new RailView(this.r.scene); this.belugaView = new BelugaView(this.r.scene); this.crater = new CraterView(this.r.scene); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
     this.prev = this.sk.snapshot({}); this.cur = this.sk.snapshot({}); this.view = this.sk.snapshot({});
     const at = state.at || (this.spawns.length ? { spawn: this.spawns[0].id } : { p: [0, 0.2, 0], yaw: 0 }); this.place(at);
@@ -317,7 +318,7 @@ class Game {
   }
   tick(dt) {
     if (this.state !== 'play') return; this.ui.input(this.inp, dt, this.view); this.inp.yaw = this.cam.heading; this.acc = Math.min(this.acc + dt * this.slow, 0.12); const sk = this.sk;
-    while (this.acc >= STEP) { this.acc -= STEP; G.uSeaT.value = this.world.seaT = (this.world.seaT + STEP) % 3600; const t = this.prev; this.prev = this.cur; this.cur = t; this.walk.update(sk.p); this.places.step(STEP, this.packs.hooks); this.rail.step(STEP, sk); this._walkWind(STEP); sk.step(STEP, this.inp); this.gear.step(STEP, sk); this.inp.flick = null; this.inp.jump = this.inp.hop = this.inp.ride = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); this.locals.step(sk); }
+    while (this.acc >= STEP) { this.acc -= STEP; G.uSeaT.value = this.world.seaT = (this.world.seaT + STEP) % 3600; const t = this.prev; this.prev = this.cur; this.cur = t; this.walk.update(sk.p); this.places.step(STEP, this.packs.hooks); this.rail.step(STEP, sk); this._walkWind(STEP); sk.step(STEP, this.inp); this.skyrails.step(sk); this.gear.step(STEP, sk); this.inp.flick = null; this.inp.jump = this.inp.hop = this.inp.ride = false; sk.snapshot(this.cur); if (this._events()) { this.sk.snapshot(this.cur); this.sk.snapshot(this.prev); } this.rec.record(); this.locals.step(sk); }
     for (const e of this.rail.drain()) { this.ui.event(e); this.audio.event(e, this.cur); }
     this.places.update(sk.p); this._hunt(dt * this.slow); this.spear.step(dt * this.slow);
     this._blend(this.acc / STEP);
@@ -334,6 +335,7 @@ class Game {
   /** Tell everyone about one event. True when it moved the skater somewhere else. */
   _event(e) {
     const jump = e.type === 'lift' || e.type === 'respawn' || e.type === 'lost'; if (jump) this.rec.cut(); this.rec.event(e); if (this.settings.buzz) feel(e); this._dares(this.goals.event(e, this.cur)); if (e.type === 'gap') this.records.gaps[e.name] = (this.records.gaps[e.name] || 0) + 1;
+    if (e.type === 'skyrail') this.records.skyrides = (this.records.skyrides || 0) + 1;
     if (e.type === 'bail') { const hit = this.jobs?.slammed(); if (hit) this.ui.event({ type: 'note', text: hit.text, icon: 'close' }); }
     this.combo.onEvent(e); if (e.type === 'hopOff') this.combo.bank(); this.body.event(e, this.cur); this.audio.event(e, this.cur); this.fx.event(e, this.cur); this.life.event(e, this.cur); this.ui.event(e);
     if (e.type === 'land') { this.cam.kick(Math.min(1, e.speed * 0.07)); this.records.bestAir = Math.max(this.records.bestAir, e.height); } if (e.type === 'grindOff') this.records.longGrind = Math.max(this.records.longGrind, e.dist); if (e.type === 'bail') this.cam.kick(e.why === 'splat' ? 1.6 : 0.9); if (e.why === 'splat') { const p = this.sk.p; if (this.world.waterAt(p[0], p[2]) < p[1] - 0.5) this.whales.crater(p[0], p[1], p[2], 2.6); this.fx.event({ type: 'boom', p: [...p], size: 0.8 }, this.cur); } if (e.type === 'lift') { this.cam.snap(this.cur); this.body.reset(); }

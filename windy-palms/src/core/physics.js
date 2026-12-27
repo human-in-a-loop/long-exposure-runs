@@ -592,6 +592,7 @@ export class Skater {
   _grind(dt, inp) {
     const g = this.gr, { p, v, up, f } = this; let e = g.e; g.time += dt;
     g.s += -G * e.ey * g.sg * dt; g.s -= (g.kind === 'rail' ? 0.55 : g.kind === 'coping' ? 0.8 : 1.0) * dt; g.d += g.s * dt; g.t += g.s * g.sg * dt;
+    if (e.drag) g.s -= e.drag * g.s * g.s * dt;                                   // the long sky rails have some wind to them
     while (g.t < 0 || g.t > e.len) {
       const nx = g.t < 0 ? e.prev : e.next; if (!this.w.edges[nx]) return this._endGrind('end');
       const e2 = this.w.edges[nx], over = g.t < 0 ? -g.t : g.t - e.len, dotE = e.ex * e2.ex + e.ey * e2.ey + e.ez * e2.ez;
