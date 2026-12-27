@@ -39,6 +39,9 @@ class Loop {
   }
 }
 
+/** Four bars for the parade band, in steps of whatever key the radio is in; an eighth note each. */
+const MARCH = [[0, null, 0, 1, 2, null, 2, null], [3, null, 2, 1, 0, null, null, null], [4, null, 4, 3, 2, 1, 2, null], [3, 1, 2, null, 0, null, null, null]];
+
 export class Sfx {
   constructor(ctx, out, bank, radio) {
     this.ctx = ctx; this.bank = bank; this.radio = radio; this.live = 0; this.acc = 0; this.t = 0; this.count = 0; this.odo = 0; this.next = 2; this.enc = 0; this.probeT = 0; this.pickT = 0; this.gullT = rnd(2, 5); this.honkT = rnd(12, 30); this.hit3 = {}; this.horns = new WeakSet();
@@ -161,6 +164,7 @@ export class Sfx {
       case 'lift': this.hit('whoosh', { g: 0.45, rate: 0.9 }); this.note('ding', 2, { g: 0.22, at: 0.35, oct: 1 }); this.note('ding', 5, { g: 0.24, at: 0.5, oct: 1 }); break;
       case 'gap': this.run('brass', [0, 2, 3], 0.085, 0.2, 0, -1); for (const n of [0, 3, 5]) this.note('brass', n, { g: 0.2, at: 0.27, oct: -1, pan: (n - 3) * 0.12 }); this.note('coin', 5, { g: 0.12, at: 0.3, oct: 1 }); break;
       case 'dare': this.run('ding', [0, 3, 2, 5, 7], 0.1, 0.2, 0, 1); if (e.left === 0) this.run('brass', [0, 2, 3, 5], 0.11, 0.22, 0.6, -1); break;
+      case 'march': { const k = e.near ?? 1; for (let i = 0; i < 4; i++) this.hit(i % 2 ? 'clack' : 'thud', { g: (i % 2 ? 0.16 : 0.3) * k, rate: i % 2 ? 1.3 : 0.65, at: i * 0.5 }); MARCH[(e.bar || 0) % MARCH.length].forEach((n, i) => { if (n !== null) this.note('brass', n, { g: 0.17 * k, at: i * 0.25, oct: -1 }); }); break; }
       case 'boing': this.hit('boing', { g: 0.4, rate: clamp(1.5 - (e.speed || 10) / 40, 0.6, 1.3) }); break;
       case 'pullup': for (let i = 0; i < 7; i++) this.hit('beep', { g: 0.6, rate: i % 2 ? 1.5 : 1.15, at: i * 0.17 }); break;
       case 'respawn': this.hit('catch', { g: 0.3, rate: 1.1 }); break;

@@ -38,6 +38,12 @@ const CLASH = (() => {
   return all.map((p, i) => all.map((q, j) => (i >> 2) !== (j >> 2) && p.some((a) => q.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 3.1))));
 })();
 
+/** Is (x, z) within reach P.r + more of the line from P.a to P.b? */
+function across(P, x, z, more) {
+  const dx = P.bx - P.ax, dz = P.bz - P.az, t = clamp(((x - P.ax) * dx + (z - P.az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  return (x - P.ax - dx * t) ** 2 + (z - P.az - dz * t) ** 2 < (P.r + more) ** 2;
+}
+
 export class Traffic {
   /** heightAt(x, z): road surface. n: how many vehicles. */
   constructor({ seed = 11, heightAt = () => 0 } = {}) {
@@ -185,6 +191,8 @@ export class Traffic {
       const reach = Math.min(c.v * c.v / 7 + 6, 26), ax = sk.p[0] + sk.v[0] * 0.35, az = sk.p[2] + sk.v[2] * 0.35, w = (c.hx + 0.75) ** 2;
       for (let k = 0; k < reach; k += 1) { this._point(c, front + k); const x = _p[0] + Math.cos(_p[2]) * c.aim, z = _p[1] - Math.sin(_p[2]) * c.aim; if ((sk.p[0] - x) ** 2 + (sk.p[2] - z) ** 2 < w || (ax - x) ** 2 + (az - z) ** 2 < w) { const g = Math.max(0, k - 0.7); if (g < gap) { gap = g; lv = Math.max(0, sk.v[0] * Math.sin(_p[2]) + sk.v[2] * Math.cos(_p[2])); c.blocked = true; } break; } }
     }
+    // something in the road (a parade): wait short of it. A car already in among it drives on out.
+    const P = this.halt; if (P && !across(P, c.x, c.z, 0) && across(P, c.x, c.z, 34)) for (let k = 0; k < 28; k += 1.5) { this._point(c, front + k); if (across(P, _p[0], _p[1], 0)) { if (k < gap) { gap = k; lv = 0; } break; } }
     const s0 = 1.8, star = s0 + Math.max(0, c.v * 1.05 + c.v * (c.v - lv) / (2 * Math.sqrt(c.K.a * 2.8))); let a = c.K.a * (1 - (c.v / Math.max(v0, 0.5)) ** 4 - (star / Math.max(gap, 0.35)) ** 2);
     a = Math.max(a, c.blocked ? -11 : -7); if (gap < 0.5) a = Math.min(a, -8);
     // about to cross each other: brake as gently as will do, otherwise get out of the way, otherwise stand on it. Somebody coming up behind only wants the bumper, or is so fast that braking would be the worst thing to do

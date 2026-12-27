@@ -29,6 +29,7 @@ export const NEWS = [
     { title: 'Buried treasure', text: 'Bottles bob in the sea, the first just off this dock. Each one marks a stash.', go: { spawn: 'race-harbour' } },
   ] },
   { group: 'Cause some trouble', items: [
+    { title: 'Parade!', text: 'A marching band and four very large balloons, on the nearest street.', go: { chaos: 'parade' } },
     { title: 'Fireworks Night', text: 'Stand well back. There is nowhere to stand well back.', go: { chaos: 'fireworks' } },
     { title: 'Crabzilla', text: 'Something large and pinchy.', go: { chaos: 'crab' } },
     { title: 'Rubber chickens', text: 'Thousands of them. Well, lots.', go: { chaos: 'chickens' } },

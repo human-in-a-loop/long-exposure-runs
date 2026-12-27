@@ -22,3 +22,4 @@ import './chaos/cheese.js';
 import './chaos/serpent.js';
 import './chaos/fireworks.js';
 import './chaos/trolleys.js';
+import './chaos/parade.js';

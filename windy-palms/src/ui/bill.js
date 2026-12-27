@@ -19,6 +19,7 @@ const LINES = {
   bees: ['Stings, counting (by the dozen)', 'Honey, removal from hair', 'Ointment, bucket', 'Beekeeper, angry, hired'],
   cheese: ['Rind burn', 'Dairy, flattened by', 'Crackers, emotional support', 'Cheese, one wheel, sat on by'],
   serpent: ['Sea serpent spit, rinsing', 'Scales in pockets', 'Lifeguard, very sorry', 'Tooth mark, one large'],
+  parade: ['Trumpet, removal of', 'Confetti in wound, per piece', 'Marching band, apology to', 'Float fee'],
   trolley: ['Shopping cart, one, rode by', 'Wheel, wobbly, lecture on', 'Coupon for bandages', 'Aisle seat surcharge'],
 };
 const EXTRA = ['Plaster, novelty shape', 'Laughing gas (for staff)', 'Lollipop, brave patient', 'Waiting room magazine', 'Ice, two bags, one eaten', 'Sling, seasonal colour', 'Being looked at sternly'];
