@@ -43,7 +43,8 @@ class Loop {
 const MOUNTS = { monster: [['thud', 0.4, 0.8, 0], ['honk', 0.36, 0.55, 0.3]], dirtbike: [['clack', 0.35, 0.9, 0], ['honk', 0.2, 1.5, 0.25]], hovercraft: [['thud', 0.3, 1.2, 0], ['whoosh', 0.3, 0.7, 0.15]], jetski: [['thud', 0.3, 1.4, 0], ['whoosh', 0.25, 1.3, 0.2]],
   seaplane: [['clack', 0.4, 0.8, 0], ['wings', 0.35, 0.7, 0.2]], submarine: [['clack', 0.45, 0.6, 0], ['thud', 0.3, 0.7, 0.25]], balloon: [['whoosh', 0.4, 0.6, 0], ['whoosh', 0.35, 0.55, 0.5]], pelican: [['wings', 0.5, 0.8, 0], ['gull', 0.3, 0.55, 0.3]],
   cannon: [['clack', 0.4, 0.7, 0], ['thud', 0.3, 0.8, 0.15]], catapult: [['clack', 0.45, 0.55, 0], ['thud', 0.3, 0.7, 0.2]], bubble: [['boing', 0.35, 1.1, 0], ['boing', 0.25, 1.5, 0.18]], dragon: [['whomp', 0.35, 0.6, 0], ['wings', 0.45, 0.5, 0.25]],
-  snail: [['clack', 0.2, 0.5, 0], ['boing', 0.18, 0.55, 0.12]], pogo: [['clack', 0.35, 1.25, 0], ['boing', 0.35, 1.0, 0.12]] };
+  snail: [['clack', 0.2, 0.5, 0], ['boing', 0.18, 0.55, 0.12]], pogo: [['clack', 0.35, 1.25, 0], ['boing', 0.35, 1.0, 0.12]],
+  zip: [['clack', 0.45, 1.15, 0], ['clack', 0.3, 1.5, 0.14]] };
 const VOICES = { monster: [0.42, 0.28, 0.4, 0.6, 500, 1500], dirtbike: [0.2, 0.3, 1.05, 1.5, 900, 3600], hovercraft: [0.34, 0.2, 0.75, 0.5, 600, 1200], jetski: [0.26, 0.4, 0.85, 1.0, 700, 2400], submarine: [0.18, 0.14, 0.3, 0.25, 260, 500], seaplane: [0.32, 0.3, 1.0, 0.8, 800, 2600] };
 
 /** What each busker plays: steps of the radio's scale, or for the two with drums, which thing gets hit. */
@@ -128,6 +129,7 @@ export class Sfx {
       case 'catch': this.hit('boing', { g: 0.35, rate: 1.5 }); this.hit('ding', { g: 0.3, rate: 1.4, at: 0.08 }); break;
       case 'squeak': this.hit('ding', { g: 0.22, rate: 2.3 }); this.hit('ding', { g: 0.2, rate: 2.7, at: 0.07 }); break;
       case 'horn': this.hit('ding', { g: 0.5, rate: 0.42 }); this.hit('ding', { g: 0.5, rate: 0.53 }); break;
+      case 'zip': this.hit('whoosh', { g: 0.45, rate: j * 1.15 }); this.hit('clack', { g: 0.3, rate: j * 1.6, at: 0.1 }); break;
       case 'honk': this.hit('quack', { g: 0.7, rate: j * 0.6 }); this.hit('quack', { g: 0.55, rate: j * 0.52, at: 0.17 }); break;
       case 'crash': { const w = clamp((e.speed ?? 8) / 20); this.hit('crunch', { g: 0.3 + 0.5 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.24 + 0.4 * w, rate: j * 0.9, at: 0.03 }); this.hit('thud', { g: 0.3 + 0.4 * w, rate: 0.8 }); break; }
       case 'stab': this.hit('whoosh', { g: 0.22, rate: j * 1.9 }); break;

@@ -96,6 +96,7 @@ export class Rides {
         if (h.kind === 'jet') { h.flat = (h.flat || 0) + (laidOut(v) - (h.flat || 0)) * (dt > 0 ? 0.12 : 0); tip(h, h.flat * 1.34, 1.05); }
         if (car) { h.roll = (h.roll + v.pace * dt / AXLES.r) % 6283; h.turn = -v.wheel * 0.55; h.heave = spring(v); h.brake += ((v.pace < h.was - 0.02 && dt > 0 && v.pace > 0.5 || v.pace < -0.3 ? 1 : 0) - h.brake) * k(9); h.was = v.pace; } else h.hum = v.pace;
       } else {
+        if (dt > 0 && !where) RIDEKIT[h.kind]?.idle?.(h, dt, this.home.get(h.id));
         if (h.rising !== undefined && dt > 0 && !where) { h.p[1] = Math.min(h.rising, h.p[1] + dt * 8); if (h.p[1] >= h.rising) h.rising = undefined; }
         const q = where?.(h) || h; h.x = q.p[0]; h.y = q.p[1] + (q.sky ?? 0) * (h.sink || SINK); h.z = q.p[2]; h.dir = q.yaw ?? h.yaw; h.alt = (q.sky ?? 0) * (h.sink || SINK); if (q.f && q.f.length) quatFromFrame(h.q, q.up, q.f); else { const a = h.dir / 2; h.q[0] = h.q[2] = 0; h.q[1] = Math.sin(a); h.q[3] = Math.cos(a); }
         h.turn += (0 - h.turn) * k(3); h.heave += (0 - h.heave) * k(8); h.brake = 0; h.was = 0; h.hum += ((q.sky > 0 ? 1 : 0) - h.hum) * k(1.3); const wy = this.w.waterAt(h.x, h.z); if (boat && wy > -1e3 && !where) h.y = h.p[1] = wy; if (wy > h.y - 0.1 && h.y > wy - 1.2) h.y += Math.sin(this.t * 1.5 + h.c1 % 7) * (boat ? 0.09 : 0.04); if (h.crush > 0) { h.crush -= dt; h.y -= 0.4; quatFromFrame(h.q, [0.24, 0.97, 0], [Math.sin(h.dir), 0, Math.cos(h.dir)]); }
