@@ -17,7 +17,8 @@ test('the frame loop moves, draws and listens', { skip }, () => {
 test('anything, at any moment, without an error or anything left behind', { skip }, () => {
   const r = rng(5), pick = (l) => l[Math.floor(r.range(0, l.length - 1e-6))]; let t = 0, plan = masher(5); g.set('tips', false); g.start(); g.clearDrops(); run(g, 2, push);
   g.ui.plan = (i, v, dt) => { t += dt; i.flick = null; if (v.mode === 'foot') { i.padOn = false; const a = Math.sin(t * 0.7) * 2; i.mx = Math.sin(a); i.my = Math.cos(a); i.lift = Math.max(-1, Math.min(1, 0.3 + Math.sin(t * 0.4) * 1.5)); if (r.chance(0.01)) i.jump = true; if (r.chance(0.004)) i.hop = true; if (r.chance(0.03)) i.ride = true; return; } const was = i.padOn; plan(t, g.sk, i); i.padT = i.padOn ? (was ? i.padT + dt : dt) : 0; if (r.chance(0.002)) i.hop = true; if (r.chance(0.02)) g.ui.up = true; };
-  const count = () => (g.walk.clear(), { scene: g.r.scene.children.length, actors: g.r.actors.children.length, chunks: g.r.chunks.length, extra: g.world.extra.length, edges: g.world.edges.length, listeners: [...Object.values(on.window), ...Object.values(on.document)].flat().length });
+  // (a trouble's models are made the first time it happens and kept for the next: they are not left-overs)
+  const count = () => (g.walk.clear(), { scene: g.r.scene.children.length - (g.packs?.herds.size || 0), actors: g.r.actors.children.length, chunks: g.r.chunks.length, extra: g.world.extra.length, edges: g.world.edges.length, listeners: [...Object.values(on.window), ...Object.values(on.document)].flat().length });
   const acts = {
     travel: () => g.place({ spawn: pick(g.spawns).id }), flag: () => g.setMarker(), back: () => g.place({ marker: true }), dare: () => g.toDare(pick(g.goals.all).id), ramp: () => g.drop(pick(g.drops).id), clear: () => g.clearDrops(), tray: () => { g.slow = g.slow < 1 ? 1 : 0.12; }, pause: () => (g.state === 'pause' ? g.resume() : g.pause()),
     replay: () => (g.state === 'replay' ? g.stopReplay() : g.startReplay()), slide: () => g.replaySet({ t: r.range(-1, 14) }), play: () => g.replaySet({ playing: r.chance(0.6) }), speed: () => g.replaySet({ speed: pick([1, 0.5, 0.25]) }), cam: () => g.replaySet({ cam: pick(g.replayCams).id }),
@@ -29,7 +30,7 @@ test('anything, at any moment, without an error or anything left behind', { skip
     const a = pick(names); last.push(a); const where = () => `${last.slice(-6).join(', ')}; ${g.state}, ${g.sk.mode}`; try { acts[a](); } catch (e) { throw new Error(`${where()}: ${e.stack}`); } if (r.chance(0.04)) plan = masher(Math.floor(r.range(0, 1e6)), { calm: r.range(0.1, 0.8) });
     for (let n = Math.floor(r.range(1, 34)); n > 0; n--) { try { frame(g, ms += r.chance(0.02) ? 300 : 16.7); } catch (e) { throw new Error(`${where()}: ${e.stack}`); } const w = bad(g.state === 'replay' ? g.rec.view : g.view) || bad(g.records); assert.ok(!w, `${w} is not a number after ${where()}`); down = g.state === 'play' && g.slow === 1 && g.sk.mode === 'bail' ? down + 1 : 0; assert.ok(down < 60 * 14, `still lying there after ${where()}`); }
   }
-  if (g.state === 'replay') g.stopReplay(); if (g.state === 'pause') g.resume(); g.clearDrops(); g.slow = 1; run(g, 3, push); assert.deepEqual(count(), before);
+  if (g.state === 'replay') g.stopReplay(); if (g.state === 'pause') g.resume(); g.clearDrops(); g.set('chaos', false); g.slow = 1; run(g, 3, push); assert.deepEqual(count(), before); g.set('chaos', true);
 });
 
 test('what was reached is still there after a reload', { skip }, async () => {

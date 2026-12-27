@@ -98,7 +98,7 @@ export class Places {
   /** Turn what was built into something solid and drawn. */
   _finish(q) {
     const { P, kit, b } = q; q.b = null;
-    const w = new CollisionWorld(); w.setGeometry(b.collision()); this.w.extra.push(w); q.w = w; q.edges = b.edges; q.guides = b.guides; q.lifts = b.lifts;
+    const w = new CollisionWorld(); w.setGeometry(b.collision()); this.w.extra.push(w); q.w = w; q.edges = b.edges; q.guides = b.guides; q.lifts = b.lifts; q.gaps = b.gaps;
     q.undraw = this.host.draw(b.chunks(128, 96)); q.glow = b.glows.length ? this.host.glows(b.glows) : null; if (q.glow) this.host.add(q.glow);
     for (const m of kit.meshes) this.host.add(m);
     q.ready = true; this.silhouettes.get(P.id)?.(); this.silhouettes.delete(P.id);
@@ -130,6 +130,7 @@ export class Places {
     const up = [...this.built.values()].filter((q) => q.ready);
     this.w.setGuides?.(this.baseGuides.concat(up.flatMap((q) => q.guides)));
     this.lifts = up.flatMap((q) => q.lifts);
+    this.gaps = up.flatMap((q) => q.gaps);
     this.host.changed();
   }
   /** The grind lines of every place that stands. */

@@ -5,6 +5,8 @@ import { ZONES } from '../core/zones.js';
 import { h, num, play, text, slide, ICON } from './dom.js';
 import { drawMap, toMap, spread, ASPECT, drawChart, toChart, inCity, CHART_ASPECT, drawBed } from './map.js';
 import { DIVES } from '../world/seafloor.js';
+import { ISLES } from '../world/isle.js';
+import { LANDS } from '../packs/lands.js';
 import { flips, grabs, grinds } from './book.js';
 import { KEY_HELP, PAD_HELP } from './keys.js';
 import { LOOKS, TOPS } from '../skater/index.js';
@@ -26,6 +28,16 @@ function thin(at, pins, aspect) {
     drawn.push(p); if (!crowd) clear.push(p); out.push([k, crowd]);
   });
   return out;
+}
+
+/**
+ * On the chart of all the islands, a place with several spots shows only the first of them until you zoom in, so that the
+ * names can be read. Marks on buried treasure always show.
+ */
+function headline(shown, at, aspect) {
+  const kept = [], mark = (k) => shown[k][0].id.startsWith('treasure-');
+  shown.forEach((s, k) => { if (mark(k) || !kept.some((j) => !mark(j) && Math.hypot(at[k][0] - at[j][0], (at[k][1] - at[j][1]) / aspect) < 8)) kept.push(k); });
+  return kept;
 }
 
 export class Menu {
@@ -53,10 +65,13 @@ export class Menu {
     const which = this.which ?? (g.view.dive ? 'bed' : !inCity(p[0], p[2]) ? 'isles' : 'city'), wide = which !== 'city', bed = which === 'bed', to = wide ? toChart : toMap, aspect = wide ? CHART_ASPECT : ASPECT;
     if (bed) this.bed ||= Object.assign(drawBed(), { className: 'poster' }); else if (wide) this.chart ||= Object.assign(drawChart(), { className: 'poster' }); else this.canvas ||= Object.assign(drawMap(), { className: 'poster' });
     const shown = bed ? dives.map((s, i) => [{ ...s, p: [s.x, s.y, s.z], dive: true }, i]) : spots.map((s, i) => [s, i]).filter(([s], i) => (wide ? s.isle || i === 0 : !s.isle));
-    const go = (s) => () => (s.dive ? this.ui.diveTo(s) : this.ui.travel(s)), yaw = Math.atan2(g.view.f[0], g.view.f[2]), [px, py] = to(p[0], p[2]), pins = spread(shown.map(([s]) => to(s.p[0], s.p[2])), 9.8);
+    const go = (s) => () => (s.dive ? this.ui.diveTo(s) : this.ui.travel(s)), yaw = Math.atan2(g.view.f[0], g.view.f[2]), [px, py] = to(p[0], p[2]), at = shown.map(([s]) => to(s.p[0], s.p[2]));
+    const few = which === 'isles' ? headline(shown, at, aspect) : null, lead = few || shown.map((q, k) => k), middle = (k) => { const [s] = shown[k], q = !s.id.startsWith('treasure-') && s.isle && (ISLES.find((i) => i.id === s.isle) || LANDS.find((l) => l.id === s.isle) || placeById(s.isle)); return q && q.x !== undefined ? to(q.x, q.z) : at[k]; };
+    const pins = spread(lead.map(few ? middle : (k) => at[k]), 9.8), all = few && spread(at, 4.6);
+    const pin = ([s, i], [x, y], cls) => h('button', { type: 'button', class: `pin${seen[s.id] ? ' seen' : ''}${cls}`, style: `left:${x}%;top:${y}%`, 'aria-label': `${s.dive ? 'Dive at' : 'Travel to'} ${s.name}`, on: { click: go(s) } }, h('b', {}, String(i + 1)));
     const steeds = [...(g.horses?.list || []), ...(g.rides?.list || [])].filter((q) => !q.gone && !wide && inCity(q.p[0], q.p[2]));
     this.sheet = h('div', { class: 'sheet', style: `aspect-ratio:${aspect.toFixed(4)}` }, bed ? this.bed : wide ? this.chart : this.canvas,
-      shown.map(([s, i], k) => { const [x, y] = pins[k]; return h('button', { type: 'button', class: `pin${seen[s.id] ? ' seen' : ''}`, style: `left:${x}%;top:${y}%`, 'aria-label': `${s.dive ? 'Dive at' : 'Travel to'} ${s.name}`, on: { click: go(s) } }, h('b', {}, String(i + 1))); }),
+      lead.map((k, n) => pin(shown[k], pins[n], few ? ' far' : '')), few ? shown.map((q, k) => pin(q, all[k], ' close')) : null,
       thin(steeds.map((q) => to(q.p[0], q.p[2])), pins, aspect).map(([k, crowd]) => { const q = steeds[k], [x, y] = to(q.p[0], q.p[2]); return h('div', { class: `steed ${q.kind || ''}${crowd ? ' crowd' : ''}`, style: `left:${x}%;top:${y}%`, 'aria-hidden': 'true', svg: ICON[q.kind || 'horse'] }); }), g.jobs?.active && h('div', { class: 'mflag job', style: `left:${to(g.jobs.active.to.p[0], g.jobs.active.to.p[2])[0]}%;top:${to(g.jobs.active.to.p[0], g.jobs.active.to.p[2])[1]}%`, 'aria-label': 'Deliver here', svg: ICON.flag }), g.marker && h('div', { class: 'mflag', style: `left:${to(g.marker.p[0], g.marker.p[2])[0]}%;top:${to(g.marker.p[0], g.marker.p[2])[1]}%`, svg: ICON.flag }), this.me = h('div', { class: 'me', style: `left:${px}%;top:${py}%`, 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: '<svg viewBox="0 0 24 24"><path d="M12 1l8 20-8-5-8 5z" fill="#ff4f8b" stroke="#26222e" stroke-width="2.500" stroke-linejoin="round"/></svg>' })));
     this.wrap = h('div', { class: bed ? 'mapwrap bed' : 'mapwrap' }, this.sheet); const zoomB = h('button', { type: 'button', class: 'zoom', 'aria-label': 'Zoom the map', svg: ICON[this.zoom > 1 ? 'minus' : 'plus'], on: { click: () => { this.zoom = this.zoom > 1 ? 1 : 2.1; zoomB.innerHTML = ICON[this.zoom > 1 ? 'minus' : 'plus']; this._centre(); } } });
     const found = spots.filter((s) => seen[s.id]).length;
@@ -82,7 +97,7 @@ export class Menu {
   _dares() {
     const g = this.ui.g, r = g.records, p = g.view.p, far = ({ at }) => { const q = typeof at === 'string' ? (g.spawns || []).find((s) => s.id === at)?.p : at; return q ? Math.hypot(q[0] - p[0], q[2] - p[2]) : 1e6; }, D = [...(g.dares || [])].sort((a, b) => far(a) - far(b)), done = D.filter((d) => d.done).length, gaps = Object.keys(r.gaps || {}).length;
     const stat = (k, v, u) => h('div', { class: 'stat' }, h('dt', {}, k), h('dd', {}, v, u && h('i', {}, u)));
-    return [h('dl', { class: 'stats' }, stat('Best combo', num(r.best || 0)), stat('Best air', (r.bestAir || 0).toFixed(1), 'm'), stat('Top speed', (r.topSpeed || 0).toFixed(1), 'm/s'), stat('Longest grind', (r.longGrind || 0).toFixed(1), 'm'), stat('Gaps found', String(gaps), g.data?.gaps?.length ? `/${new Set(g.data.gaps.map((q) => q.name)).size}` : ''), stat('Hospital bills', `$${num(r.bill || 0)}`), r.rod && stat('Fish caught', String(r.fish || 0)), r.bestFish && stat(`Best: ${r.bestFish.name}`, r.bestFish.kg.toFixed(1), 'kg')),
+    return [h('dl', { class: 'stats' }, stat('Best combo', num(r.best || 0)), stat('Best air', (r.bestAir || 0).toFixed(1), 'm'), stat('Top speed', (r.topSpeed || 0).toFixed(1), 'm/s'), stat('Longest grind', (r.longGrind || 0).toFixed(1), 'm'), stat('Gaps found', String(gaps), g.data?.gaps?.length ? `/${new Set([...g.data.gaps.map((q) => q.name), ...Object.keys(r.gaps || {})]).size}` : ''), stat('Hospital bills', `$${num(r.bill || 0)}`), r.rod && stat('Fish caught', String(r.fish || 0)), r.bestFish && stat(`Best: ${r.bestFish.name}`, r.bestFish.kg.toFixed(1), 'kg')),
       D.length ? h('header', {}, h('h2', {}, 'Dares'), h('p', {}, `${done} of ${D.length} done, nearest first. Tap one to go there. Nothing is locked, it is all for the glory.`)) : null, D.length ? h('ul', { class: 'dares' }, D.map((d) => { const row = [h('span', { class: 'box', svg: d.done ? ICON.check : '' }), h('span', { class: 'what' }, h('small', {}, d.place), h('strong', {}, d.text)), d.done && h('span', { class: 'sr' }, 'Done')]; return h('li', { class: d.done ? 'done' : '' }, d.at ? h('button', { type: 'button', class: 'try', on: { click: () => this.ui.tryDare(d) } }, ...row, h('span', { class: 'ic', svg: ICON.play })) : h('div', { class: 'try' }, ...row)); })) : null].filter(Boolean);
   }
 

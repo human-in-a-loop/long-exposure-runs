@@ -181,6 +181,9 @@ export class CollisionWorld {
    *   kind: 'rail' | 'ledge' | 'coping' | 'curb'. inward: per-point horizontal unit vector towards the rideable face (copings).
    */
   setEdges(lines) {
+    // A stretch that was there before keeps the same object, so that a grind under way stays on its own rail when
+    // other places come and go and everything is numbered again.
+    const was = new Map(); for (const e of this.edges || []) was.set(`${e.ax},${e.ay},${e.az},${e.bx},${e.by},${e.bz}`, e);
     this.lines = lines; this.edges = []; this.edgeCells = new Map();
     lines.forEach((L, li) => {
       const first = this.edges.length, n = L.pts.length;
@@ -190,11 +193,12 @@ export class CollisionWorld {
         const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz);
         if (l < 1e-4) continue;
         const m = L.inward ? L.inward[i] : null, m2 = L.inward ? L.inward[(i + 1) % n] : null;
-        this.edges.push({
+        const key = `${a[0]},${a[1]},${a[2]},${b[0]},${b[1]},${b[2]}`, edge = was.get(key) || {}; was.delete(key);
+        this.edges.push(Object.assign(edge, {
           id: this.edges.length, line: li, kind: L.kind, surf: L.surf ?? 3, drag: L.drag || 0,
           ax: a[0], ay: a[1], az: a[2], bx: b[0], by: b[1], bz: b[2], ex: dx / l, ey: dy / l, ez: dz / l, len: l, s0: s,
           mx: m ? m[0] : 0, mz: m ? m[2] ?? m[1] : 0, nx: m2 ? m2[0] : 0, nz: m2 ? m2[2] ?? m2[1] : 0, prev: -1, next: -1,
-        });
+        }));
         s += l;
       }
       L.length = s;

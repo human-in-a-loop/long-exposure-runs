@@ -13,6 +13,13 @@ const LINES = {
   meteor: ['Space rock, removal of', 'Eyebrows, replacement pair', 'Scorch marks, buffing out', 'Astronomy lesson', 'Helmet, slightly molten'],
   duck: ['Duck, sat on by', 'Feather up nose', 'Squeak therapy', 'Bread, compensation in', 'Counselling, waterfowl'],
   splash: ['Towel hire', 'Pond weed, combing out', 'Duck, emotional damages', 'Shoes, wringing (pair)', 'Phone, bowl of rice for'],
+  crab: ['Claw marks, buffing out', 'Sideways walking, therapy for', 'Butter, for the next time', 'Pincer, removal from trousers'],
+  chickens: ['Rubber feather in ear', 'Squeak, ringing', 'Egg on face (literal)', 'Poultry apology, formal'],
+  lightning: ['Hair, unfrizzing', 'Eyebrows, replacement pair', 'Phone, fully charged now', 'Smoke, clearing from socks'],
+  bees: ['Stings, counting (by the dozen)', 'Honey, removal from hair', 'Ointment, bucket', 'Beekeeper, angry, hired'],
+  cheese: ['Rind burn', 'Dairy, flattened by', 'Crackers, emotional support', 'Cheese, one wheel, sat on by'],
+  serpent: ['Sea serpent spit, rinsing', 'Scales in pockets', 'Lifeguard, very sorry', 'Tooth mark, one large'],
+  trolley: ['Shopping cart, one, rode by', 'Wheel, wobbly, lecture on', 'Coupon for bandages', 'Aisle seat surcharge'],
 };
 const EXTRA = ['Plaster, novelty shape', 'Laughing gas (for staff)', 'Lollipop, brave patient', 'Waiting room magazine', 'Ice, two bags, one eaten', 'Sling, seasonal colour', 'Being looked at sternly'];
 const FOOT = ['Insurance: laughed', 'Payable in pocket fluff', 'Tenth visit free', 'Get well soonish', 'See you on Thursday', 'We kept the tooth', 'Doctor recommends sitting'];

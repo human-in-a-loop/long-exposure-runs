@@ -111,7 +111,11 @@ export class Sfx {
       case 'swimOut': this.hit('stroke', { g: 0.35, rate: j * 0.75 }); this.hit('slap', { g: 0.3, rate: j * 0.8, at: 0.12 }); this.hit('stroke', { g: 0.2, rate: j * 1.3, at: 0.4 }); break;
       case 'carHop': this.hit('hydro', { g: 0.5, rate: j }); this.hit('boing', { g: 0.16, rate: j * 0.7, at: 0.04 }); if (e.wet) this.hit('splash', { g: 0.3, rate: j }); break;
       case 'carLand': { const w = clamp(e.speed / 16); this.hit(e.wet ? 'splash' : 'thud', { g: 0.25 + 0.6 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.1 + 0.34 * w, rate: j * 0.8 }); if (e.speed > 9 && !e.wet) this.hit('scrape', { g: 0.4, rate: j * 0.8, at: 0.02 }); break; }
-      case 'crash': { const w = clamp(e.speed / 20); this.hit('crunch', { g: 0.3 + 0.5 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.24 + 0.4 * w, rate: j * 0.9, at: 0.03 }); this.hit('thud', { g: 0.3 + 0.4 * w, rate: 0.8 }); break; }
+      case 'chomp': this.hit('crunch', { g: 0.55, rate: 0.6 }); this.hit('thud', { g: 0.5, rate: 0.7 }); break;
+      case 'catch': this.hit('boing', { g: 0.35, rate: 1.5 }); this.hit('ding', { g: 0.3, rate: 1.4, at: 0.08 }); break;
+      case 'squeak': this.hit('ding', { g: 0.22, rate: 2.3 }); this.hit('ding', { g: 0.2, rate: 2.7, at: 0.07 }); break;
+      case 'horn': this.hit('ding', { g: 0.5, rate: 0.42 }); this.hit('ding', { g: 0.5, rate: 0.53 }); break;
+      case 'crash': { const w = clamp((e.speed ?? 8) / 20); this.hit('crunch', { g: 0.3 + 0.5 * w, rate: j * 0.8 }); this.hit('clatter', { g: 0.24 + 0.4 * w, rate: j * 0.9, at: 0.03 }); this.hit('thud', { g: 0.3 + 0.4 * w, rate: 0.8 }); break; }
       case 'stab': this.hit('whoosh', { g: 0.22, rate: j * 1.9 }); break;
       case 'speared': this.hit('slap', { g: 0.4, rate: j * 1.3 }); [2, 5].forEach((n, i) => this.note('ding', n, { g: 0.22, at: 0.08 + i * 0.09, oct: 1 })); break;
       case 'bounced': this.hit('thud', { g: 0.6, rate: 1.4 }); break; case 'startled': this.hit('whoosh', { g: 0.4, rate: 0.6 }); break;

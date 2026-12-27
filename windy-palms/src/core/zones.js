@@ -24,8 +24,10 @@ const REACH = 90;                                                           // t
 const BOX = Object.fromEntries(ISLES.map((I) => [I.id, [I.x - I.r - 40, I.z - I.r - 40, I.x + I.r + 40, I.z + I.r + 40]]));
 const HERE = Object.fromEntries(Object.entries(ZONES).map(([id, z]) => [id, { id, ...z, box: id === 'city' ? BOUNDS : BOX[id] }]));
 
+/** The ground an add-on place covers: whatever troubles it keeps stay inside it. */
+const packBox = (P) => { const S = P.kind === 'island' ? LANDS.find((l) => l.id === P.id) : P, r = S.r + 40; return [S.x - r, S.z - r, S.x + r, S.z + r]; };
 /** An add-on place's zone, made the first time it is asked for. */
-const packZone = (P) => HERE[P.id] || (HERE[P.id] = { id: P.id, name: P.name, tag: P.tag, sub: P.sub, chaos: P.chaos || [], ...(P.whales ? { whales: P.whales } : {}), pack: P });
+const packZone = (P) => HERE[P.id] || (HERE[P.id] = { id: P.id, name: P.name, tag: P.tag, sub: P.sub, chaos: P.chaos || [], ...(P.whales ? { whales: P.whales } : {}), box: packBox(P), pack: P });
 /** The add-on place round (x, y, z): an island's shore, a realm in the sky while you are up there, or one on the sea floor while you are down there. */
 function packAt(x, z, y) {
   for (const P of PLACES) {

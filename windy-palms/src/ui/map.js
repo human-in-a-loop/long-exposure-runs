@@ -139,10 +139,10 @@ export function drawChart(k = 0.22) {
   label('?', CAVE.x, CAVE.z + 2, 100, '#8ff0ff'); label('Windy Palms', 30, 700, 130 * GROWN, C.road); ['20 MILES', 'THIS WAY'].forEach((t, i) => label(t, CHART[0] + 470, WALK.z + 170 + i * 170, 80 * GROWN, '#ffe9b8', 'Barlow Condensed')); label('THE DRAKE PASSAGE', (DRAKE.x0 + DRAKE.x1) / 2, (DRAKE.z0 + DRAKE.z1) / 2, 130 * GROWN, '#e9f6ff');
   // the names sit low enough to clear the numbered pin that stands on each island
   // (these two go above instead, where a neighbour's pin would cover them)
-  const ABOVE = { moss: 920, falls: 640, mesa: 900 };
-  for (const I of ISLES) { const z = ABOVE[I.id] ? I.z - ABOVE[I.id] : I.z + Math.max(I.r * 1.12, 540); const size = (I.tribe ? 138 : 118) * GROWN, half = I.name.length * size * 0.38 + 60, x = Math.min(CHART[2] - half, Math.max(CHART[0] + half, I.x));      // never off the edge
+  const ABOVE = { moss: 920, falls: 640, mesa: 900, shell: -660 }, BESIDE = { ember: 1350 };
+  for (const I of ISLES) { const z = BESIDE[I.id] ? I.z : ABOVE[I.id] ? I.z - ABOVE[I.id] : I.z + Math.max(I.r * 1.12, 540); const size = (I.tribe ? 138 : 118) * GROWN, half = I.name.length * size * 0.38 + 60, x = Math.min(CHART[2] - half, Math.max(CHART[0] + half, I.x + (BESIDE[I.id] || 0)));      // never off the edge
     label(I.name, x, z, size, C.road); if (I.tribe) label(I.tribe, x, z + 124 * GROWN, 92 * GROWN, '#ffe9b8', 'Barlow Condensed'); }
-  for (const P of PLACES) { if (P.kind === 'deep') continue; const S = P.kind === 'island' ? LANDS.find((l) => l.id === P.id) : P, size = 110 * GROWN, half = P.name.length * size * 0.38 + 60, x = Math.min(CHART[2] - half, Math.max(CHART[0] + half, S.x)), z = P.labelAbove ? S.z - P.labelAbove : S.z + Math.max(S.r * 1.12, 500);
+  for (const P of PLACES) { if (P.kind === 'deep') continue; const S = P.kind === 'island' ? LANDS.find((l) => l.id === P.id) : P, size = 110 * GROWN, half = P.name.length * size * 0.38 + 60, x = Math.min(CHART[2] - half, Math.max(CHART[0] + half, S.x + (P.labelDx || 0))), z = P.labelAbove ? S.z - P.labelAbove : S.z + Math.max(S.r * 1.12, 500);
     label(P.name, x, z, size, P.kind === 'sky' ? '#e6f4ff' : C.road); if (P.kind === 'sky') label('IN THE SKY', x, z + 110 * GROWN, 80 * GROWN, '#cfe8ff', 'Barlow Condensed'); }
   return cv;
 }
