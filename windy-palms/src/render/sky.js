@@ -102,7 +102,7 @@ void main() {
     float gone = 1. - exp(-l * .014); outCol = vec4(tone(mix(mix(u, uWater * .3, thin), deepCol(uEye.y), gone)), mix(mix(.55, .96, thin) + rip * .2, 1., gone)); return;
   }
   // how the sea feels here: glassy lagoons, steep heaving patches, and swell that fades with distance before it can shimmer
-  float mood = vP.y < -0. ? clamp(seaAmp(vP.xz) / .22, .08, 2.4) : 1., rr = vP.y < -0. ? seaRough(vP.xz, ashore) : 0.; vec3 sw = seaSwell(vP.xz, uSeaT);
+  float mood = vP.y < -0. ? clamp(seaAmp(vP.xz) / .62, .08, 2.4) : 1., rr = vP.y < -0. ? seaRough(vP.xz, ashore) : 0.; vec3 sw = seaSwell(vP.xz, uSeaT);
   vec2 slope = vec2(a.g + b.r - 1., a.r + b.g - 1.) * min(mood, 1.5); vec3 n = normalize(vec3(slope.x * .36 * k + (c0.g - .5) * .06 - sw.y * rr * 1.5 / (1. + l * .004), 1., slope.y * .36 * k + (c0.r - .5) * .06 - sw.z * rr * 1.5 / (1. + l * .004)));
   float ndv = max(dot(V, n), 0.), f = .025 + .975 * pow(1. - ndv, 5.); vec3 r = reflect(-V, n); r.y = abs(r.y) + .07 + .45 * smoothstep(100., 900., l); float sh = sunShade(vP, vec3(0., 1., 0.));
   vec3 deep = uWater * (.7 + .7 * c0.g) + vec3(.2, .55, .5) * (uSunCol * .012 + uAmbSky * .05) * smoothstep(.5, .8, a.g + slope.x * .3); vec3 c = mix(deep, envCol(r, 2.6) * .95, f * .94);
@@ -111,7 +111,7 @@ void main() {
   float surf = (1. - smoothstep(0., 7., abs(off - 2.))) + .75 * smoothstep(.6, 1., sin(off * .5 + uTime * .9 + c0.r * 6.)) * step(2., off) * (1. - smoothstep(14., 34., off));      // surf breaking all round
   if (abs(off - 14.) < 30.) c = mix(c, (uSunCol * .3 * sh + uAmbSky) * .85, clamp(surf, 0., 1.) * smoothstep(.34, .62, b.r * .7 + a.r * .3) * .85);
   // troughs run dark, crests break white, and the whirlpool winds itself down into the dark
-  float rough = smoothstep(.55, 1.5, rr), crest = smoothstep(.42, .95, sw.x + (b.r - .5) * .7); c *= 1. + rough * .28 * clamp(sw.x, -1., 1.);
+  float rough = smoothstep(.85, 2.2, rr), crest = smoothstep(.42, .95, sw.x + (b.r - .5) * .7); c *= 1. + rough * .28 * clamp(sw.x, -1., 1.);
   float caps = rough * crest * smoothstep(.45, .68, a.r * .6 + b.g * .5);
   vec2 wm = vP.xz - vec2(-520., 1240.); float wd = length(wm);
   if (wd < 125.) { float arm = sin(atan(wm.y, wm.x) * 3. + wd * .16 - uTime * 2.6 + c0.r * 2.); caps = max(caps, smoothstep(.45, .95, arm) * smoothstep(125., 55., wd) * smoothstep(8., 30., wd) * (.5 + .5 * b.r)); c = mix(c, vec3(.004, .02, .032), smoothstep(34., 4., wd)); }

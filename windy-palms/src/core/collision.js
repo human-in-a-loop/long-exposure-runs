@@ -263,6 +263,7 @@ export class CollisionWorld {
   }
 
   waterAt(x, z) {
+    if (this.stream) { const r = this.stream(x, z); if (r) return r.y; }      // a river lies above the sea under it
     for (const w of this.waters) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) return w.y + (this.surge ? this.surge(x, z) : 0) + (this.swell && w.y < 0 ? this.swell(x, z) : 0);
     return -Infinity;
   }

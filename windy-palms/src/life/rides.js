@@ -1,6 +1,7 @@
 // What the player can drive and fly: a lowrider convertible on springs, a bumblebee with a rotor and skateboards for skids, and the parachute for whoever jumps out.
 // Nose towards +Z, left side +X, standing on y = 0. Invented shapes, no real makes.
 import { Shape, shapeMaterial, Batch, LAMP, GLASS, CHROME, RUBBER, DARK } from './shape.js';
+import { speedboat, yacht, tanker, kayak, paddle, surfboard } from './hulls.js';
 
 const TAU = Math.PI * 2, PAINT = { slot: 1, gloss: 0.74 }, TRIM = { slot: 2, gloss: 0.6 }, CREAM = { c: 0xf6ecd6, gloss: 0.5 }, GOLD = { c: 0xf0b63c, gloss: 0.78 }, PALM = { c: 0x3f9a4c, gloss: 0.4 };
 const HEAD = { c: 0xfff1d2, lamp: LAMP.HEAD, gloss: 0.5 }, TAIL = { c: 0xe02a22, lamp: LAMP.TAIL, gloss: 0.5 };
@@ -157,4 +158,4 @@ function squid() {
   for (let i = 0; i < 9; i++) for (const e of [1, -1]) { const z = -10 + i * 0.92, rx = i < 2 ? 1.2 + i * 0.4 : i < 7 ? 2.15 : 1.7; s.with(SPOT, () => s.at(e * rx * 0.9, 0.62 + (i % 2) * 0.22, z, () => s.ball(0.11, 0.11, 0.11, 5, 3))); }
   return s;
 }
-export const garage = (cars, helis, gliders = 0, boats = 0, jets = 0) => ({ jet: make(jetSuit(), 'jet', Math.max(1, jets), 40), squid: make(squid(), 'squid', 1, 50), boat: make(boat(), 'boat', Math.max(1, boats), 40), glider: make(hangGlider(), 'glider', Math.max(1, gliders), 40), car: make(lowrider(), 'lowrider', cars, 38), heli: make(bumble(), 'bumble', helis, 50), chute: make(canopy(), 'canopy', 1, 60) });
+export const garage = (cars, helis, gliders = 0, boats = 0, jets = 0, more = {}) => ({ surf: make(surfboard(), 'surfboard', Math.max(1, more.surf || 0), 42), speed: make(speedboat(), 'speedboat', Math.max(1, more.speed || 0), 40), yacht: make(yacht(), 'yacht', Math.max(1, more.yacht || 0), 40), tanker: make(tanker(), 'tanker', Math.max(1, more.tanker || 0), 36), kayak: make(kayak(), 'kayak', Math.max(1, more.kayak || 0), 46), paddle: make(paddle(), 'paddle', Math.max(1, more.kayak || 0), 40), jet: make(jetSuit(), 'jet', Math.max(1, jets), 40), squid: make(squid(), 'squid', 1, 50), boat: make(boat(), 'boat', Math.max(1, boats), 40), glider: make(hangGlider(), 'glider', Math.max(1, gliders), 40), car: make(lowrider(), 'lowrider', cars, 38), heli: make(bumble(), 'bumble', helis, 50), chute: make(canopy(), 'canopy', 1, 60) });

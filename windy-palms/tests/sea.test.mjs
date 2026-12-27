@@ -34,10 +34,15 @@ const fleet = () => RIDES.filter((r) => r.kind === 'boat' && !r.id.startsWith('b
 const aboard = (id) => { const boats = fleet(), s = new Skater(w, { swims: true, bounds: OCEAN, steeds: boats }), h = boats.find((b) => b.id === id); return { s, h, boats }; };
 
 test('every boat can be boarded from the dock', () => {
-  for (const { id } of fleet()) {
+  for (const { id } of fleet().filter((b) => Math.abs(b.p[2] - DOCK.z) > 5 && Math.abs(b.p[2] - DOCK.z) < 12)) {      // the ones tied to a finger
     const { s, h } = aboard(id); let ok = false;
     for (const side of [1, -1]) { const x = h.p[0] + side * 2.7, y = ground(x, h.p[2]); if (!(y > -5.3 && y < -4.8)) continue; s.reset([x, y, h.p[2]], 0, 0); run(s, 0.1, (n, q, i) => { i.hop = n === 0; }); run(s, 0.3, (n, q, i) => { i.ride = n === 0; }); ok = s.foot?.horse === h; if (ok) break; }
     assert.ok(ok, `cannot board ${id}`);
+  }
+});
+test('the yacht is boarded from the end of the dock, the tanker and the kayaks from the water', () => {
+  for (const [id, x, y, z] of [['mortgage', DOCK.x0 + 0.4, DOCK.y, DOCK.z], ['overdue', -640, WATER_Y - 1, 360], ['banana', -413, 62, -2274], ['plum', -504.5, WATER_Y - 1, -1878]]) {
+    const { s, h } = aboard(id); s.reset([x, y, z], 0, 0); run(s, 0.3, (n, q, i) => { i.hop = n === 0; }); run(s, 0.3, (n, q, i) => { i.ride = n === 0; }); assert.equal(s.foot?.horse, h, `cannot board ${id} from ${s.p.map((v) => v.toFixed(1))}`);
   }
 });
 test('a boat goes far out to sea, will not climb the beach, and lets you off where you like', () => {

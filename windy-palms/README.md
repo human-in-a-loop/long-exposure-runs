@@ -1,6 +1,6 @@
 # Windy Palms
 
-An original free-roam skateboarding game that runs in a phone browser. No timer, no missions you have to do: one open city, seven islands round it, a sea floor to dive to, twenty-seven places to start, and a lot of very large ramps.
+An original free-roam skateboarding game that runs in a phone browser. No timer, no missions you have to do: one open city, eight islands round it, a sea floor to dive to, twenty-seven places to start, and a lot of very large ramps.
 
 Windy Palms is an invented city: a steel-and-brick midwestern downtown with an elevated railway and a river, dropped onto a west-coast beach with palms, canyons and a concrete flood channel. Name, city, parks, characters, art, sounds and music were all made for this project.
 
@@ -56,7 +56,7 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 - **Skyscrapers and helipads**: five towers between about 170 and 480 m. Each has a lift from the street, or use *Skyscraper helipad* on the map page. Jump off, drop onto the board and pull your own parachute.
 - **On every roof** (`src/core/gear.js`, `src/core/jet.js`): a rocket suit that flies at 200 mph; bounce boots (ninety seconds of big jumps, and a fall only bounces); a human cannon that fires you at one of five islands; a box of fireworks; as well as a wing and a fishing pole. Stand in the cannon for a moment to fire it.
 - **The parachute is manual**: a red PULL! warning flashes on the way down. Ignore it and you hit the ground.
-- **Seven islands** (`src/world/isles.js`, `src/life/tribes.js`): each has its own land, plants, animals and something to ride. Travel from the *Islands* chart on the map page, or go by boat, swimming, helicopter or glider. A boat is tied up at every jetty.
+- **Eight islands** (`src/world/isles.js`, `src/life/tribes.js`): each has its own land, plants, animals and something to ride. Travel from the *Islands* chart on the map page, or go by boat, swimming, helicopter or glider. A boat is tied up at every jetty.
   - **Frostpeak**, the Longscarf Clan: the biggest but one, a 150 m snow mountain with pine woods and igloos, goats, penguins and woolly tuskers, a rim of ice teeth and a ship frozen far up the beach. An ice run goes from the summit into the sea.
   - **Mossgrove**, the Fernfolk: the biggest, a giant forest with treehouses and rope bridges, deer, frogs and enormous snails, pitcher plants, and a wood of glowing mushrooms tall as houses. A spiral ramp winds down the mother tree.
   - **Emberhead**, the Cinder Cooks: a smoking volcano with tortoises, crabs and salamanders, black glass spikes, flowers that stay lit, and four hot spouts that throw you in the air. Skate the crater (the lava throws you out too) and the black lava run.
@@ -70,6 +70,11 @@ The game shows all of this in a short tutorial and in the trick book in the paus
 - **An island**: a rounded, natural coast with beaches, coves and rocks, and open sea on every side that you can walk into and swim (`src/world/isle.js`, `src/world/coast.js`).
 - **The dock and boats**: four speedboats at the dock on the west beach. *Take a boat out* on the map page goes there. Head as far out to sea as you like (`src/world/dock.js`, `src/core/boat.js`).
 - **Fish**: ten kinds, from sardines and clownfish to jellyfish, rays, sharks and dolphins (`src/life/fish.js`).
+- **Wild islands** (`src/world/wilds.js`): Frostpeak, Red Kite Mesa and Tumblewater are bigger and farther out, with peaks, crevasses, a frozen lake, canyons and sea stacks. The mesa has rattlesnakes (`src/core/snakes.js`) and a wild herd: a horse bucks until you have answered five times, then it is yours.
+- **The Drake Passage** (`src/world/seas.js`): the band of long swell between the city and Frostpeak, with icebergs, spray and now and then a rogue wave.
+- **More boats** (`src/core/hulls.js`): a fast boat, a slow yacht that the sea can lay over, a tanker stacked with freight that nothing moves, and kayaks that can flip (tap to roll).
+- **Tumblewater** (`src/world/stream.js`, `src/life/river.js`): one river, three big waterfalls and deep fresh pools, from the Spring to the sea.
+- **Surfing** (`src/core/surf.js`): take a board from Emberhead, paddle out and wait. A wave comes; the left thumb carves and a tap jumps off the lip.
 - **Fishing**: take a pole from the barrel on any skyscraper roof, stand by water or sit in a boat, and tap the rod button to cast. Tap again when something bites (`src/fishing.js`). C on a keyboard, Y on a gamepad.
 - **Spearfishing** (`src/core/spear.js`): while diving, tap the sword button (C on a keyboard) to take small fish. It is no defence against anything with teeth: mostly it makes them cross.
 - **Rough water and currents** (`src/world/seas.js`): a gale off Frostpeak, a tide race with a whirlpool west of Emberhead, glassy lagoons elsewhere. Currents push swimmers, divers and boats sideways, up or down.

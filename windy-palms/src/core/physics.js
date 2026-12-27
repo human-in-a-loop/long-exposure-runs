@@ -16,6 +16,8 @@ import { fly } from './fly.js';
 import { glide } from './glide.js';
 import { jet } from './jet.js';
 import { sail } from './boat.js';
+import { hullOf } from './hulls.js';
+import { surf } from './surf.js';
 import { dive } from './squid.js';
 import { DIVE, sky, pull, height } from './dive.js';
 
@@ -89,7 +91,7 @@ export class Skater {
     if (this.boots > 0 && (this.boots -= dt) <= 0) { this.boots = 0; this.emit('bootsOff', {}); }
     if (this.mode === 'foot' && this.foot.air > 0 && !this.foot.horse && !(this.boots > 0) && this.v[1] < -16 && height(this) > 55) hopOn(this);    // too far to fall on foot: the board goes under the feet
     if (this.mode !== 'air') { this.shot = null; this.chute = false; this.high = false; this.shouted = false; this.beam = null; this.altT = 0; } if (this.guard > 0) this.guard -= dt; for (const h of this.steeds) if (h.sky > 0) h.sky -= dt; this.steed = this.steeds.length ? steedNear(this) : null;
-    if (this.foot) { const n = clamp(Math.ceil(this.speed * dt / 0.12), 1, 4); for (let i = 0; i < n && this.foot; i++) { const o = this.foot; (o.horse ? RIDE[o.horse.kind] || ride : o.swim ? swim : walk)(this, dt / n, inp); } this._world(dt); return; }
+    if (this.foot) { const n = clamp(Math.ceil(this.speed * dt / 0.12), 1, 4); for (let i = 0; i < n && this.foot; i++) { const o = this.foot; (o.horse ? RIDE[o.horse.kind] || ride : o.swim ? swim : walk)(this, dt / n, inp); } if (this.foot?.thrown) { const hurt = this.foot.bucked, side = Math.sin(this.foot.yaw); this.foot.thrown = this.foot.bucked = false; dismount(this); if (hurt) this.fling(side * 5 + 2, 7.5, Math.cos(this.foot?.yaw || 0) * 5); } this._world(dt); return; }
 
     const load = inp.padOn && (this.mode !== 'air') && inp.padY < -0.3 ? clamp01((-inp.padY - 0.2) / 0.6) : 0;
     this.crouch += (load - this.crouch) * damp(load > this.crouch ? 16 : 10, dt);
@@ -687,7 +689,7 @@ export class Skater {
     const g = this.gr; o.grind = g ? g.id : null; o.grindKind = g ? g.kind : null; o.grindSide = g ? g.left : 0; o.grindBack = g ? g.back : 1; o.grindT = g ? g.time : 0;
     o.high = this.mode === 'air' && !!this.high; o.tow = this.tow ? 1 : 0; o.towD = this.tow ? this.tow.d : 0; o.towX = this.tow ? clamp(this.tow.x / this.tow.b.hx, -1.5, 1.5) : 0; o.bailT = this.bailT; o.wet = this.wet; o.wallride = this.wallride > 0; o.liftT = this.liftT;
     const w = this.foot; o.walk = w ? w.phase : 0; o.footAir = w ? w.air : 0; o.skid = w && w.skid > 0.05 ? 1 : 0; o.climb = w && w.climb ? w.climb.t / w.climb.dur : 0; o.climbH = w && w.climb ? w.climb.h : 0;
-    o.boots = this.boots || 0; o.stab = this.stabT > 0 ? this.stabT : 0; o.shot = !!this.shot; o.swim = w && w.swim ? 1 : 0; o.dive = w && w.swim && w.dive ? 1 : 0; o.plunge = w && w.swim && w.plunge ? 1 : 0; o.burst = w && w.swim ? w.burst : 0; o.mount = w && w.horse ? w.horse.id : null; o.pace = w && w.horse ? (w.horse.kind === 'heli' ? w.spool : w.sp) : 0; o.kind = w && w.horse ? w.horse.kind || 'horse' : null; o.wheel = w && w.horse ? w.wheel : 0; o.alt = w && w.horse ? w.alt : 0; o.chute = !!this.chute; o.urgent = this.mode === 'air' && !!this.shouted && !!this.high && !this.chute; o.near = this.steed ? this.steed.id : null; o.nearKind = this.steed ? this.steed.kind || 'horse' : null; if (this.mode === 'air' && this.high) { const cut = this.chute && this.alt > 105; if (!this.chute || cut) { o.near = 'chute'; o.nearKind = cut ? 'cut' : 'chute'; } } return o;
+    o.boots = this.boots || 0; o.stab = this.stabT > 0 ? this.stabT : 0; o.shot = !!this.shot; o.swim = w && w.swim ? 1 : 0; o.dive = w && w.swim && w.dive ? 1 : 0; o.plunge = w && w.swim && w.plunge ? 1 : 0; o.burst = w && w.swim ? w.burst : 0; o.mount = w && w.horse ? w.horse.id : null; o.pace = w && w.horse ? (w.horse.kind === 'heli' ? w.spool : w.sp) : 0; o.kind = w && w.horse ? w.horse.kind || 'horse' : null; o.wheel = w && w.horse ? w.wheel : 0; o.alt = w && w.horse ? w.alt : 0; o.hull = w && w.horse ? w.horse.hull || null : null; o.surfing = w && w.horse && w.riding ? 1 : 0; o.ashore = w && w.horse?.kind === 'surf' && w.ashore ? 1 : 0; o.over = w && w.horse ? w.flip || 0 : 0; o.chute = !!this.chute; o.urgent = this.mode === 'air' && !!this.shouted && !!this.high && !this.chute; o.near = this.steed ? this.steed.id : null; o.nearHull = this.steed ? this.steed.hull || null : null; o.nearKind = this.steed ? this.steed.kind || 'horse' : null; if (this.mode === 'air' && this.high) { const cut = this.chute && this.alt > 105; if (!this.chute || cut) { o.near = 'chute'; o.nearKind = cut ? 'cut' : 'chute'; } } return o;
   }
 }
 
@@ -695,7 +697,7 @@ export class Skater {
 const ease = (t) => { t = clamp01((t - 0.06) / 0.86); return t < 0.5 ? 2 * t * t * 0.9 + t * 0.1 : 1 - (2 * (1 - t) * (1 - t) * 0.9 + (1 - t) * 0.1); };
 const inBox = (p, b) => p[0] > b[0] && p[1] > b[1] && p[2] > b[2] && p[0] < b[3] && p[1] < b[4] && p[2] < b[5];
 const GLIDE = 8.4;                                               // m/s down under the parachute that opens for whoever jumps out of a helicopter: brisk, but a landing
-const ID = [0, 0, 0, 1], RIDE = { car: drive, heli: fly, glider: glide, jet, boat: sail, squid: dive }, ENDS = [1.55, -1.55], MIDDLE = [0];
+const ID = [0, 0, 0, 1], RIDE = { car: drive, heli: fly, glider: glide, jet, boat: sail, squid: dive, surf }, ENDS = [1.55, -1.55], MIDDLE = [0];
 export const qmul = (o, a, b) => { const x = a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], y = a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], z = a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], w = a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]; o[0] = x; o[1] = y; o[2] = z; o[3] = w; return o; };
 const qconj = (q) => [-q[0], -q[1], -q[2], q[3]];
 

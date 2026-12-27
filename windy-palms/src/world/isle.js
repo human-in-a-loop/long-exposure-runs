@@ -2,6 +2,7 @@
 // numbers, so the ground, the water, the shader that draws the surf and the map all agree about where the shore is.
 import { smoothstep, lerp } from '../core/math.js';
 import { seafloor } from './seafloor.js';
+import { streamAt } from './stream.js';
 
 export const ISLE = { x: 30, z: -40, ae: 640, aw: 590, bn: 720, bs: 660 };
 /** The bay: the direction it faces (radians, 0 east, turning towards south), how wide it is, and where its sand is. */
@@ -22,10 +23,12 @@ export function beyond(x, z) { const dx = x - ISLE.x, dz = z - ISLE.z; return Ma
 export function shoreAt(a, out = 0) { const r = radius(a) + out; return [ISLE.x + Math.cos(a) * r, ISLE.z + Math.sin(a) * r]; }
 /** The islands round about: the middle of each, how big it is and how its coast wobbles. */
 export const ISLES = [
-  { id: 'frost', name: 'Frostpeak', tribe: 'the Longscarf Clan', x: -260, z: -1390, r: 325, ph: [1.2, 4, 0.7], off: -0.22, boat: 'Cold Feet' },
+  { id: 'frost', name: 'Frostpeak', tribe: 'the Longscarf Clan', x: 150, z: 3060, r: 440, ph: [1.2, 4, 0.7], off: -0.22, boat: 'Cold Feet' },
   { id: 'moss', name: 'Mossgrove', tribe: 'the Fernfolk', x: -1300, z: -260, r: 335, ph: [3.1, 0.4, 2.2], off: 0, boat: 'Leaf Me Alone' },
   { id: 'ember', name: 'Emberhead', tribe: 'the Cinder Cooks', x: 880, z: 1200, r: 240, ph: [0.3, 2.6, 5.1], off: 0.27, boat: 'Hot Sauce' },
-  { id: 'mesa', name: 'Red Kite Mesa', tribe: 'the Kite Riders', x: 1220, z: -920, r: 240, ph: [5, 1.1, 3.3], off: 0.1, boat: 'Kite Runoff' },
+  { id: 'mesa', name: 'Red Kite Mesa', tribe: 'the Kite Riders', x: 2230, z: -1380, r: 420, ph: [5, 1.1, 3.3], off: 0.1, boat: 'Kite Runoff' },
+  // one river, all the way down: its ground is cut for it (world/stream.js)
+  { id: 'falls', name: 'Tumblewater', sub: 'One river, all the way down', x: -420, z: -2200, r: 340, ph: [2.4, 0.9, 5.5], off: 0, boat: 'Wet Socks', blend: [10, 44] },
   // three small odd ones, with nobody living on them but what grew there. blend: how far in from the beach the land reaches its own height
   { id: 'shell', name: 'Shellback', sub: 'Please do not wake it', x: 420, z: -1380, r: 108, ph: [1.57, 1.2, 0], off: 0, boat: 'Slow Going', blend: [4, 16] },
   { id: 'glim', name: 'Glimmer Key', sub: 'Everything here glows', x: -1060, z: 1370, r: 112, ph: [2.2, 5.3, 1], off: 0.1, boat: 'Shiny Thing', blend: [8, 28] },
@@ -53,6 +56,7 @@ export const CAVE = { x: 880, z: -210, floor: -88, r: 56, h: 42, mouth: Math.PI,
 
 /** Height of the sea bed. Under the beach it follows the coast, then it drops away into the deep. */
 export function seabed(x, z) {
+  const river = streamAt(x, z); if (river) return river.y - 0.35 - river.deep * (1 - (river.d / river.hw) ** 4);
   let rise = -1e9; for (const I of ISLES) if (Math.abs(x - I.x) < I.r * 1.25 + 130 && Math.abs(z - I.z) < I.r * 1.25 + 130) { const s = shelf(isleBeyond(I, x, z)); if (s > -91) rise = Math.max(rise, s); }   // a shelf only lifts the floor, it never fills a hole in it
   return Math.max(rise, mainBed(x, z));
 }

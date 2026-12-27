@@ -2,6 +2,8 @@
 import { ROADS, BLOCKS, PLOTS, EL, RIBBONS, DOME, LETTERS, PIER, WHEEL, DAM, RIVER, BEACH, CITY, BOUNDS, SOUTH, hillY } from '../world/layout.js';
 import { MAPBOX, DOCK, CAVE, ISLES, isleRadius, beyond, shoreAt, seabed } from '../world/isle.js';
 import { LAYERS, BRINE, CRACK } from '../world/seafloor.js';
+import { DRAKE } from '../world/seas.js';
+import { STREAM } from '../world/stream.js';
 
 const [X0, Z0, X1, Z1] = MAPBOX, W = X1 - X0, H = Z1 - Z0;
 export const ASPECT = W / H;
@@ -74,23 +76,25 @@ export function drawMap(k = 1.3) {
 }
 
 /** The wider chart: the city's island and the four round it. */
-const CHART = [-1780, -1880, 1660, 1900];
+const CHART = [-2300, -2750, 2800, 3650], GROWN = 1.45;      // how much bigger the sheet is than when the lettering was sized
 export const CHART_ASPECT = (CHART[2] - CHART[0]) / (CHART[3] - CHART[1]);
 export const toChart = (x, z) => [Math.min(97, Math.max(3, (x - CHART[0]) / (CHART[2] - CHART[0]) * 100)), Math.min(97, Math.max(3, (z - CHART[1]) / (CHART[3] - CHART[1]) * 100))];
 /** Is this on the city map, or away across the water? */
 export const inCity = (x, z) => x > MAPBOX[0] && x < MAPBOX[2] && z > MAPBOX[1] && z < MAPBOX[3];
-const LOOK = { frost: ['#eef4ff', '#9fb4d0'], moss: ['#4f8a3c', '#2f5c2c'], ember: ['#4a3c40', '#ff7a2a'], mesa: ['#c9744a', '#e8b877'], shell: ['#8aa84a', '#3f6a30'], glim: ['#584a7a', '#59f0d8'], bones: ['#e2d3ac', '#fff6e0'] };
+const LOOK = { falls: ['#3f9446', '#1f6b3a'], frost: ['#eef4ff', '#9fb4d0'], moss: ['#4f8a3c', '#2f5c2c'], ember: ['#4a3c40', '#ff7a2a'], mesa: ['#c9744a', '#e8b877'], shell: ['#8aa84a', '#3f6a30'], glim: ['#584a7a', '#59f0d8'], bones: ['#e2d3ac', '#fff6e0'] };
 export function drawChart(k = 0.22) {
   const [x0, z0, x1, z1] = CHART, cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((z1 - z0) * k);
   const g = cv.getContext('2d'); g.scale(k, k); g.translate(-x0, -z0); g.lineJoin = g.lineCap = 'round';
   g.fillStyle = C.lake; g.fillRect(x0, z0, x1 - x0, z1 - z0);
   const ring = (pts, fill, rim, w) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.strokeStyle = rim; g.lineWidth = w; g.stroke(); g.fillStyle = fill; g.fill(); };
   const disc = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); };
+  g.fillStyle = C.deep; g.fillRect(DRAKE.x0, DRAKE.z0, DRAKE.x1 - DRAKE.x0, DRAKE.z1 - DRAKE.z0); g.strokeStyle = 'rgba(233,246,255,.55)'; g.lineWidth = 14; for (let j = 0; j < 5; j++) { g.beginPath(); for (let x = DRAKE.x0; x <= DRAKE.x1; x += 60) { const z = DRAKE.z0 + 70 + j * 118 + Math.sin(x / 95 + j * 2) * 24; if (x === DRAKE.x0) g.moveTo(x, z); else g.lineTo(x, z); } g.stroke(); }
   ring(Array.from({ length: 140 }, (_, i) => shoreAt(i / 140 * Math.PI * 2)), C.land, '#5cc4b4', 80);
   g.fillStyle = C.block; g.fillRect(-300, CITY.z0, CITY.x1 + 300, BOUNDS[3] - CITY.z0); g.fillStyle = C.road; for (const r of ROADS) { const [ax, az, bx, bz] = r.axis === 'z' ? [r.c, r.a, r.c, r.b] : [r.a, r.c, r.b, r.c]; g.strokeStyle = C.road; g.lineWidth = 14; g.beginPath(); g.moveTo(ax, az); g.lineTo(bx, bz); g.stroke(); }
   for (const I of ISLES) {
     const [fill, inner] = LOOK[I.id]; ring(Array.from({ length: 90 }, (_, i) => { const a = i / 90 * Math.PI * 2, r = isleRadius(I, a); return [I.x + Math.cos(a) * r, I.z + Math.sin(a) * r]; }), fill, C.sand, 55);
     if (I.id === 'frost') { disc(I.x, I.z - 40, 95, inner); disc(I.x, I.z - 40, 42, '#fff'); }
+    else if (I.id === 'falls') { disc(I.x + 10, I.z - 130, 120, inner); disc(I.x - 150, I.z - 40, 70, inner); g.strokeStyle = '#8fe4ff'; g.lineWidth = 22; g.beginPath(); STREAM.forEach((q, i) => (i ? g.lineTo(q.x, q.z) : g.moveTo(q.x, q.z))); g.stroke(); for (const q of STREAM) if (q.name) disc(q.x, q.z, q.hw * 1.2, '#8fe4ff'); }
     else if (I.id === 'ember') { disc(I.x, I.z, 62, '#2b2428'); disc(I.x, I.z, 30, inner); }
     else if (I.id === 'moss') { for (let i = 0; i < 26; i++) disc(I.x + Math.cos(i * 2.4) * (30 + i * 6), I.z + Math.sin(i * 2.4) * (30 + i * 6), 24, inner); }
     else if (I.id === 'shell') { g.fillStyle = inner; g.beginPath(); g.ellipse(I.x, I.z, 64, 76, 0, 0, 7); g.fill(); disc(I.x + 96, I.z, 15, fill); for (const [dx, dz] of [[52, 72], [52, -72], [-50, 72], [-50, -72]]) disc(I.x + dx, I.z + dz, 17, fill); }
@@ -100,8 +104,8 @@ export function drawChart(k = 0.22) {
   }
   g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 70, 0, 7); g.fill();
   const label = (t, x, z, size, c, font = 'Bungee') => { g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
-  label('?', CAVE.x, CAVE.z + 2, 100, '#8ff0ff'); label('Windy Palms', 30, 700, 130, C.road);
-  for (const I of ISLES) { const z = I.z + I.r * 1.12; label(I.name, I.x, z, I.tribe ? 125 : 96, C.road); if (I.tribe) label(I.tribe, I.x, z + 118, 86, '#ffe9b8', 'Barlow Condensed'); }
+  label('?', CAVE.x, CAVE.z + 2, 100, '#8ff0ff'); label('Windy Palms', 30, 700, 130 * GROWN, C.road); label('THE DRAKE PASSAGE', (DRAKE.x0 + DRAKE.x1) / 2, (DRAKE.z0 + DRAKE.z1) / 2, 130 * GROWN, '#e9f6ff');
+  for (const I of ISLES) { const z = I.z + I.r * 1.12; label(I.name, I.x, z, (I.tribe ? 125 : 96) * GROWN, C.road); if (I.tribe) label(I.tribe, I.x, z + 118 * GROWN, 86 * GROWN, '#ffe9b8', 'Barlow Condensed'); }
   return cv;
 }
 
@@ -128,7 +132,7 @@ export function drawBed(k = 0.22) {
   for (const I of ISLES) ring(Array.from({ length: 90 }, (_, i) => { const a = i / 90 * Math.PI * 2, r = isleRadius(I, a); return [I.x + Math.cos(a) * r, I.z + Math.sin(a) * r]; }), '#b9a98a', C.sand, 30);
   for (const [px, pz, r] of BRINE.pools) { g.fillStyle = '#8fe0c0'; g.beginPath(); g.arc(BRINE.x + px, BRINE.z + pz, r * 0.8, 0, 7); g.fill(); }
   g.fillStyle = 'rgba(16,44,70,.85)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 62, 0, 7); g.fill();
-  const label = (t, x, z, size, c, font = 'Bungee') => { g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
+  const label = (t, x, z, size, c, font = 'Bungee') => { size *= GROWN; g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
   label('Candy Reef', -900, 1130, 100, '#ffd0dc'); label('11 m', -900, 1230, 76, '#cfeff0', 'Barlow Condensed');
   label('Long Crack', 1190, 560, 100, '#d9c0ff'); label('226 m', 1200, 660, 76, '#cfeff0', 'Barlow Condensed');
   label('Drowned Sisters', 40, 1760, 100, '#cfd8ff'); label('20 m at the top', 40, 1852, 70, '#cfeff0', 'Barlow Condensed');

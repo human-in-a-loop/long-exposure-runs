@@ -1,20 +1,32 @@
 // The moods of the sea: where it heaves and where it lies flat, and where the water is on the move. Pure maths, with
 // the same swell written out again for the shaders, so what floats agrees with what is drawn.
 import { offshore } from './isle.js';
+import { streamAt } from './stream.js';
 import { smoothstep } from '../core/math.js';
 
-/** How far a gentle day's waves stand above and below the level, out in the open. */
-const EASY = 0.22;
+/** How far an ordinary day's waves stand above and below the level, out in the open. */
+const EASY = 0.62;
 export const ROUGH = [
-  { id: 'gale', name: 'The Gale Reach', sub: 'Big seas. Hold on', x: 820, z: -1420, r: 380, amp: 2.1 },
-  { id: 'race', name: 'Widow’s Race', sub: 'Steep water and a whirlpool', x: -520, z: 1240, r: 340, amp: 1.8 },
-  { id: 'chop', name: 'The Chop', sub: 'Short, mean waves over the crack', x: 1520, z: 330, r: 300, amp: 1.5 },
-  { id: 'roll', name: 'The Long Roll', sub: 'Slow, tall swell from the west', x: -1640, z: -680, r: 320, amp: 1.6 },
+  { id: 'gale', name: 'The Gale Reach', sub: 'Big seas. Hold on', x: 820, z: -1420, r: 380, amp: 2.9 },
+  { id: 'race', name: 'Widow’s Race', sub: 'Steep water and a whirlpool', x: -520, z: 1240, r: 340, amp: 2.4 },
+  { id: 'chop', name: 'The Chop', sub: 'Short, mean waves over the crack', x: 1520, z: 330, r: 300, amp: 2.1 },
+  { id: 'roll', name: 'The Long Roll', sub: 'Slow, tall swell from the west', x: -1640, z: -680, r: 320, amp: 2.3 },
 ];
 export const CALM = [
   { id: 'glass', name: 'The Glass Lagoon', sub: 'Not a ripple', x: -880, z: 760, r: 320 },
   { id: 'still', name: 'The Dead Calm', sub: 'Nothing moves on top', x: -1120, z: -1150, r: 300 },
 ];
+/** The wildest water there is: a band across the whole south, between the city's side of the sea and the ice. */
+export const DRAKE = { id: 'drake', name: 'The Drake Passage', sub: 'The roughest sea on earth. Point into the waves', x0: -1800, x1: 2100, z0: 1930, z1: 2540, edge: 170, amp: 4.6 };
+/** 1 well inside the passage, 0 outside it. */
+export function inDrake(x, z) { const d = Math.min(x - DRAKE.x0, DRAKE.x1 - x, z - DRAKE.z0, DRAKE.z1 - z); return d <= 0 ? 0 : smoothstep(0, DRAKE.edge, d); }
+/** The named stretch of surface water here, or null. */
+export function moodAt(x, z) {
+  if (inDrake(x, z) > 0.25) return DRAKE;
+  for (const q of ROUGH) if (Math.hypot(x - q.x, z - q.z) < q.r * 0.8) return q;
+  for (const q of CALM) if (Math.hypot(x - q.x, z - q.z) < q.r * 0.8) return q;
+  return null;
+}
 /** 1 well inside a round patch, 0 outside, fading over its outer third. */
 const within = (q, x, z) => 1 - smoothstep(q.r * 0.66, q.r, Math.hypot(x - q.x, z - q.z));
 
@@ -22,11 +34,14 @@ const within = (q, x, z) => 1 - smoothstep(q.r * 0.66, q.r, Math.hypot(x - q.x, 
 export function seaRough(x, z) {
   if (x > -330 && x < 460 && z > -520 && z < 480) return 0;
   let amp = EASY; for (const q of ROUGH) { const k = within(q, x, z); if (k > 0) amp = Math.max(amp, EASY + (q.amp - EASY) * k); }
+  const d = inDrake(x, z); if (d > 0) amp = Math.max(amp, EASY + (DRAKE.amp - EASY) * d);
   for (const q of CALM) amp *= 1 - 0.93 * within(q, x, z);
   return amp * smoothstep(8, 80, offshore(x, z));
 }
-// three trains of waves: [direction x, z, length, share of the height]
-const TRAINS = [[0.94, 0.34, 46, 0.42], [0.62, 0.78, 31, 0.26], [-0.37, 0.93, 23, 0.19], [0.75, -0.66, 14, 0.13]].map(([dx, dz, len, a]) => { const k = Math.PI * 2 / len; return [dx * k, dz * k, Math.sqrt(9.8 * k), a]; });
+// trains of waves: [direction x, z, length, share of the height]. The first is the long one that carries everything
+const TRAINS = [[0.99, 0.14, 88, 0.3], [0.94, 0.34, 46, 0.3], [0.62, 0.78, 31, 0.18], [-0.37, 0.93, 23, 0.13], [0.75, -0.66, 14, 0.09]].map(([dx, dz, len, a]) => { const k = Math.PI * 2 / len; return [dx * k, dz * k, Math.sqrt(9.8 * k), a]; });
+/** The way the long waves run, as a heading: a boat pointed into this (or dead away from it) is safe. */
+export const WAVE_YAW = Math.atan2(TRAINS[0][0], TRAINS[0][1]);
 /** Where the surface is above the level at this spot and moment. */
 export function swell(x, z, t) {
   const amp = seaRough(x, z); let h = 0;
@@ -62,11 +77,15 @@ export const CURRENTS = [
   { id: 'drain', name: 'The Drain', sub: 'The water is going down. So are you', x: 1520, z: 760, r: 75, flow: [0, -4, 0], top: 0 },
   { id: 'kettle', name: 'Kettle updraught', sub: 'Warm water pushing you up', x: 570, z: 1185, r: 56, flow: [0, 2.2, 0], top: -9 },
   { id: 'sink', name: 'The Plughole', sub: 'It pulls straight down', x: 90, z: 1640, r: 65, flow: [0, -3.4, 0], top: 0 },
+  { id: 'circumpolar', name: 'The Circumpolar', sub: 'The great current. Carrying you east', a: [-1700, 2230], b: [2000, 2230], r: 250, flow: [3.2, 0, 0] },
   { id: 'maelstrom', name: 'The Maelstrom', sub: 'Round and down. Swim hard', x: -520, z: 1240, r: 120, spin: 6.2, pull: 1.6, down: 2.6, top: 0 },
 ];
+const RIVER_FLOW = { id: 'river', name: 'Tumblewater', sub: 'White water. Keep her straight', river: true };
 /** The flow at a point. out: {x, y, z, k (0 to 1, how much of it), c (the current or null)}. */
 export function current(x, y, z, out) {
   out.x = out.y = out.z = out.k = 0; out.c = null;
+  const r = streamAt(x, z);      // the river has a current of its own, high above the sea's
+  if (r && y > r.y - r.deep - 1.5 && y < r.y + 2) { const k = 0.4 + 0.6 * r.k; out.x = r.ux * r.speed * k; out.z = r.uz * r.speed * k; out.k = 1; out.c = RIVER_FLOW; return out; }
   for (const c of CURRENTS) {
     let k;
     if (c.a) {                                                                  // a band: how far off its middle line
@@ -89,6 +108,7 @@ export const SEA_GLSL = /* glsl */`
 float seaAmp(vec2 p) {
   float amp = ${f(EASY)}, k;
 ${ROUGH.map((q) => `  k = 1. - smoothstep(${f(q.r * 0.66)}, ${f(q.r)}, distance(p, vec2(${f(q.x)}, ${f(q.z)}))); amp = max(amp, ${f(EASY)} + ${f(q.amp - EASY)} * k);`).join('\n')}
+  k = smoothstep(0., ${f(DRAKE.edge)}, min(min(p.x - ${f(DRAKE.x0)}, ${f(DRAKE.x1)} - p.x), min(p.y - ${f(DRAKE.z0)}, ${f(DRAKE.z1)} - p.y))); amp = max(amp, ${f(EASY)} + ${f(DRAKE.amp - EASY)} * k);
 ${CALM.map((q) => `  amp *= 1. - .93 * (1. - smoothstep(${f(q.r * 0.66)}, ${f(q.r)}, distance(p, vec2(${f(q.x)}, ${f(q.z)}))));`).join('\n')}
   return amp;
 }

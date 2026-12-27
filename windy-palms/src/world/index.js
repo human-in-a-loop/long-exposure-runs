@@ -1,5 +1,6 @@
 // Builds the whole city: runs every part, then hands triangles to the renderer and the physics.
 import { swell } from './seas.js';
+import { streamAt } from './stream.js';
 import { Builder } from './kit.js';
 import { PARTS } from './parts.js';
 import { BOUNDS, WATER_Y, BEACH, RIVER } from './layout.js';
@@ -9,8 +10,8 @@ import { CollisionWorld } from '../core/collision.js';
 export const SEA = [
   { x0: BOUNDS[0] - 40, x1: BEACH.x1, z0: BOUNDS[1], z1: BOUNDS[3], y: WATER_Y },
   // the open ocean on every side; the island stands up out of it
-  { x0: -3600, x1: BOUNDS[0] - 40, z0: -3600, z1: 3600, y: WATER_Y }, { x0: BOUNDS[0] - 40, x1: BOUNDS[2], z0: -3600, z1: BOUNDS[1], y: WATER_Y },
-  { x0: BOUNDS[0] - 40, x1: BOUNDS[2], z0: BOUNDS[3], z1: 3600, y: WATER_Y }, { x0: BOUNDS[2], x1: 3600, z0: -3600, z1: 3600, y: WATER_Y },
+  { x0: -3900, x1: BOUNDS[0] - 40, z0: -4000, z1: 4600, y: WATER_Y }, { x0: BOUNDS[0] - 40, x1: BOUNDS[2], z0: -4000, z1: BOUNDS[1], y: WATER_Y },
+  { x0: BOUNDS[0] - 40, x1: BOUNDS[2], z0: BOUNDS[3], z1: 4600, y: WATER_Y }, { x0: BOUNDS[2], x1: 4300, z0: -4000, z1: 4600, y: WATER_Y },
   { x0: RIVER.x0, x1: RIVER.x1, z0: RIVER.z0 + RIVER.walkW, z1: RIVER.z1 - RIVER.walkW, y: WATER_Y },
 ];
 
@@ -31,7 +32,7 @@ export async function buildWorld({ only, onProgress, strict = false, extra = [] 
   }
   for (const fn of extra) fn(b);
   if (onProgress) await onProgress(list.length / (list.length + 2), 'Setting the concrete');
-  const world = new CollisionWorld(); world.setGeometry(b.collision()); world.setEdges(b.edges); world.setGuides(b.guides); world.waters = b.waters; world.seaT = 0; world.swell = (x, z) => swell(x, z, world.seaT);
+  const world = new CollisionWorld(); world.setGeometry(b.collision()); world.setEdges(b.edges); world.setGuides(b.guides); world.waters = b.waters; world.stream = streamAt; world.seaT = 0; world.swell = (x, z) => swell(x, z, world.seaT);
   if (onProgress) await onProgress((list.length + 1) / (list.length + 2), 'Switching on the lights');
   const chunks = b.chunks(), h = {}; b.spawns.sort((p, q) => p.order - q.order);
   const groundAt = (x, z, from = 400) => (world.raycast(x, from + 0.2, z, 0, -1, 0, 80, h) ? h.y : Math.max(world.waterAt(x, z), WATER_Y));

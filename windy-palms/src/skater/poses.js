@@ -8,6 +8,7 @@ import { DECK, deckY } from './board.js';
 import { stride } from '../core/foot.js';
 import { gait, spring } from '../core/ride.js';
 import { DEPTH } from '../core/swim.js';
+import { hullOf } from '../core/hulls.js';
 
 const names = [
   'hx', 'hh', 'hz', 'hyaw', 'hpitch', 'hroll', 'cyaw', 'cpitch', 'croll', 'lyaw', 'lpitch', 'lroll', 'leanx', 'leanz',      // hips (hh: height in leg lengths), chest over hips, gaze, whole-body lean
@@ -188,7 +189,7 @@ export class Poser {
     } else if (live && !air && !v.swim && !v.mount) {       // soles follow the slope
       const sz = -(n[0] * f[0] + n[2] * f[2]) / Math.max(0.35, n[1]), sx = -(n[0] * f[2] - n[2] * f[0]) / Math.max(0.35, n[1]) * m; for (const i of [C.lx, C.rx]) { G[i + 1] += clamp(sz * G[i + 2] + sx * G[i], -0.24, 0.24); G[i + 4] -= clamp(Math.atan(sz), -0.6, 0.6) * (1 - this.slip) * 0.8; } G[C.hpitch] += clamp(sz, -0.5, 0.7) * 0.22; G[C.hh] -= Math.abs(clamp(sz, -0.6, 0.6)) * 0.05;
     }
-    const step = (n, on, r) => (this[n] = this.fresh ? +on : (this[n] || 0) + (on - (this[n] || 0)) * r); if (step('wet', live && v.swim && !v.climb ? 1 : 0, 0.13) > 0.01) this._swim(this.wet, v, sp, ph, t); if (live && v.mount) this.seat = v.kind; if (step('sit', live && v.mount ? 1 : 0, 0.2) > 0.01) { if (this.seat === 'horse' || !this.seat) this._ride(this.sit, v, t); else if (this.seat === 'glider' || this.seat === 'jet') this._glide(this.sit, v, t); else this._drive(this.sit, v, t); }
+    const step = (n, on, r) => (this[n] = this.fresh ? +on : (this[n] || 0) + (on - (this[n] || 0)) * r); if (step('wet', live && v.swim && !v.climb ? 1 : 0, 0.13) > 0.01) this._swim(this.wet, v, sp, ph, t); if (live && v.mount) this.seat = v.kind; if (step('sit', live && v.mount && !v.ashore ? 1 : 0, 0.2) > 0.01) { if (this.seat === 'surf') this._surf(this.sit, v, t); else if (this.seat === 'horse' || !this.seat) this._ride(this.sit, v, t); else if (this.seat === 'glider' || this.seat === 'jet') this._glide(this.sit, v, t); else this._drive(this.sit, v, t); }
     this.T = T; for (let i = 0; i < N; i++) T[i] += (G[i] - T[i]) * k;
   }
   /** Arms are posed from the shoulders' own tilt: this asks for a hand by the world's up and forward instead. */
@@ -224,11 +225,19 @@ export class Poser {
     }
     H[C.flare] = 0; for (let i = 0; i < N; i++) G[i] += (H[i] - G[i]) * k;
   }
+  /** Side on and low over the board, arms out for balance; lower still when the wave has them. */
+  _surf(k, v, t) {
+    const H = _w, { G } = this, live = !!v.mount; H.set(G); if (live) { this.up0 = v.surfing; this.whl = (this.whl || 0) + (v.wheel - (this.whl || 0)) * 0.2; }
+    const w = this.whl || 0, up = this.up0 ? 1 : 0, b = Math.sin(t * 2.3) * 0.015, top = 0.12 - DECK.top;
+    H[C.hx] = 0.02; H[C.hh] = (top + lerp(0.82, 0.64, up) + b) / this.leg; H[C.hz] = -0.02; H[C.hyaw] = -1.2; H[C.hpitch] = 0.2 + 0.1 * up; H[C.hroll] = w * 0.16; H[C.cyaw] = -0.12; H[C.cpitch] = 0.18 + 0.12 * up; H[C.croll] = w * 0.24; H[C.lyaw] = 1.2; H[C.lpitch] = -0.08; H[C.lroll] = 0; H[C.leanx] = H[C.leanz] = 0;
+    for (const [a, s] of [['l', 1], ['r', -1]]) { H[C[a + 'x']] = -0.01; H[C[a + 'y']] = top; H[C[a + 'z']] = s * 0.38; H[C[a + 'yw']] = s > 0 ? -1.2 : -1.55; H[C[a + 'pt']] = 0; H[C[a + 'rl']] = 0; this._hand(H, a, 0.62, -0.22 - 0.1 * s * w + b * 4, s > 0 ? 0.12 : -0.08, 0.45 * (H[C.hpitch] + H[C.cpitch])); H[C[a + 'e']] = 0.22; H[C[a + 'curl']] = 0.6; }
+    H[C.flare] = 0.3 * up; for (let i = 0; i < N; i++) G[i] += (H[i] - G[i]) * k;
+  }
   /** Behind the wheel or at the stick: sat back, feet forward, hands busy. */
   _drive(k, v, t) {
-    const H = _w, { G } = this, on = this.seat === 'squid', boat = on || this.seat === 'boat', car = boat || this.seat === 'car', m = car && !boat ? (v.goofy ? -1 : 1) : 0, live = !!v.mount; H.set(G); if (live) { this.whl = (this.whl || 0) + (v.wheel * (v.goofy ? -1 : 1) - (this.whl || 0)) * 0.3; this.hv = car && !boat ? spring(v) : 0; } const w = this.whl || 0, up = this.hv || 0, x = car ? 0.38 * m : 0, seat = on ? 1.82 : boat ? 0.66 : car ? 0.55 : 1.09, b = Math.sin(t * 1.9) * 0.012;
+    const H = _w, { G } = this, on = this.seat === 'squid', boat = on || this.seat === 'boat', car = boat || this.seat === 'car', m = car && !boat ? (v.goofy ? -1 : 1) : 0, live = !!v.mount; H.set(G); if (live) { this.whl = (this.whl || 0) + (v.wheel * (v.goofy ? -1 : 1) - (this.whl || 0)) * 0.3; this.hv = car && !boat ? spring(v) : 0; } const hull = boat && !on && live ? hullOf(v) : null; if (hull) this.hs = hull.paddles ? 0.2 : 0.66; const w = this.whl || 0, up = this.hv || 0, x = car ? 0.38 * m : 0, pad = boat && !on && hull?.paddles ? 1 : 0, stroke = (v.walk || 0) * Math.PI * 2, seat = on ? 1.82 : boat ? (this.hs ?? 0.66) : car ? 0.55 : 1.09, b = Math.sin(t * 1.9) * 0.012;
     H[C.hx] = x; H[C.hh] = (seat - DECK.top + up) / this.leg; H[C.hz] = car ? -0.2 : 0.2; H[C.hyaw] = 0; H[C.hpitch] = -0.2; H[C.hroll] = 0; H[C.cyaw] = 0; H[C.cpitch] = 0.06 + b; H[C.croll] = w * 0.12; H[C.lyaw] = -w * 0.35 + (Math.abs(v.pace) < 1 ? Math.sin(t * 0.43) * 0.45 : 0); H[C.lpitch] = car ? 0.06 : 0.14; H[C.lroll] = w * 0.08; H[C.leanx] = H[C.leanz] = 0;
-    for (const [a, s] of [['l', 1], ['r', -1]]) { H[C[a + 'x']] = x + s * 0.11; H[C[a + 'y']] = (on ? 1.5 : boat ? 0.4 : car ? 0.3 : 0.78) - DECK.top + up; H[C[a + 'z']] = car ? 0.5 : 0.76; H[C[a + 'yw']] = s * 0.12; H[C[a + 'pt']] = -0.45; H[C[a + 'rl']] = 0; const q = car ? w * 0.2 * s : 0; this._hand(H, a, car ? -0.08 : -0.1, car ? -0.27 - q : -0.42, car ? 0.66 : 0.6, 0.45 * (H[C.hpitch] + H[C.cpitch])); H[C[a + 'e']] = 0.3; H[C[a + 'curl']] = 1.15; } H[C.flare] = 0;
+    for (const [a, s] of [['l', 1], ['r', -1]]) { H[C[a + 'x']] = x + s * 0.11; H[C[a + 'y']] = (on ? 1.5 : boat ? 0.4 : car ? 0.3 : 0.78) - DECK.top + up; H[C[a + 'z']] = car ? 0.5 : 0.76; H[C[a + 'yw']] = s * 0.12; H[C[a + 'pt']] = -0.45; H[C[a + 'rl']] = 0; const q = car ? w * 0.2 * s : 0; const dig = pad ? Math.sin(stroke + (s > 0 ? 0 : Math.PI)) : 0; this._hand(H, a, pad ? 0.08 : car ? -0.08 : -0.1, pad ? -0.3 - 0.22 * dig : car ? -0.27 - q : -0.42, pad ? 0.56 + 0.16 * Math.cos(stroke + (s > 0 ? 0 : Math.PI)) : car ? 0.66 : 0.6, 0.45 * (H[C.hpitch] + H[C.cpitch])); H[C[a + 'e']] = 0.3; H[C[a + 'curl']] = 1.15; } H[C.flare] = 0;
     for (let i = 0; i < N; i++) G[i] += (H[i] - G[i]) * k;
   }
   /** In the saddle: seat follows the back, stirrups follow the ribs, hands stay at the reins. */

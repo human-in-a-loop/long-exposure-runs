@@ -46,7 +46,11 @@ import { Tribes } from './life/tribes.js';
 import { SeaFloor } from './life/floor.js';
 import { Ocean, LOG, SPECIES } from './life/ocean.js';
 import { placeAt } from './world/seafloor.js';
+import { moodAt, inDrake, WAVE_YAW } from './world/seas.js';
 import { v3 } from './core/math.js';
+import { Snakes } from './core/snakes.js';
+import { SnakeView } from './life/snakes.js';
+import { RiverView } from './life/river.js';
 
 const _ground = {};
 const DEFAULTS = { time: 'golden', look: null, top: 'holiday', goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, whales: true, chaos: true, sharks: true, tsunami: true, tips: true, buzz: true };
@@ -68,7 +72,7 @@ class Game {
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
     this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: OCEAN, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy, swims: true });
     this.body = new SkaterView(this.r, this.world, { look: this.settings.look, top: this.settings.top }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.enable(this.settings.traffic); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r); this.horses = new Horses(this.world, this.life); this.rides = new Rides(this.world, this.life, d.pads); this.whales = new Whales(this.world, { chunks: d.chunks, bounds: BOUNDS }); this.whales.on = this.settings.whales; this.whaleView = new WhaleView(); this.r.scene.add(this.whaleView.batch.mesh, this.whaleView.ruins.mesh); this.whaleView.holes = this.whales.craters.list; this.life.sea = this.whaleView; this.life.pod = this.whales; this.sk.steeds = [...this.horses.list, ...this.rides.list];
-    this.tribes = new Tribes(this.r.scene, this.world); this.sealife = new SeaLife(this.world, this.r.scene); this.deep = new Deep(this.r.scene); this.floor = new SeaFloor(this.r.scene); this.ocean = new Ocean(this.r.scene); this.hunters = new Predators(); this.hunterView = new PredatorView(this.r.scene); this.tsunami = new Tsunami(this.world, this.r.scene); this.fishing = new Fishing(this.world, this.r.scene, d.pads, this.records, (e) => this._fishing(e), this.sealife); this.spear = new Spear([this.sealife, this.ocean], this.hunters); this.spearView = new SpearView(this.r.scene); this.gear = new Gear(d.pads, ISLES); this.gearView = new GearView(this.r.scene, this.gear.list); this.chaos = new Chaos(this.world, { bounds: BOUNDS, whales: this.whales }); this.chaos.on = this.settings.chaos; this.mayhem = new MayhemView(); this.mayhem.chaos = this.chaos; this.r.scene.add(...this.mayhem.meshes); this.life.extra = this.chaos;
+    this.tribes = new Tribes(this.r.scene, this.world); this.river = new RiverView(this.r.scene); this.snakes = new Snakes(this.world); this.snakeView = new SnakeView(this.r.scene, this.snakes.list.length); this.sealife = new SeaLife(this.world, this.r.scene); this.deep = new Deep(this.r.scene); this.floor = new SeaFloor(this.r.scene); this.ocean = new Ocean(this.r.scene); this.hunters = new Predators(); this.hunterView = new PredatorView(this.r.scene); this.tsunami = new Tsunami(this.world, this.r.scene); this.fishing = new Fishing(this.world, this.r.scene, d.pads, this.records, (e) => this._fishing(e), this.sealife); this.spear = new Spear([this.sealife, this.ocean], this.hunters); this.spearView = new SpearView(this.r.scene); this.gear = new Gear(d.pads, ISLES); this.gearView = new GearView(this.r.scene, this.gear.list); this.chaos = new Chaos(this.world, { bounds: BOUNDS, whales: this.whales }); this.chaos.on = this.settings.chaos; this.mayhem = new MayhemView(); this.mayhem.chaos = this.chaos; this.r.scene.add(...this.mayhem.meshes); this.life.extra = this.chaos;
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.rec = new Replay(this.sk, this.world); this.goals = new Dares(this.records.dares);
     d.b = null;                                             // the builder's own copy of the city is no longer needed: tens of megabytes on a phone
@@ -102,6 +106,19 @@ class Game {
   _isles(dt) {
     const T = this.tribes; T.step(dt, this.sk);
     for (const e of T.drain()) { this.ui.event(e); if (e.type === 'lava' || e.type === 'geyser') { this.audio.event({ type: 'boing', speed: 30 }, this.view); this.cam.kick(1); if (this.settings.buzz) buzz('heavy'); } }
+  }
+  /** Red Kite Mesa's rattlers. */
+  _snakes(dt) {
+    for (const e of this.snakes.update(dt, this.sk)) { this.ui.event(e); this.audio.event(e.type === 'snakebite' ? { type: 'boing', speed: 20 } : e, this.view); if (e.type === 'snakebite') { this.cam.kick(1.1); if (this.settings.buzz) buzz('heavy'); } }
+  }
+  /** Down in the Drake it blows: spray off every crest, gusts that shove the picture, and now and then one big one. */
+  _drake(dt) {
+    const p = this.view.p; if (!inDrake(p[0], p[2]) || p[1] > 60 || p[1] < WATER_Y - 4) { this.gale = 0; return; }
+    this.gale = (this.gale || 0) + dt; if ((this.scud = (this.scud || 0) - dt) <= 0) {
+      this.scud = 0.09; const x = p[0] + (Math.random() - 0.5) * 70 - Math.sin(WAVE_YAW) * 18, z = p[2] + (Math.random() - 0.5) * 70 - Math.cos(WAVE_YAW) * 18;
+      this.fx.p.burst('splash', [x, this.world.waterAt(x, z) + 0.6, z], [Math.sin(WAVE_YAW) * 17, 3.5, Math.cos(WAVE_YAW) * 17], 3, { spread: 4, up: 3, size: 2.2 }); if (Math.random() < 0.03) this.cam.kick(0.35);
+    }
+    if (this.gale > (this.rogueAt || 22) && this.settings.tsunami && this.tsunami.rogue(p, WAVE_YAW)) { this.gale = 0; this.rogueAt = 40 + Math.random() * 40; }
   }
   _tsunami(dt) {
     const T = this.tsunami, sk = this.sk; T.on = this.settings.tsunami && !this.ui.tutor?.step?.side; T.update(dt, sk, this.r.camera.position, this.fx.p, this.life.traffic);
@@ -165,7 +182,7 @@ class Game {
   /** Straight up to a helipad, the tallest first and the next one along each time after. */
   toRoof() { const all = [...this.data.pads].sort((a, b) => b.p[1] - a.p[1]); if (!all.length) return null; this.roof = ((this.roof ?? -1) + 1) % all.length; const q = all[this.roof], p = [q.p[0] + 2, q.p[1], q.p[2] + 1.5]; this.place({ p, yaw: Math.atan2(q.p[0] - (q.r - 5.2) - p[0], q.p[2] - 1.5 - p[2]), foot: true }); return q; }
   /** The same for the nearest 'car' or 'heli'. */
-  toRide(kind) { const h = this.rides.nearest(this.view.p, this.view.mount, kind); if (h) this.place({ ...this.rides.beside(h), foot: true }); return h; }
+  toRide(kind) { const horse = this.horses.get(kind), h = horse || this.rides.get(kind) || this.rides.nearest(this.view.p, this.view.mount, kind); if (h) this.place({ ...(horse ? this.horses : this.rides).beside(h), foot: true }); return h; }
   /** The colossal squid. It comes up under you if you are in the sea over that side already; otherwise you are taken out to meet it. You climb straight on. */
   summonSquid() {
     const v = this.view, p = v.p; if (v.kind === 'squid' && v.mount) return false;
@@ -230,7 +247,7 @@ class Game {
     this._blend(this.acc / STEP);
     this._plunge(); const v = this.view; if (v.mode === 'bail' && this.body.settled(v) && (v.bailT > 2.6 || (v.bailT > 0.7 && this.ui.wantsUp()))) this.stand();
     this.combo.tick(dt * this.slow, v.mode === 'grind' || v.manual || v.tow || v.slide || v.wallride || v.mode === 'air' || v.groundT < 0.15); this.records.topSpeed = Math.max(this.records.topSpeed, v.mode === 'bail' || v.mode === 'foot' ? 0 : v.speed);
-    this._whales(dt * this.slow); this._chaos(dt * this.slow); this._tsunami(dt * this.slow); this._isles(dt * this.slow); this._area(dt); if ((this.saveT += dt) > 15) { this.saveT = 0; this.save(); }
+    this._whales(dt * this.slow); this._chaos(dt * this.slow); this._tsunami(dt * this.slow); this._isles(dt * this.slow); this._snakes(dt * this.slow); this._drake(dt * this.slow); this._area(dt); if ((this.saveT += dt) > 15) { this.saveT = 0; this.save(); }
   }
   stand() { this.sk.respawn('here'); this._events(); this._jumped(); }
   /** The skater is somewhere new: forget the motion so far and look at them afresh. */
@@ -259,7 +276,7 @@ class Game {
   }
   /** Name the stretch of sea you are on or in, and the layer you sink into. */
   _waters() {
-    const v = this.view, p = v.p, squid = v.kind === 'squid' && !!v.mount, wet = !!v.swim || squid || v.kind === 'boat' && !!v.mount, at = wet ? placeAt(p[0], p[2]) : null;
+    const v = this.view, p = v.p, squid = v.kind === 'squid' && !!v.mount, wet = !!v.swim || squid || v.kind === 'boat' && !!v.mount, at = wet ? placeAt(p[0], p[2]) || moodAt(p[0], p[2]) : null;
     if (!wet) this.sea = null; else if (at && at !== this.sea) { this.sea = at; this.ui.event({ type: 'place', name: at.name, sub: v.dive || squid ? at.sub : 'Right underneath you. Dive and look' }); }
     const L = (v.dive || squid) && this.floor.water.k > 0.7 ? this.floor.water.layer : null; if (L && L !== this.layer) { this.layer = L; this.ui.event({ type: 'place', name: L.name, sub: 'The water changes here' }); } else if (!v.dive && !squid) this.layer = null;
   }
@@ -268,7 +285,7 @@ class Game {
     const v = this.view, live = this.state === 'play' ? dt * this.slow : 0; this.body.update(live, v); this.spearView.update(v, this.body); this.horses.update(live || (this.state === 'title' ? dt : 0), v); this.rides.update(live, v); this.life.update(this.state === 'pause' ? 0 : dt * this.slow, v); if (live > 0) this.life.note(this.rec.clock(this.acc / STEP)); this.locals.update(live, this.acc / STEP, v, this.r.camera); this.fx.update(live, v); this.sealife.update(this.state === 'pause' ? 0 : dt * this.slow, this.r.camera.position, v.p, this.r.particles); this.fishing.update(this.state === 'play' ? dt * this.slow : 0, v, this.state === 'play' || this.state === 'pause');
     if (this.state === 'title' && !this.freeCam) this._attract(dt); else if (!this.freeCam) this.cam.update(this.state === 'pause' ? 0 : dt * this.slow, v, { focus: v.mode === 'bail' ? this.body.focus : null, portrait: this.portrait });
     this.audio.update(dt, v, this); this.ui.frame(dt, v); this.still = this.state === 'pause' && !this.freeCam ? this.still + 1 : 0;
-    this.tribes.update(live, this.r.camera.position, v.p, this.sk.speed); this._sea(live, v);
+    this.tribes.update(live, this.r.camera.position, v.p, this.sk.speed); this.snakeView.update(this.r.camera.position, this.snakes.list); if (this.river.update(live, this.r.camera.position, this.fx.p)) this.ui.root?.classList.add('drenched'); else if (!this.tsunami.drenched) this.ui.root?.classList.remove('drenched'); this._sea(live, v);
     if (!(this.still > 3)) this.r.render(dt, _p(v.mode === 'bail' ? this.body.focus || v.p : v.p));      // the picture under the menu stays as it is, and the phone cool
   }
   /** Under the water: the light, the floor, and whoever is swimming about on it. */

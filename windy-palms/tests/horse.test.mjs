@@ -9,7 +9,7 @@ import { HORSES, Horses } from '../src/horses.js';
 import { SkaterView, LOOKS } from '../src/skater/index.js';
 import { B } from '../src/skater/rig.js';
 import { buildWorld } from '../src/world/index.js';
-import { BOUNDS } from '../src/world/layout.js';
+import { OCEAN } from '../src/world/layout.js';
 import { DARES } from '../src/dares.js';
 
 const ground = (b, s = 300) => b.quad([-s, 0, s], [s, 0, s], [s, 0, -s], [-s, 0, -s], { mat: MAT.CONCRETE });
@@ -46,7 +46,8 @@ const d = await buildWorld({}), life = { r: { scene: { add() {} } } };
 test('every horse stands on level ground in the open, and one can be ridden away from there', () => {
   const H = new Horses(d.world, life); assert.equal(H.list.length, HORSES.length); assert.equal(new Set(HORSES.map((h) => h.id)).size, HORSES.length); assert.ok(H.batch.tris < 3000, `${H.batch.tris} triangles each`);
   for (const h of H.list) {
-    const s = new Skater(d.world, { swims: true, bounds: BOUNDS, lifts: d.lifts, steeds: H.list }), b = H.beside(h); s.reset(b.p, b.yaw); assert.ok(Math.abs(s.p[1] - h.p[1]) < 0.6, `${h.id}: beside it at ${s.p[1]}, not ${h.p[1]}`); assert.ok(s.p[1] > d.world.waterAt(s.p[0], s.p[2])); run(s, 0.2, (n, q, i) => { i.hop = n === 0; }); const e = up(s); assert.equal(e.of('mount')[0]?.id, h.id, `${h.id} cannot be mounted`);
+    if (h.wild) h.tamed = true;      // the bucking is tried in wilds.test.mjs; this is about where they stand
+    const s = new Skater(d.world, { swims: true, bounds: OCEAN, lifts: d.lifts, steeds: H.list }), b = H.beside(h); s.reset(b.p, b.yaw); assert.ok(Math.abs(s.p[1] - h.p[1]) < 0.6, `${h.id}: beside it at ${s.p[1]}, not ${h.p[1]}`); assert.ok(s.p[1] > d.world.waterAt(s.p[0], s.p[2])); run(s, 0.2, (n, q, i) => { i.hop = n === 0; }); const e = up(s); assert.equal(e.of('mount')[0]?.id, h.id, `${h.id} cannot be mounted`);
     let far = 0; for (const yaw of [0, 1.57, 3.14, -1.57]) { const from = [...s.p]; run(s, 1.6, (n, q, i) => { i.my = 1; i.yaw = yaw; if (q.mode === 'foot') far = Math.max(far, Math.hypot(q.p[0] - from[0], q.p[2] - from[2])); }); if (far > 6) break; } assert.ok(far > 6, `${h.id} is stuck: ${far}`); h.p = [...H.home.get(h.id).p];
   }
 });

@@ -26,9 +26,9 @@ export class Gear {
     if (!inside) { this.wait = 0; this.armed = true; }
   }
   _fire(s, R) {
-    const I = R.aim, [x, y, z] = R.cannon, dx = I.x - x, dz = I.z - z, d = Math.hypot(dx, dz) || 1, vh = Math.max(60, Math.min(140, d / 13));
+    const I = R.aim, [x, y, z] = R.cannon, dx = I.x - x, dz = I.z - z, d = Math.hypot(dx, dz) || 1, vh = Math.max(60, Math.min(190, d / 13));
     copy(s.p, [x, y + 1.2, z]); set(s.f, dx / d, 0, dz / d);
-    if (!s.fling(dx / d * vh, y < 250 ? UP + 18 : UP, dz / d * vh)) return;     // the lower roofs need the extra charge
+    if (!s.fling(dx / d * vh, (y < 250 ? UP + 18 : UP) + Math.max(0, d - 2000) / 55, dz / d * vh)) return;     // the lower roofs and the far islands need the extra charge
     s.shot = { x: I.x, z: I.z, r: I.r * 0.45, vh, t: 0, name: I.name }; s.emit('cannon', { p: v3(x, y + 1.2, z), name: I.name });
   }
   _show(dt, s) {
