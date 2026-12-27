@@ -3,7 +3,7 @@
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 6;
+export const NEWS_AT = 7;
 
 export const NEWS = [
   { group: 'Make a friend', items: [
@@ -44,6 +44,7 @@ export const NEWS = [
     { title: 'Little Moon', text: 'Low gravity, big jumps, mind the edge.', go: { spawn: 'moon-pad' } },
   ] },
   { group: 'Under the sea', items: [
+    { title: 'Cogwater Deep', text: 'Sunken clockworks. Ride the cogs; the great clock keeps your time of day.', go: { dive: 'cogwater' } },
     { title: 'Brinewell Funfair', text: 'A drowned fair: ride the big wheel and the seahorses.', go: { dive: 'funfair' } },
     { title: 'Old Windy', text: 'The part of town that went for a swim.', go: { dive: 'drowned' } },
     { title: 'The Glow Gardens', text: 'Everything here grew its own night light.', go: { dive: 'glow' } },
@@ -58,6 +59,7 @@ export const NEWS = [
     { title: 'Buried treasure', text: 'Bottles bob in the sea, the first just off this dock. Each one marks a stash.', go: { spawn: 'race-harbour' } },
   ] },
   { group: 'Cause some trouble', items: [
+    { title: 'Loose cogs', text: 'The clockworks are coming apart overhead.', go: { chaos: 'cogs' } },
     { title: 'Pie fight', text: 'Pies over the wall. Some of them are cherry.', go: { chaos: 'pies' } },
     { title: 'Strike!', text: 'Ten giant pins ahead and a ball the size of a shed behind you.', go: { chaos: 'bowling' } },
     { title: 'Piñata', text: 'Jump into it three times and it rains sweets.', go: { chaos: 'pinata' } },

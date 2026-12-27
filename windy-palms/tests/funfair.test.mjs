@@ -27,6 +27,15 @@ test('a diver in a cabin goes round with the big wheel', () => {
   assert.ok(Math.hypot(now[0] - at[0], now[1] - at[1]) > 6, 'the wheel did not turn'); assert.ok(q);
 });
 
+test('the wheel carries you by the clock it is drawn with, however late the fair was built', () => {
+  const { places, q } = build(), hub = seabed(P.x + WHEEL.x, P.z + WHEEL.z) + 22.5, eye = { x: 0, y: 5, z: 0 };
+  const at = cabinAt(2, 300, hub), sk = diver(P.x + at[0], at[1] - 1.9, P.z + at[2]), c = { sk, sound: () => {}, toast: () => {}, shake: () => {} };
+  const see = (t) => { for (const f of q.kit.lives) f(1 / 60, t, { eye, p: sk.p, sk, night: 0 }); };
+  see(300); places.step(1 / 60, c);                                              // the first look sets the clock
+  for (let i = 1; i <= 480; i++) { see(300 + i / 60); places.step(1 / 120, c); places.step(1 / 120, c); }
+  const now = cabinAt(2, 308, hub); assert.ok(Math.hypot(sk.p[0] - P.x - now[0], sk.p[1] - now[1] + 1.9, sk.p[2] - P.z - now[2]) < 0.8, `left behind: ${sk.p.map((v) => v.toFixed(1))}`);
+});
+
 test('and one on a seahorse goes round with the carousel', () => {
   const { places } = build(), floor = seabed(P.x + CAROUSEL.x, P.z + CAROUSEL.z);
   const at = horseAt(3, 0, floor), sk = diver(P.x + at[0], at[1] + 0.6, P.z + at[2]);

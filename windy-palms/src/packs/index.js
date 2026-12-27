@@ -18,6 +18,7 @@ import './deep/wrecks.js';
 import './deep/gillfolk.js';
 import './deep/kelp.js';
 import './deep/funfair.js';
+import './deep/cogwater.js';
 import './chaos/crab.js';
 import './chaos/chickens.js';
 import './chaos/doughrain.js';

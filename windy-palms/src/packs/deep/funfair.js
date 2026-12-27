@@ -244,10 +244,12 @@ export const FUNFAIR = definePlace({
     });
 
     // ---- the rides carry whoever is on them
-    let T = 0;
+    // (the rides are drawn by the frame clock, which has been running since before the place was built: follow it)
+    let T = 0, drawn = null;
+    k.onLife((dt, t) => { drawn = t; });
     const carry = (p, from, to, sk, floorY) => { p[0] += to[0] - from[0]; p[1] += to[1] - from[1]; p[2] += to[2] - from[2]; if (p[1] < floorY) { p[1] = floorY; sk.v[1] = Math.max(sk.v[1], 0); } };
     k.onStep((dt, c) => {
-      const sk = c.sk, p = sk.p; const was = T; T += dt;
+      const sk = c.sk, p = sk.p; const was = T; T = drawn ?? T + dt; if (T < was || T - was > 0.5) return;
       if (!sk.foot?.swim || sk.v[1] > 3) return;
       const px = p[0] - AT.x, pz = p[2] - AT.z;
       for (let i = 0; i < WHEEL.n; i++) {
