@@ -7,6 +7,7 @@ import { DIVES } from '../src/world/seafloor.js';
 import { PLACES, TROUBLES, RIDEKIT } from '../src/packs/registry.js';
 import '../src/packs/index.js';
 import { COURSES } from '../src/races.js';
+import { LOOKS } from '../src/skater/index.js';
 
 const city = (await buildWorld({ strict: true })).spawns;
 const spawns = new Set([...city, ...PLACES.flatMap((p) => p.spawns || [])].map((s) => s.id).concat(COURSES.map((c) => `race-${c.id}`)));
@@ -14,7 +15,7 @@ const dives = new Set([...DIVES, ...PLACES.flatMap((p) => p.dives || [])].map((d
 const items = NEWS.flatMap((g) => g.items);
 
 test('every entry on the list leads somewhere that exists', () => {
-  const lost = items.filter(({ go }) => !(go.spawn ? spawns.has(go.spawn) : go.dive ? dives.has(go.dive) : go.game ? go.game === 'palms' : go.ride ? !!RIDEKIT[go.ride] : !!TROUBLES[go.chaos]));
+  const lost = items.filter(({ go }) => !(go.spawn ? spawns.has(go.spawn) : go.dive ? dives.has(go.dive) : go.game ? go.game === 'palms' : go.ride ? !!RIDEKIT[go.ride] : go.look ? LOOKS.some((l) => l.id === go.look && !l.unlock) : !!TROUBLES[go.chaos]));
   assert.deepEqual(lost.map((n) => n.title), []);
 });
 

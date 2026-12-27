@@ -1,11 +1,16 @@
 // What has been added lately, so that it can be found. Each entry can take you there.
-// go: { spawn } travels to a spot, { dive } goes under, { chaos } sets it off where you are.
+// go: { spawn } travels to a spot, { dive } goes under, { chaos } sets it off where you are, { look } plays as them.
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 8;
+export const NEWS_AT = 9;
 
 export const NEWS = [
+  { group: 'New riders', items: [
+    { title: 'Ria Vale', text: 'Runs on a blade, skates on both.', go: { look: 'ria' } },
+    { title: 'Ohmie', text: 'A robot. Fully charged, mostly.', go: { look: 'ohmie' } },
+    { title: 'Zib', text: 'Visiting from a long way up. Loves the ramps.', go: { look: 'zib' } },
+  ] },
   { group: 'Make a friend', items: [
     { title: 'Biscuit the dog', text: 'Waiting on the plaza. Sniffs out golden doughnuts.', go: { spawn: 'chrome' } },
     { title: 'Mango the parrot', text: 'Flies round you at the pier, and sits on your shoulder when you stop.', go: { spawn: 'pier' } },

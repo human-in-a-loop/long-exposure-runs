@@ -106,6 +106,7 @@ export class Menu {
       if (go.dive) { const s = DIVES.concat(g.places?.dives() || []).find((q) => q.id === go.dive); return s && ['Dive', () => this.ui.diveTo(s)]; }
       if (go.game === 'palms') return g.palms && ['Play', () => this.ui.playPalms()];
       if (go.ride) return RIDEKIT[go.ride] && ['Get one', () => this.ui.toRide(go.ride)];
+      if (go.look) return LOOKS.some((l) => l.id === go.look) && ['Play as', () => { g.set('look', go.look); this.ui.resume(); }];
       return TROUBLES[go.chaos] && ['Start', () => this.ui.causeChaos(go.chaos)];
     };
     const row = (n) => { const t = target(n.go); return t ? h('li', {}, h('span', {}, h('strong', {}, n.title), h('small', {}, n.text)), btn(t[0], t[1], 'go')) : null; };

@@ -1,5 +1,5 @@
-// The six locals: who they are, what they wear and what they ride.
-import { Figure, S, FAB } from './body.js';
+// The locals: who they are, what they wear and what they ride.
+import { Figure, S, FAB, B, SWAP } from './body.js';
 import { hoodie, tee, bowling, puffer, trackTop, holiday, bottoms, dungarees, kneePads, hotdog, HAIR, HATS } from './clothes.js';
 
 export const LOOKS = [
@@ -39,6 +39,52 @@ export const LOOKS = [
     board: { art: 'mustard', a: 0xe0432e, b: 0xffc22e, c: 0x6da544, wheel: 0x6da544, ply: 0xe9b56a, truck: 0xcdd3dc },
     wear(F, top) { top?.(F, { under: true }); hotdog(F, { sausage: 0xc7452f, bun: 0xdf9c4e, crumb: 0xf8dfae, mustard: 0xffc22e }); if (!top) F.bareArm(-0.03, S(0xf8f3e6, FAB.CLOTH, 0.5)); bottoms(F, { c: 0x8c2f28, m: FAB.CLOTH, wide: 0.86, taper: 0.8, stack: 0.8, len: 0.085 }); F.shoes({ up: 0x6da544, toe: 0xffc22e, sole: 0xf6f1e6, stripe: 0xffffff, collar: 0xffc22e, lace: 0xffffff }); F.hands(S(0xffffff, FAB.CLOTH, 0.3), 1.14); },
   },
+  {
+    id: 'ria', name: 'Ria Vale', tag: 'Carbon fibre, zero fear', skin: 0x7a4a30, hair: 0x1c1418, accent: 0x8ee04a,
+    body: { h: 1.03, head: 1.02, leg: 1.04, sh: 1.0, bulk: 1.0, hip: 1.02 }, face: { eye: 0x2a1a14, cheek: 0.9, lash: 1, mouth: { kind: 'grin', w: 0.034, y: -0.55, c: 0x5a2628 } },
+    board: { art: 'flames', a: 0x14221a, b: 0x8ee04a, c: 0xf6f1e6, wheel: 0x8ee04a, ply: 0x2f8a5a, truck: 0xcdd3dc },
+    wear(F, top = tee) {
+      HAIR.bun(F); HATS.band(F, { c: 0x8ee04a, trim: 0xf6f1e6 }); top(F, { c: 0x20252b, trim: 0x8ee04a }); F.bareArm(-0.03);
+      const hem = F.j.thighL[1] - 0.2; bottoms(F, { c: 0x2f8a5a, m: FAB.CLOTH, len: hem, wide: 1.05, trim: 0x8ee04a, pocket: 0x237048 });
+      // one leg runs on a blade: build the pair, keep the left, and fit the right with the blade
+      const first = F.m.parts.length; F.bareLeg(hem + 0.06, [[hem + 0.06, F.skin], [0.2, S(0xf6f1e6, FAB.CLOTH, 0.3)]]); F.shoes({ up: 0x8ee04a, toe: 0xf6f1e6, sole: 0x20252b, lace: 0xf6f1e6 });
+      F.m.parts = F.m.parts.filter((q, i) => i < first || !q.map); blade(F, hem + 0.06);
+    },
+  },
+  {
+    id: 'ohmie', name: 'Ohmie', tag: 'Fully charged. Mostly', skin: 0xaab9c8, hair: 0x56636f, accent: 0x37e0ff,
+    body: { h: 1.0, head: 1.1, sh: 1.1, bulk: 1.1, hip: 1.02 }, neck: 0.036,
+    face: { shades: true, cheek: 0, nose: { w: 0.01, h: 0.012, l: 0.006 }, mouth: { kind: 'smile', w: 0.028, y: -0.6, c: 0x2a3440 }, brow: { tilt: 0, arch: 0, w: 0.003 } },
+    board: { art: 'rings', a: 0x1c2430, b: 0x37e0ff, c: 0xeef2f6, wheel: 0x37e0ff, ply: 0x8a98a8, truck: 0xcdd3dc },
+    wear(F) {
+      const { m, hc, hs, k } = F, H = () => [[B.head, 1]], dark = S(0x1c2430, FAB.METAL, 0.8), top = hc[1] + hs[1];
+      m.tube({ pts: [-0.082, -0.06, -0.03, 0, 0.03, 0.06, 0.082].map((x) => F.onFace(x * k, 0.02, 0.004)), r: 0.022 * k, flat: 0.55, seg: 8, sub: 1, c: dark, skin: H, fwd: [0, 1, 0], ao: false });
+      for (const side of [-1, 1]) {
+        m.ball({ p: F.onFace(0.036 * side * k, 0.02, 0.02), r: [0.013 * k, 0.013 * k, 0.008 * k], seg: 8, rows: 5, c: S(0x9ff4ff, FAB.EYE, 0), skin: H, ao: false });
+        m.ball({ p: [side * hs[0] * 1.04, hc[1] - 0.015 * k, hc[2]], r: [0.02 * k, 0.034 * k, 0.034 * k], seg: 10, rows: 6, c: S(0x56636f, FAB.METAL, 0.7), skin: H });
+      }
+      m.tube({ pts: [[0, top - 0.012, hc[2]], [0, top + 0.09 * k, hc[2] - 0.012]], r: 0.007 * k, seg: 6, sub: 1, c: dark, skin: H, fwd: [0, 0, 1] });
+      m.ball({ p: [0, top + 0.11 * k, hc[2] - 0.012], r: [0.025 * k, 0.025 * k, 0.025 * k], seg: 10, rows: 7, c: S(0xff5a5a, FAB.EYE, 0), skin: H });
+      trackTop(F, { c: 0x45566c, stripe: 0xff8a3d, rib: 0x232c38, zip: 0x37e0ff });
+      bottoms(F, { c: 0x6f8096, m: FAB.METAL, wide: 0.96, taper: 0.84, stripe: 0xff8a3d, stack: 0.3 }); F.shoes({ up: 0x45566c, toe: 0xff8a3d, sole: 0x1c2430, lace: 0x37e0ff });
+    },
+  },
+  {
+    id: 'zib', name: 'Zib', tag: 'Visiting. Loves the ramps', skin: 0x86d466, hair: 0x3f2a70, accent: 0x9b6bff,
+    body: { h: 0.9, head: 1.26, leg: 0.96, torso: 0.94, sh: 0.86, hip: 0.9, bulk: 0.86, arm: 1.06 }, neck: 0.034,
+    face: { eye: 0x241436, cheek: 0.4, jaw: 0.8, nose: { w: 0.008, h: 0.01, l: 0.006 }, mouth: { kind: 'smirk', w: 0.02, y: -0.62, c: 0x2f5a20 }, brow: { tilt: 0.02, arch: 0.09, w: 0.003 } },
+    board: { art: 'dots', a: 0x241436, b: 0x86d466, c: 0xffd45e, wheel: 0x86d466, ply: 0x9b6bff, truck: 0xcdd3dc },
+    wear(F) {
+      const { m, hc, hs, k } = F, H = () => [[B.head, 1]], top = hc[1] + hs[1];
+      for (const side of [-1, 1]) {
+        const tip = [side * 0.1 * k, top + 0.11 * k, hc[2] + 0.01];
+        m.tube({ pts: [[side * 0.04 * k, top - 0.018, hc[2]], [side * 0.065 * k, top + 0.06 * k, hc[2]], tip], r: (t) => 0.012 * k * (1 - t * 0.5), seg: 7, sub: 2, c: S(0x86d466, FAB.SKIN, 0.2), skin: H, fwd: [0, 0, 1] });
+        m.ball({ p: tip, r: [0.026 * k, 0.026 * k, 0.026 * k], seg: 10, rows: 7, c: S(0xffd45e, FAB.EYE, 0), skin: H });
+      }
+      trackTop(F, { c: 0x6a48c0, stripe: 0xd9e2ee, rib: 0x43307e, zip: 0xd9e2ee }); bottoms(F, { c: 0x6a48c0, m: FAB.CLOTH, stripe: 0xd9e2ee, wide: 0.92, taper: 0.8, stack: 0.4 });
+      F.shoes({ up: 0xd9e2ee, toe: 0x9b6bff, sole: 0x43307e, lace: 0x86d466 });
+    },
+  },
   // ------------------------------------------------------------ outfits earned from the passport; they keep their own clothes on
   {
     id: 'cosmo', name: 'Cosmo', tag: 'Been up. Liked it', unlock: { rank: 0.2 }, skin: 0x8d5a3a, hair: 0x1f1a1c, accent: 0xff7a1f,
@@ -65,6 +111,16 @@ export const LOOKS = [
     wear(F) { trackTop(F, { c: 0xe0ac20, stripe: 0xfff4c0, rib: 0x9a7410, zip: 0xfff4c0 }); bottoms(F, { c: 0xe0ac20, m: FAB.CLOTH, stripe: 0xfff4c0, wide: 1.08, taper: 0.9, stack: 0.8 }); F.shoes({ up: 0xf2c02e, toe: 0xfff4c0, sole: 0xfff4e0, stripe: 0x9a7410 }); F.hands(); HAIR.slick(F); HATS.glasses(F, { c: 0xf2c02e, lens: 0x3a2a08, r: 0.038 }); },
   },
 ];
+
+/** A running blade below the right knee, from where the shorts stop: what is left of the thigh, a socket, and the blade. */
+function blade(F, hem) {
+  const { m, j } = F, x = -j.shinL[0], K = j.shinL[1], b = 0.5 + F.bulk * 0.5, carbon = S(0x24262e, FAB.METAL, 0.85), skin = (p) => F.legW(-p[1]).map(([bone, w]) => [SWAP[bone], w]), shin = () => [[B.shinR, 1]], foot = () => [[B.footR, 1]];
+  m.loft({ seg: 12, sub: 2, keys: [[hem, 0.066], [K + 0.12, 0.062], [K + 0.02, 0.054], [K - 0.05, 0.047]].map(([y, r]) => ({ p: [x, y, 0], rx: r * b, rz: r * b, c: F.skin })), skin });
+  m.loft({ seg: 12, sub: 1, capB: 0.02, keys: [[K - 0.035, 0.056], [K - 0.12, 0.05], [K - 0.19, 0.032]].map(([y, r]) => ({ p: [x, y, -0.006], rx: r * b, rz: r * b, c: S(0x8ee04a, FAB.METAL, 0.5) })), skin: shin });
+  m.tube({ pts: [[x, K - 0.17, -0.012], [x, K - 0.3, -0.05], [x, 0.19, -0.085]], r: 0.013, flat: 2.6, seg: 8, sub: 2, c: carbon, skin: shin, fwd: [1, 0, 0] });
+  m.tube({ pts: [[x, 0.2, -0.086], [x, 0.09, -0.08], [x, 0.03, -0.02], [x, 0.016, 0.07], [x, 0.03, 0.17]], r: 0.014, flat: 2.8, seg: 8, sub: 3, c: carbon, skin: foot, fwd: [1, 0, 0] });
+  m.tube({ pts: [[x, 0.008, -0.005], [x, 0.004, 0.07], [x, 0.016, 0.15]], r: 0.006, flat: 6, seg: 8, sub: 2, c: S(0xff6f5e, FAB.RUBBER, 0.2), skin: foot, fwd: [1, 0, 0] });
+}
 
 /** What the player can put on over anybody's trousers. */
 export const TOPS = [{ id: 'holiday', name: 'Holiday shirt', top: holiday }, { id: 'own', name: 'Their own clothes' }];
