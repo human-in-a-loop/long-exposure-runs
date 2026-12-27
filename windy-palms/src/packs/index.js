@@ -39,3 +39,5 @@ import './rides/dirtbike.js';
 import './rides/seaplane.js';
 import './rides/pelican.js';
 import './rides/monster.js';
+import './rides/cannon.js';
+import './rides/bubble.js';

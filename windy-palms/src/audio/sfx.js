@@ -131,6 +131,7 @@ export class Sfx {
       case 'speared': this.hit('slap', { g: 0.4, rate: j * 1.3 }); [2, 5].forEach((n, i) => this.note('ding', n, { g: 0.22, at: 0.08 + i * 0.09, oct: 1 })); break;
       case 'bounced': this.hit('thud', { g: 0.6, rate: 1.4 }); break; case 'startled': this.hit('whoosh', { g: 0.4, rate: 0.6 }); break;
       case 'skyburst': this.hit('whomp', { g: 0.35, rate: j * 1.5 }); for (let i = 0; i < 4; i++) this.note('ding', 2 + i * 2, { g: 0.07, at: 0.08 + i * 0.05, oct: 1 }); break;
+      case 'cannon': this.hit('whomp', { g: 0.9, rate: j * 0.7 }); this.hit('thud', { g: 0.8, rate: j * 0.55 }); this.hit('whoosh', { g: 0.55, rate: j * 0.8, at: 0.07 }); this.hit('boing', { g: 0.2, rate: j * 0.5, at: 0.2 }); break;
       case 'fireworks': this.hit('whoosh', { g: 0.4, rate: 1.6 }); break;
       case 'cannon': this.hit('whomp', { g: 1, rate: 0.55 }); this.hit('thud', { g: 0.8, rate: 0.6 }); this.hit('whoosh', { g: 0.7, rate: 0.6, at: 0.15 }); break;
       case 'boing': this.hit('boing', { g: 0.6, rate: j * 0.8 }); break;
