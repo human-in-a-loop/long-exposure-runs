@@ -223,4 +223,6 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 28p
 .wide .hud:has(.jobbar:not([hidden])) .top { left: calc(var(--l) + 216px); right: calc(var(--r) + 154px); top: var(--t); }
 .jobbar > i { width: 24px; height: 24px; color: var(--mustard); flex: none; } .jobbar > i svg { width: 100%; height: 100%; display: block; } .jobbar b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; } .jobbar small { display: block; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; } .jobbar.hurry small { color: var(--coral); }
 .jobbar .x { flex: none; width: 30px; height: 30px; border: 0; border-radius: 9px; background: var(--ink3); color: var(--paper); padding: 6px; }
+.jobbar.race > i { color: #5dff9a; }
+.jobbar:not([hidden]) ~ .jobbar.race { top: calc(var(--t) + 108px); }
 .look.locked { opacity: .5; border-style: dashed; }

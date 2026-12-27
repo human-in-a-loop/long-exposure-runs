@@ -22,6 +22,8 @@ export const FEATS = [
   { id: 'vert', name: 'Eight metres of air', test: (v, g) => (g.records.bestAir || 0) > 8 },
   { id: 'grinder', name: 'Fifty metre grind', test: (v, g) => (g.records.longGrind || 0) > 50 },
   { id: 'sky-rider', name: 'Rode a sky rail', test: (v, g) => (g.records.skyrides || 0) > 0 },
+  { id: 'gate-runner', name: 'Finished a gate run', test: (v, g) => Object.keys(g.records.races || {}).length > 0 },
+  { id: 'gate-gold', name: 'Gold on a gate run', test: (v, g) => Object.keys(g.records.golds || {}).length > 0 },
   { id: 'courier', name: 'First delivery', test: (v, g) => (g.records.jobs || 0) > 0 },
   { id: 'tycoon', name: 'Five thousand earned', test: (v, g) => (g.records.cash || 0) >= 5000 },
 ];

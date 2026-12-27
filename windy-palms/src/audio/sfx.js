@@ -162,6 +162,10 @@ export class Sfx {
       case 'respawn': this.hit('catch', { g: 0.3, rate: 1.1 }); break;
       case 'lost': this.hit('whoosh', { g: 0.4, rate: 0.7 }); break;
       case 'marker': this.note('ding', 0, { g: 0.2, oct: 1 }); this.note('ding', 3, { g: 0.2, at: 0.08, oct: 1 }); break;
+      case 'skyrail': this.hit('whoosh', { g: 0.55, rate: 0.75 }); this.hit('ding', { g: 0.2 }); break;
+      case 'race-start': this.hit('ding', { g: 0.45, rate: 0.75 }); this.hit('ding', { g: 0.4, rate: 1.12, at: 0.16 }); break;
+      case 'race-gate': this.hit('ding', { g: 0.35, rate: 1 + 0.04 * Math.min(12, e.i) }); break;
+      case 'race-done': this.hit('ding', { g: 0.5 }); this.hit('ding', { g: 0.45, rate: 1.26, at: 0.14 }); this.hit('ding', { g: 0.45, rate: 1.5, at: 0.28 }); if (e.medal === 'gold') this.hit('ding', { g: 0.5, rate: 2, at: 0.46 }); break;
       default:
     }
   }
@@ -182,7 +186,6 @@ export class Sfx {
       case 'knockedOut': this.hit('crunch', { g: 0.6 * near(60), rate: 0.5, pan }); break;
       case 'cheer': rest.cheer = this.t + 1.3; this.hit('cheer', { g: clamp(0.14 + 0.04 * (m.n || 1), 0, 0.42) * near(18), rate: rnd(0.94, 1.07), pan }); break;
       case 'dodge': rest.dodge = this.t + 0.9; this.hit('shout', { g: 0.34 * near(9), rate: rnd(0.78, 1.3), pan }); break;
-      case 'skyrail': this.hit('whoosh', { g: 0.55, rate: 0.75 }); this.hit('ding', { g: 0.2 }); break;
       // island wildlife
       case 'cluck': this.hit('cluck', { g: 0.5 * near(14), rate: rnd(0.9, 1.15), pan }); break;
       case 'oink': this.hit('snort', { g: 0.4 * near(14), rate: rnd(1.3, 1.6), pan }); break;

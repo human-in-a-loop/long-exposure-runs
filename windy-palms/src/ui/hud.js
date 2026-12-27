@@ -12,6 +12,8 @@ const NEAR = { beluga: ['Ride the beluga', 'Press H to ride the beluga', 'RB to 
 NEAR.surf = CRAFT.surf;
 const airWord = (m) => (m >= 14 ? 'Low Orbit' : m >= 9 ? 'Huge Air' : m >= 5.5 ? 'Big Air' : 'Nice Air');
 
+const runTime = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`;
+
 export class Hud {
   constructor(ui) {
     for (const K of Object.values(RIDEKIT)) ICON[K.kind] ||= K.icon;      // the add-on vehicles bring their own
@@ -34,6 +36,8 @@ export class Hud {
     this.top.append(this.offerBox = h('div', { class: 'offer', hidden: true }, h('p', {}, this.offerWho = h('b'), this.offerWhat = h('span'), this.offerNote = h('small')), h('div', { class: 'row' }, take, pass)));
     const stop = h('button', { type: 'button', class: 'x', 'aria-label': 'Give up the delivery', svg: ICON.close }); onTap(stop, () => g.dropJob());
     this.root.append(this.jobBar = h('div', { class: 'jobbar', hidden: true }, this.jobArrow = h('i', { svg: '<svg viewBox="0 0 24 24"><path d="M12 3l7 16-7-4-7 4z" fill="currentColor"/></svg>' }), h('span', {}, this.jobName = h('b'), this.jobMeta = h('small')), stop));
+    const quit = h('button', { type: 'button', class: 'x', 'aria-label': 'Stop this gate run', svg: ICON.close }); onTap(quit, () => g.races?.stop());
+    this.root.append(this.raceBar = h('div', { class: 'jobbar race', hidden: true }, this.raceArrow = h('i', { svg: '<svg viewBox="0 0 24 24"><path d="M12 3l7 16-7-4-7 4z" fill="currentColor"/></svg>' }), h('span', {}, this.raceName = h('b'), this.raceMeta = h('small')), quit));
     this.queue = []; this.shown = 0; this.lastSpeed = -1; this.speedT = 0; this.scoreV = 0; this.dist = 0; this.tier = 0; this.tierT = 0; this.nameT = 0; this.items = [];
   }
   ready() { const g = this.ui.g; this.rampB.hidden = !g.drop || !g.drops?.length; this.repB.hidden = !g.startReplay; this.scoreV = g.combo.total; text(this.score, num(this.scoreV)); this.score.hidden = !this.scoreV; }
@@ -43,6 +47,13 @@ export class Hud {
     this.offerBox.hidden = !o; if (!o) return; const c = o.cargo;
     text(this.offerWho, o.giver === 'Dispatch' ? 'Dispatch: ' : `${o.giver}: `); text(this.offerWhat, `${c.what} to ${o.to.name}. ${distText(o.dist)}, ${clockText(o.secs)}, pays ${o.pay}`); text(this.offerNote, c.note);
     play(this.offerBox, [{ transform: 'translateY(-10px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], 180);
+  }
+  /** The gate run under way, or null. */
+  race(r, p, heading) {
+    this.raceBar.hidden = !r; if (!r) return;
+    this.raceArrow.style.transform = `rotate(${bearingDeg(p, r.to, heading).toFixed(0)}deg)`;
+    const up = Math.round(r.to[1] - p[1] - 1), level = Math.abs(up) > 7 ? ` · ${up > 0 ? 'up' : 'down'} ${Math.abs(up)} m` : '';
+    text(this.raceName, `Gate ${r.i} of ${r.n}`); text(this.raceMeta, `${runTime(r.time)} · gold ${runTime(r.gold)}${level}`); this.raceBar.classList.toggle('hurry', r.time > r.gold);
   }
   /** The delivery under way, or null. p: the player; heading: the camera's. */
   job(j, p, heading) {
@@ -143,6 +154,10 @@ export class Hud {
       case 'cannon': this.banner('area', 'Human cannon', `Next stop: ${e.name}. Pull the chute whenever you like.`); break;
       case 'arrived': this.toast(`Over ${e.name}. Open the chute`, 'map'); break;
       case 'skyrail': this.banner('gap', e.name, e.sub, 2600, 4); break;
+      case 'race-start': this.banner('area', e.name, `Go! Gold under ${runTime(e.gold)}, ${e.by}`, 2600, 4); break;
+      case 'race-done': this.banner('gap', `${e.medal[0].toUpperCase()}${e.medal.slice(1)} · ${runTime(e.time)}`, `${e.name}${e.best ? ' · your best yet' : ''}`, 3600, 6); break;
+      case 'race-off': this.toast('Gate run abandoned', 'flag'); break;
+      case 'race-kind': this.toast(`${e.name ? `${e.name}: ` : ''}Gates count ${e.text}`, 'flag'); break;
       case 'fireworks': this.toast('Fireworks!', 'board'); break; case 'lost': this.toast('That is the edge of the map. Nice try.', 'map'); break;
       case 'hopOff': if (!this.walked) { this.walked = true; this.toast({ keys: 'W A S D to walk, Space to jump, F to get back on', pad: 'A jumps, LB puts you back on the board' }[this.ui.root.dataset.input] || `Drag on the ${g.settings.swap ? 'left' : 'right'} to look, tap there to jump`, 'walk', 'long'); } break;
       case 'mount': this.rode = e.name; if (e.wild) break; if (RIDEKIT[e.kind]) { const K = RIDEKIT[e.kind]; if (!this._once(`ride-${e.kind}`, { keys: K.near[1], pad: K.near[2] }, K.tip || K.near[3], e.kind)) this.toast(e.name, e.kind); break; } if (e.kind === 'surf') { if (!this._once('surfing', { keys: `This is ${e.name}. W A S D to walk and paddle, F to put it down`, pad: `This is ${e.name}. Left stick to walk and paddle, LB puts it down` }, `This is ${e.name}. Walk into the sea, paddle out, and wait for the big wave`, 'wave')) this.toast(e.name, 'wave'); break; }
