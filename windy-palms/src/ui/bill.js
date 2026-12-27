@@ -19,6 +19,8 @@ const LINES = {
   bees: ['Stings, counting (by the dozen)', 'Honey, removal from hair', 'Ointment, bucket', 'Beekeeper, angry, hired'],
   cheese: ['Rind burn', 'Dairy, flattened by', 'Crackers, emotional support', 'Cheese, one wheel, sat on by'],
   serpent: ['Sea serpent spit, rinsing', 'Scales in pockets', 'Lifeguard, very sorry', 'Tooth mark, one large'],
+  bowling: ['Bowling ball, removal of', 'Finger holes, fingers found in', 'Standing in for a pin', 'Shoe rental, overdue'],
+  snow: ['Carrot, removal of', 'Snow, thawing of patient', 'Snowman, damages to', 'Hat, returned'],
   cart: ['Elote, removal of', 'Vendor, compensation to', 'Umbrella, one, bent', 'Tip for the busker'],
   parade: ['Trumpet, removal of', 'Confetti in wound, per piece', 'Marching band, apology to', 'Float fee'],
   trolley: ['Shopping cart, one, rode by', 'Wheel, wobbly, lecture on', 'Coupon for bandages', 'Aisle seat surcharge'],

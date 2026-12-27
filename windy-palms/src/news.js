@@ -45,6 +45,9 @@ export const NEWS = [
     { title: 'Buried treasure', text: 'Bottles bob in the sea, the first just off this dock. Each one marks a stash.', go: { spawn: 'race-harbour' } },
   ] },
   { group: 'Cause some trouble', items: [
+    { title: 'Strike!', text: 'Ten giant pins ahead and a ball the size of a shed behind you.', go: { chaos: 'bowling' } },
+    { title: 'Piñata', text: 'Jump into it three times and it rains sweets.', go: { chaos: 'pinata' } },
+    { title: 'Snow day', text: 'Snowmen with good arms. Skate straight through them.', go: { chaos: 'snow' } },
     { title: 'Parade!', text: 'A marching band and four very large balloons, on the nearest street.', go: { chaos: 'parade' } },
     { title: 'Fireworks Night', text: 'Stand well back. There is nowhere to stand well back.', go: { chaos: 'fireworks' } },
     { title: 'Crabzilla', text: 'Something large and pinchy.', go: { chaos: 'crab' } },
