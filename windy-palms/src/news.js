@@ -3,7 +3,7 @@
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 2;
+export const NEWS_AT = 3;
 
 export const NEWS = [
   { group: 'New islands', items: [
@@ -32,6 +32,7 @@ export const NEWS = [
     { title: 'Little Moon', text: 'Low gravity, big jumps, mind the edge.', go: { spawn: 'moon-pad' } },
   ] },
   { group: 'Under the sea', items: [
+    { title: 'Brinewell Funfair', text: 'A drowned fair: ride the big wheel and the seahorses.', go: { dive: 'funfair' } },
     { title: 'Old Windy', text: 'The part of town that went for a swim.', go: { dive: 'drowned' } },
     { title: 'The Glow Gardens', text: 'Everything here grew its own night light.', go: { dive: 'glow' } },
     { title: 'Ship Graveyard', text: 'Where ships come to have a long lie down.', go: { dive: 'wrecks' } },
