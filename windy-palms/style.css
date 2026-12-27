@@ -225,6 +225,9 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 28p
 .jobbar .x { flex: none; width: 30px; height: 30px; border: 0; border-radius: 9px; background: var(--ink3); color: var(--paper); padding: 6px; }
 .jobbar.race > i { color: #5dff9a; }
 .jobbar:not([hidden]) ~ .jobbar.race { top: calc(var(--t) + 108px); }
+.jobbar.palms > i { color: #ff8fc0; }
+.jobbar:not([hidden]) ~ .jobbar.palms { top: calc(var(--t) + 108px); }
+.jobbar:not([hidden]) ~ .jobbar.race:not([hidden]) ~ .jobbar.palms { top: calc(var(--t) + 160px); }
 .look.locked { opacity: .5; border-style: dashed; }
 .newscard { width: 100%; text-align: left; border: 1px solid var(--ink3); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; background: var(--ink2, transparent); color: var(--paper); }
 .newscard strong { display: block; font: 700 18px/1.1 var(--body); } .newscard small { display: block; font-size: 14px; line-height: 1.15; color: var(--dim); margin-top: 2px; }

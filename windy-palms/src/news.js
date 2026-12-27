@@ -26,6 +26,7 @@ export const NEWS = [
   ] },
   { group: 'Also new', items: [
     { title: 'Street life', text: 'Food carts, buskers who cheer a good trick, and wheelchair skaters out on their laps.', go: { spawn: 'riverwalk' } },
+    { title: 'P-A-L-M-S', text: 'A trick-off with the locals: land what they call, then call your own.', go: { game: 'palms' } },
     { title: 'Gate runs', text: 'Race the clock through glowing rings. Board, car, boat, sky and sea.', go: { spawn: 'race-loop' } },
     { title: 'Buried treasure', text: 'Bottles bob in the sea, the first just off this dock. Each one marks a stash.', go: { spawn: 'race-harbour' } },
   ] },

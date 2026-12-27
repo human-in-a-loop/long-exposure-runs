@@ -83,6 +83,7 @@ export class UI {
   callTsunami() { this.resume(); this.g.callTsunami(); }
   toFront() { this.resume(); this.sound('travel'); this.hud.skipArea = 'Northreach'; this.g.toFront(); }
   causeChaos(id) { this.resume(); this.g.causeChaos(id); }
+  playPalms() { this.resume(); this.g.playPalms(); }
   newJob() { this.resume(); if (this.g.newJob()) this.sound('travel'); }
   nextWeather() { this.resume(); if (this.g.weather.next() === 'clear') this.event({ type: 'note', text: 'Clearing up', icon: 'wave' }); }
   toWater() { this.g.toWater(); this.resume(); this.sound('travel'); this.hud.banner('area', 'Water', 'Walk in and swim.', 2200); }

@@ -38,6 +38,8 @@ export class Hud {
     this.root.append(this.jobBar = h('div', { class: 'jobbar', hidden: true }, this.jobArrow = h('i', { svg: '<svg viewBox="0 0 24 24"><path d="M12 3l7 16-7-4-7 4z" fill="currentColor"/></svg>' }), h('span', {}, this.jobName = h('b'), this.jobMeta = h('small')), stop));
     const quit = h('button', { type: 'button', class: 'x', 'aria-label': 'Stop this gate run', svg: ICON.close }); onTap(quit, () => g.races?.stop());
     this.root.append(this.raceBar = h('div', { class: 'jobbar race', hidden: true }, this.raceArrow = h('i', { svg: '<svg viewBox="0 0 24 24"><path d="M12 3l7 16-7-4-7 4z" fill="currentColor"/></svg>' }), h('span', {}, this.raceName = h('b'), this.raceMeta = h('small')), quit));
+    const forfeit = h('button', { type: 'button', class: 'x', 'aria-label': 'Walk away from this game', svg: ICON.close }); onTap(forfeit, () => g.palms?.stop());
+    this.root.append(this.palmsBar = h('div', { class: 'jobbar palms', hidden: true }, h('i', { svg: ICON.trick }), h('span', {}, this.palmsName = h('b'), this.palmsMeta = h('small')), forfeit));
     this.queue = []; this.shown = 0; this.lastSpeed = -1; this.speedT = 0; this.scoreV = 0; this.dist = 0; this.tier = 0; this.tierT = 0; this.nameT = 0; this.items = [];
   }
   ready() { const g = this.ui.g; this.rampB.hidden = !g.drop || !g.drops?.length; this.repB.hidden = !g.startReplay; this.scoreV = g.combo.total; text(this.score, num(this.scoreV)); this.score.hidden = !this.scoreV; }
@@ -47,6 +49,15 @@ export class Hud {
     this.offerBox.hidden = !o; if (!o) return; const c = o.cargo;
     text(this.offerWho, o.giver === 'Dispatch' ? 'Dispatch: ' : `${o.giver}: `); text(this.offerWhat, `${c.what} to ${o.to.name}. ${distText(o.dist)}, ${clockText(o.secs)}, pays ${o.pay}`); text(this.offerNote, c.note);
     play(this.offerBox, [{ transform: 'translateY(-10px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], 180);
+  }
+  /** The game of P-A-L-M-S under way, or null. */
+  palms(s) {
+    this.palmsBar.hidden = !s; if (!s) { this.palmsKey = ''; return; }
+    const key = `${s.who}|${s.you}|${s.them}|${s.turn}|${s.call}|${s.left}|${s.tries}`; if (key === this.palmsKey) return; this.palmsKey = key;
+    const l = (w) => (w ? w.split('').join('-') : 'clean');
+    text(this.palmsName, `You: ${l(s.you)} · ${s.who}: ${l(s.them)}`);
+    text(this.palmsMeta, s.turn === 'you-copy' ? `Land ${s.call} · ${clockText(s.left)}${s.tries < 2 ? ' · last try' : ''}` : s.turn === 'you-set' ? `Your call. Land any trick · ${clockText(s.left)}` : `${s.who} is trying it...`);
+    this.palmsBar.classList.toggle('hurry', s.turn !== 'think' && s.left <= 6);
   }
   /** The gate run under way, or null. */
   race(r, p, heading) {
