@@ -1,4 +1,4 @@
-// Light, sky and fog shared by every material in the game, and the four times of day.
+// Light, sky and fog shared by every material in the game, and the times of day.
 import { Color, Vector2, Vector3, Vector4, Matrix4 } from '../../vendor/three.min.js';
 
 const v = (x, y, z) => new Vector3(x, y, z);
@@ -24,10 +24,11 @@ const sun = (azimuth, elevation) => { const a = azimuth * Math.PI / 180, e = ele
  * ambSky, ambGnd, ambSide: soft light from above, from below and from the sun's side · shade: tint lifted into the darkest tones
  */
 export const TIMES = {
-  golden: { name: 'Golden hour', dir: sun(248, 24), sun: lin(0xffd09a, 3.0), glow: lin(0xffa050, 1.3), top: lin(0x3a72c4, 0.88), mid: lin(0x94b9dc, 0.95), low: lin(0xffd29a, 1.12), anti: lin(0xe2bcc8, 0.84), ambSky: lin(0x8ea2ea, 0.95), ambGnd: lin(0xc09078, 0.4), ambSide: lin(0xffb88a, 0.2), shade: v(0.014, 0.002, 0.03), fog: 0.00095, exposure: 0.9, night: 0, water: lin(0x1c5e6c, 0.5) },
-  noon: { name: 'High noon', dir: sun(205, 58), sun: lin(0xfff3e0, 2.55), glow: lin(0xfff2dc, 0.42), top: lin(0x1f63c8, 0.92), mid: lin(0x62a2e2, 1.0), low: lin(0xc8e2f2, 1.02), anti: lin(0xb4d6f0, 0.98), ambSky: lin(0x8cb4f6, 0.8), ambGnd: lin(0xc2ae94, 0.36), ambSide: lin(0xfff0dc, 0.1), shade: v(0.004, 0.006, 0.018), fog: 0.0006, exposure: 0.8, night: 0, water: lin(0x127a90, 0.55) },
-  dusk: { name: 'Neon dusk', dir: sun(262, 9), sun: lin(0xff8468, 1.5), glow: lin(0xff5470, 1.2), top: lin(0x272c7c, 0.72), mid: lin(0x8656a8, 0.8), low: lin(0xff8672, 1.0), anti: lin(0x8f62ac, 0.72), ambSky: lin(0x8e8ee2, 0.72), ambGnd: lin(0x94527c, 0.32), ambSide: lin(0xff6a78, 0.24), shade: v(0.018, 0.002, 0.036), fog: 0.0012, exposure: 1.06, night: 0.72, water: lin(0x2a3c70, 0.45) },
-  night: { name: 'After dark', dir: sun(152, 44), sun: lin(0xa2b8ff, 0.62), glow: lin(0x8fa6ff, 0.2), top: lin(0x0a1030, 0.5), mid: lin(0x1a2454, 0.6), low: lin(0x4c3c6c, 0.72), anti: lin(0x3a3466, 0.62), ambSky: lin(0x5468c8, 0.36), ambGnd: lin(0x4c4070, 0.2), ambSide: lin(0x6c84e0, 0.12), shade: v(0.012, 0.008, 0.034), fog: 0.0011, exposure: 1.35, night: 1, water: lin(0x0a1a34, 0.5) },
+  golden: { name: 'Golden hour', dir: sun(248, 24), at: [248, 24], sun: lin(0xffd09a, 3.0), glow: lin(0xffa050, 1.3), top: lin(0x3a72c4, 0.88), mid: lin(0x94b9dc, 0.95), low: lin(0xffd29a, 1.12), anti: lin(0xe2bcc8, 0.84), ambSky: lin(0x8ea2ea, 0.95), ambGnd: lin(0xc09078, 0.4), ambSide: lin(0xffb88a, 0.2), shade: v(0.014, 0.002, 0.03), fog: 0.00095, exposure: 0.9, night: 0, water: lin(0x1c5e6c, 0.5) },
+  noon: { name: 'High noon', dir: sun(205, 58), at: [205, 58], sun: lin(0xfff3e0, 2.55), glow: lin(0xfff2dc, 0.42), top: lin(0x1f63c8, 0.92), mid: lin(0x62a2e2, 1.0), low: lin(0xc8e2f2, 1.02), anti: lin(0xb4d6f0, 0.98), ambSky: lin(0x8cb4f6, 0.8), ambGnd: lin(0xc2ae94, 0.36), ambSide: lin(0xfff0dc, 0.1), shade: v(0.004, 0.006, 0.018), fog: 0.0006, exposure: 0.8, night: 0, water: lin(0x127a90, 0.55) },
+  dusk: { name: 'Neon dusk', dir: sun(262, 9), at: [262, 9], sun: lin(0xff8468, 1.5), glow: lin(0xff5470, 1.2), top: lin(0x272c7c, 0.72), mid: lin(0x8656a8, 0.8), low: lin(0xff8672, 1.0), anti: lin(0x8f62ac, 0.72), ambSky: lin(0x8e8ee2, 0.72), ambGnd: lin(0x94527c, 0.32), ambSide: lin(0xff6a78, 0.24), shade: v(0.018, 0.002, 0.036), fog: 0.0012, exposure: 1.06, night: 0.72, water: lin(0x2a3c70, 0.45) },
+  night: { name: 'After dark', dir: sun(152, 44), at: [152, 44], sun: lin(0xa2b8ff, 0.62), glow: lin(0x8fa6ff, 0.2), top: lin(0x0a1030, 0.5), mid: lin(0x1a2454, 0.6), low: lin(0x4c3c6c, 0.72), anti: lin(0x3a3466, 0.62), ambSky: lin(0x5468c8, 0.36), ambGnd: lin(0x4c4070, 0.2), ambSide: lin(0x6c84e0, 0.12), shade: v(0.012, 0.008, 0.034), fog: 0.0011, exposure: 1.35, night: 1, water: lin(0x0a1a34, 0.5) },
+  dawn: { name: 'Sunrise', dir: sun(96, 11), at: [96, 11], sun: lin(0xffc4a0, 1.9), glow: lin(0xff9a6a, 1.2), top: lin(0x3b62b8, 0.82), mid: lin(0xa3a9e0, 0.9), low: lin(0xffc7a8, 1.08), anti: lin(0xb9aede, 0.85), ambSky: lin(0x9aa6e8, 0.85), ambGnd: lin(0xb08890, 0.36), ambSide: lin(0xffa892, 0.2), shade: v(0.012, 0.004, 0.03), fog: 0.0014, exposure: 1.0, night: 0.12, water: lin(0x245066, 0.5) },
 };
 /** Textures rewritten since the last frame; the renderer uploads them before its first pass, never in the middle of one. */
 export const SENDS = new Set();

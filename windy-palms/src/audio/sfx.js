@@ -45,7 +45,7 @@ export class Sfx {
     this._tunnel();
     this.strips = Array.from({ length: STRIPS }, () => { const p = panner(ctx, this.close); return { g: this.gain(0, p), p: p.pan, end: 0, src: null }; });
     this.wheels = new Loop(this, this.close); this.edge = new Loop(this, this.close); this.ride = new Loop(this, this.close);
-    const hiss = this.loop('hiss'); this.wind = this._band(hiss, 420, 0.55, this.bus); this.hum = this._band(hiss, 400, 6, this.close);
+    const hiss = this.loop('hiss'); this.wind = this._band(hiss, 420, 0.55, this.bus); this.hum = this._band(hiss, 400, 6, this.close); this.rainBed = this._band(hiss, 3200, 0.3, this.bus);
     this.beds = Object.fromEntries(['surf', 'crickets', 'city'].map((n) => { const p = panner(ctx, this.world), g = this.gain(0, p); this.loop(n).connect(g); return [n, { g: new Knob(g.gain, ctx), p: p.pan && new Knob(p.pan, ctx) }]; }));
     this.motors = ['engine', 'engine', 'train'].map((n) => { const p = panner(ctx, this.world), g = this.gain(0, p), src = this.loop(n); src.connect(g); return { train: n === 'train', g: new Knob(g.gain, ctx), p: p.pan && new Knob(p.pan, ctx), r: new Knob(src.playbackRate, ctx), box: null, tone: 1 }; });
   }
@@ -57,6 +57,9 @@ export class Sfx {
     const c = this.ctx, a = c.createDelay(0.3), b = c.createDelay(0.3), lp = c.createBiquadFilter(), send = this.gain(0, a), back = this.gain(0.52, a); a.delayTime.value = 0.057; b.delayTime.value = 0.083; lp.frequency.value = 1900; lp.Q.value = 0.4;
     a.connect(lp); lp.connect(b); b.connect(back); const wet = this.gain(0.8, this.bus); lp.connect(wet); b.connect(wet); this.close.connect(send); this.echo = new Knob(send.gain, c);
   }
+
+  /** Rain on everything, 0..1; heavier in a storm. */
+  weather(rain, storm = 0) { if (!this.rainBed) return; const k = `${rain.toFixed(2)},${storm.toFixed(2)}`; if (k === this.rainK) return; this.rainK = k; this.rainBed.g.to(0.16 * rain + 0.08 * storm, 0.3); this.rainBed.f.to(3200 - 900 * storm, 0.5); }
 
   /** Play a short sound. g level, rate pitch, pan -1..1, at seconds from now. */
   hit(name, { g = 1, rate = 1, pan = 0, at = 0 } = {}) {
@@ -115,6 +118,7 @@ export class Sfx {
       case 'fireworks': this.hit('whoosh', { g: 0.4, rate: 1.6 }); break;
       case 'cannon': this.hit('whomp', { g: 1, rate: 0.55 }); this.hit('thud', { g: 0.8, rate: 0.6 }); this.hit('whoosh', { g: 0.7, rate: 0.6, at: 0.15 }); break;
       case 'boing': this.hit('boing', { g: 0.6, rate: j * 0.8 }); break;
+      case 'thunder': { const n = e.near ?? 0.4; for (let i = 0; i < 5; i++) this.hit('whomp', { g: (0.3 + 0.6 * n) * (1 - i * 0.15), rate: 0.28 + 0.06 * ((i * 7) % 3), at: i * 0.22, pan: ((i % 3) - 1) * 0.4 }); if (n > 0.55) this.hit('crunch', { g: 0.5 * n, rate: 0.6 }); break; }
       case 'boots': this.hit('boing', { g: 0.35, rate: 1.3 }); [0, 3, 5].forEach((n, i) => this.note('ding', n, { g: 0.2, at: i * 0.09, oct: 1 })); break;
       case 'skydive': this.hit('whoosh', { g: 0.5, rate: 0.7 }); this.hit('whoosh', { g: 0.35, rate: 0.55, at: 0.6 }); break;
       case 'chute': this.hit('wings', { g: 0.7, rate: 0.5 }); this.hit('thud', { g: 0.3, rate: 1.5, at: 0.08 }); break;
