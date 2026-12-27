@@ -194,7 +194,7 @@ defineRide({
   tip: 'Tap to jump. In the air steer hard to spin and pull back to backflip. Try the striped ramps',
   arrive: 'Hop on and go and find a ramp', leave: 'Jump off',
   how: 'boat', floats: true,
-  form: { a: -1, b: 1.1, r: 0.8, top: 1.4, reach: 3.4, out: [[1.6, 0], [-1.6, 0], [2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]] },
+  form: { a: -1, b: 1.1, r: 0.8, top: 1.4, reach: 3.5, out: [[1.6, 0], [-1.6, 0], [2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]] },
   step,
   view: rig('jetski', [
     { shape: hull, crease: 40 },

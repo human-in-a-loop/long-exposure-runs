@@ -188,7 +188,7 @@ defineRide({
   tip: 'Ease the right thumb up to wheelie, down to skid. In the air pull back to backflip. Tap to hop',
   arrive: 'Get on and find something with a lip on it', leave: 'Get off',
   how: 'car', updown: true,
-  form: { a: 0, b: BASE, r: 0.6, top: 1.3, reach: 3.2, out: [[1.3, 0.6], [-1.3, 0.6], [2.2, 0.6], [-2.2, 0.6], [0, -1.4], [0, 2.8]] },
+  form: { a: 0, b: BASE, r: 0.6, top: 1.3, reach: 3.5, out: [[1.3, 0.6], [-1.3, 0.6], [2.2, 0.6], [-2.2, 0.6], [0, -1.4], [0, 2.8]] },
   step,
   view: rig('dirtbike', [
     { shape: frame, crease: 40 },

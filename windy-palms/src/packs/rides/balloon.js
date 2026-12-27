@@ -160,7 +160,7 @@ defineRide({
   tip: 'Right thumb up fires the burner, down lets air out. Each height has its own wind. Tap to drop a sandbag',
   arrive: 'Climb in, light the burner and see where the wind takes you', leave: 'Climb out',
   flies: true, floats: true, updown: true,
-  form: { a: 0, b: 0, r: 1.2, top: 3, reach: 3.4, out: [[2, 0], [-2, 0], [0, 2], [0, -2], [2.8, 0], [-2.8, 0]] },
+  form: { a: 0, b: 0, r: 1.2, top: 3, reach: 3.5, out: [[2, 0], [-2, 0], [0, 2], [0, -2], [2.8, 0], [-2.8, 0]] },
   step,
   view: rig('balloon', [
     { shape: basket, crease: 35 },

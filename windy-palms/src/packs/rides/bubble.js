@@ -94,7 +94,7 @@ defineRide({
   tip: 'Point your thumb to run, tap to hop. It floats, it bounces and it does not like to stop',
   arrive: 'Get in and find a hill', leave: 'Get out',
   how: 'car', floats: true,
-  form: { a: -0.6, b: 0.6, r: 1.25, top: 2.5, reach: 3.2, out: [[2, 0], [-2, 0], [0, -2.2], [0, 2.2]] },
+  form: { a: -0.6, b: 0.6, r: 1.25, top: 2.5, reach: 3.5, out: [[2, 0], [-2, 0], [0, -2.2], [0, 2.2]] },
   step,
   view: rig('bubble', [
     { shape: seams, at: [[0, R, 0]], move(M, h) { M.pitch = h.anim?.spin || 0; } },

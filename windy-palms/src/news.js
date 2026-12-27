@@ -3,7 +3,7 @@
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 7;
+export const NEWS_AT = 8;
 
 export const NEWS = [
   { group: 'Make a friend', items: [
@@ -25,6 +25,8 @@ export const NEWS = [
     { title: 'Lollipop Isle', text: 'Everything here is made of sweets.', go: { spawn: 'lolly-top' } },
   ] },
   { group: 'New rides', items: [
+    { title: 'Giant snail', text: 'Glide into a wall and keep going. Skyscrapers included.', go: { ride: 'snail' } },
+    { title: 'Pogo stick', text: 'Tap just as you land. Keep the beat and clear the houses.', go: { ride: 'pogo' } },
     { title: 'Dragon', text: 'Hold up to take off, push to fly fast, tap for fire.', go: { ride: 'dragon' } },
     { title: 'Catapult', text: 'Sit in the bucket, aim, tap. Mind the landing.', go: { ride: 'catapult' } },
     { title: 'Human cannon', text: 'Climb in, aim, tap. Pull your chute on the way down.', go: { ride: 'cannon' } },

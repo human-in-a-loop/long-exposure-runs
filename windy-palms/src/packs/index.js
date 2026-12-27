@@ -45,3 +45,5 @@ import './rides/cannon.js';
 import './rides/bubble.js';
 import './rides/dragon.js';
 import './rides/catapult.js';
+import './rides/snail.js';
+import './rides/pogo.js';
