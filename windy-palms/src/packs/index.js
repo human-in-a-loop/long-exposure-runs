@@ -9,6 +9,7 @@ import './isles/desert.js';
 import './isles/petal.js';
 import './isles/junk.js';
 import './isles/castle.js';
+import './isles/picnic.js';
 import './sky/cloudnine.js';
 import './sky/driftsky.js';
 import './sky/moon.js';

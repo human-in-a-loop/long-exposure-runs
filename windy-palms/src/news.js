@@ -3,7 +3,7 @@
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 12;
+export const NEWS_AT = 13;
 
 export const NEWS = [
   { group: 'New riders', items: [
@@ -19,6 +19,7 @@ export const NEWS = [
     { title: 'Inky the octopus', text: 'A baby, down at the drowned funfair.', go: { dive: 'funfair' } },
   ] },
   { group: 'New islands', items: [
+    { title: 'Hamper Isle', text: 'Lunch for giants: skate off a cake, carve a teacup, get fired out of a toaster.', go: { spawn: 'picnic-cake' } },
     { title: 'Crumbleton', text: 'A castle skate park: a long chute off the tall tower, knights, pies and a dragon.', go: { spawn: 'castle-tower' } },
     { title: 'Arcade Key', text: 'Neon nights, a loop off the Spire and giant cabinets with bounce buttons.', go: { spawn: 'neon-spire' } },
     { title: 'Dustbowl', text: 'A pyramid face to ride down, camels, a very large cat and a friendly worm.', go: { spawn: 'dust-peak' } },
