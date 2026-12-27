@@ -470,7 +470,8 @@ export class Skater {
     reject(_a, v, m); const vt = len(_a); let yaw = 0;
     if (vt > 0.8) { norm(_a); copy(_b, f); reject(_b, _b, m); if (len(_b) > 0.05) { norm(_b); yaw = signedAngle(_b, _a, m); if (Math.abs(yaw) > Math.PI / 2) yaw -= Math.sign(yaw) * Math.PI; } }
     const tr = this.trick, done = tr ? tr.t / tr.dur : 1, silent = !this.popped && this.airT < 0.13 && vi < 4; let open = done < 0.8;
-    const limit = hit.surf === SURF.SOFT ? 25 : 13.6;
+    // what a bounce pad threw up may come down as fast as it went: the landing after one is forgiven
+    const limit = Math.max(hit.surf === SURF.SOFT ? 25 : 13.6, this.sprung ? this.sprung + 4 : 0); this.sprung = 0;
     if (vi > limit) return this._bail(vi > 30 ? 'splat' : 'drop', vi);
     if (dot(up, m) < 0.25 && !silent && !climbed) return this._bail('sideways', vi);
     // The ground came up before the board was round. With help on, a near miss (or a hop too short for any trick) is snatched down: no points, a wobble.
@@ -585,7 +586,7 @@ export class Skater {
       set(_b, tx, e.ey * sg, tz); addS(up, Y, _b, -e.ey * sg); norm(up);
       const y = def.yaw * Math.PI / 180 * (left >= 0 ? -1 : 1) * (id === 'L' ? 1 : id === 'R' ? -1 : 1); rotAxis(f, _b, up, y + (back < 0 ? Math.PI : 0)); reject(f, f, up); norm(f);
     });
-    this.mode = 'grind'; this.gr = { e, t, sg, id, def, side, s: Math.max(Math.abs(along), vh * 0.92, 2.2), d: 0, time: 0, kind: e.kind, left: left >= 0 ? 1 : -1, back };
+    this.sprung = 0; this.mode = 'grind'; this.gr = { e, t, sg, id, def, side, s: Math.max(Math.abs(along), vh * 0.92, 2.2), d: 0, time: 0, kind: e.kind, left: left >= 0 ? 1 : -1, back };
     this.lastLine = e.line; this.vertAir = null; this.done = []; this.grabs = []; this.steerT = 0; this.surf = e.surf; this.squashV -= 2.5; this.popped = false; this.free = false; this.trickQueue = null;
     this.emit('grindOn', { name: def.name, side, kind: e.kind, surf: e.surf, speed: this.gr.s });
   }
@@ -634,9 +635,10 @@ export class Skater {
   /** Drop everything that needs a board under the feet. */
   _quit() {
     if (this.tow) this._letGo(0); this.trick = this.grab = this.manual = this.gr = this.near = this.trickQueue = this.vertAir = this.pred = null;
-    this.wallride = this.slide = this.crouch = this.brake = this.steer = this.loadT = this.wind = this.pushT = this.sketch = this.airT = this.groundT = this.spinV = 0; this.pushing = this.popped = false;
+    this.wallride = this.slide = this.crouch = this.brake = this.steer = this.loadT = this.wind = this.pushT = this.sketch = this.airT = this.groundT = this.spinV = 0; this.pushing = this.popped = false; this.sprung = 0;
   }
   _bail(why, impact) {
+    this.sprung = 0;
     if (this.tow) this._letGo(0); if (this.foot?.horse) leave(this);
     if (this.manual) this.manual = null; if (this.wallride) this.wallride = 0; this.slide = 0; this.gr = null;
     this.mode = 'bail'; this.foot = null; this.bailT = 0; this.trick = null; this.grab = null; this.crouch = 0; this.pushing = false; this.bailV = v3(...this.v);

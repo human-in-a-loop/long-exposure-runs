@@ -150,7 +150,7 @@ export class Places {
       for (const s of K.steps) s(dt, c);
       for (const B of K.bounces) {
         if (Math.abs(p[1] - B.p[1]) > 1.6 || Math.hypot(p[0] - B.p[0], p[2] - B.p[2]) > B.r || sk.mode === 'bail' || veh || v[1] > B.power * 0.5) continue;
-        if (foot) { v[1] = B.power; foot.air = 1e-3; foot.jumped = true; foot.peak = p[1]; } else sk._launch?.(false), v[1] = B.power;
+        if (foot) { v[1] = B.power; foot.air = 1e-3; foot.jumped = true; foot.peak = p[1]; } else sk._launch?.(false), v[1] = B.power, sk.sprung = B.power;
         c.sound?.('boing', { speed: B.power }); c.kick?.(0.25);
       }
       for (const B of K.boosts) {

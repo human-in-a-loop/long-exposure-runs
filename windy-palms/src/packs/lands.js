@@ -10,5 +10,5 @@ export const LANDS = [
   { id: 'petal', name: 'Petalfall', x: -1750, z: -3300, r: 270, ph: [0.2, 5.1, 4.4] },
   { id: 'junk', name: 'Scrapheap Reach', x: 3500, z: 1000, r: 220, ph: [2.8, 2.1, 0.8] },
   { id: 'castle', name: 'Crumbleton', x: 1400, z: 2950, r: 250, ph: [1.9, 3.3, 5.5] },
-  { id: 'picnic', name: 'Hamper Isle', x: -2450, z: -150, r: 200, ph: [3.1, 0.4, 2.2] },
+  { id: 'picnic', name: 'Hamper Isle', x: -2430, z: -520, r: 200, ph: [3.1, 0.4, 2.2] },
 ];

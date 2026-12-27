@@ -7,11 +7,13 @@ import { MAT } from '../src/world/materials.js';
 import { STEP, emptyInput } from '../src/core/physics.js';
 import { Places, PLACES } from '../src/packs/stream.js';
 import '../src/packs/index.js';
+import { LANDS } from '../src/packs/lands.js';
 import { CAKE, TOASTER, CUP, JELLY, TRAIL, trail } from '../src/packs/isles/picnic.js';
 
 const P = PLACES.find((q) => q.id === 'picnic');
 // one world, as in the game: the place adds its triangles and its steering to it
-const { w } = makeWorld((b) => b.quad([P.x - 500, -8, P.z + 500], [P.x + 500, -8, P.z + 500], [P.x + 500, -8, P.z - 500], [P.x - 500, -8, P.z - 500], { mat: MAT.CONCRETE }));
+const L = LANDS.find((q) => q.id === 'picnic');
+const { w } = makeWorld((b) => b.quad([L.x - 500, -8, L.z + 500], [L.x + 500, -8, L.z + 500], [L.x + 500, -8, L.z - 500], [L.x - 500, -8, L.z - 500], { mat: MAT.CONCRETE }));
 const places = new Places(w, { draw: () => () => {}, glows: (g) => ({ n: g.length }) }), K = places.force('picnic').kit;
 const floor = (x, y, z) => { const h = {}; return w.extra[0].raycast(K.x + x, y, K.z + z, 0, -1, 0, 40, h) ? h.y : null; };
 const skater = (x, y, z, yaw, speed = 0) => { const s = new Skater(w, { bounds: [-9000, -9000, 9000, 9000] }); s.reset([K.x + x, y, K.z + z], yaw, speed); return s; };
