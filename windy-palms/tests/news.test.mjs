@@ -15,7 +15,7 @@ const dives = new Set([...DIVES, ...PLACES.flatMap((p) => p.dives || [])].map((d
 const items = NEWS.flatMap((g) => g.items);
 
 test('every entry on the list leads somewhere that exists', () => {
-  const lost = items.filter(({ go }) => !(go.spawn ? spawns.has(go.spawn) : go.dive ? dives.has(go.dive) : go.game ? go.game === 'palms' : go.ride ? !!RIDEKIT[go.ride] : go.look ? LOOKS.some((l) => l.id === go.look && !l.unlock) : !!TROUBLES[go.chaos]));
+  const lost = items.filter(({ go }) => !(go.spawn ? spawns.has(go.spawn) : go.dive ? dives.has(go.dive) : go.game ? go.game === 'palms' : go.ride ? !!RIDEKIT[go.ride] : go.look ? LOOKS.some((l) => l.id === go.look && !l.unlock) : go.walk !== undefined ? go.walk >= 0 && go.walk <= 20 : go.drake ? go.drake === true : !!TROUBLES[go.chaos]));
   assert.deepEqual(lost.map((n) => n.title), []);
 });
 

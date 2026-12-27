@@ -80,6 +80,7 @@ import { BelugaView } from './life/beluga.js';
 import { SURFACE as WHALE_TOP, roomy } from './core/beluga.js';
 import { CraterView } from './life/crater.js';
 import { WALK, CRATER, MILE, mileAt } from './world/farsea.js';
+import { REACHES, stall } from './world/reaches.js';
 
 const _ground = {};
 const DEFAULTS = { pet: '', time: 'cycle', weather: true, look: null, top: 'holiday', goofy: false, assist: true, swap: false, music: 0.7, sfx: 0.9, station: 0, quality: 'auto', traffic: true, locals: true, whales: true, chaos: true, sharks: true, tsunami: true, war: true, tips: true, buzz: true };
@@ -103,7 +104,7 @@ class Game {
     this.combo = new Combo(); this.combo.best = this.records.best; this.combo.onChange = (e) => this._combo(e);
     this.sk = new Skater(this.world, { lifts: d.lifts, gaps: d.gaps, bounds: OCEAN, assist: this.settings.assist ? 1 : 0, goofy: this.settings.goofy, swims: true });
     this.body = new SkaterView(this.r, this.world, { look: this.settings.look, top: this.settings.top }); this.cam = new FollowCamera(this.r.camera, this.world); this.cam.soft = calm(); this.life = new Life(this.r, d); this.life.enable(this.settings.traffic); this.life.onEvent = (m) => this.audio.life(m); this.fx = new Effects(this.r); this.horses = new Horses(this.world, this.life); this.rides = new Rides(this.world, this.life, d.pads); this.whales = new Whales(this.world, { chunks: d.chunks, bounds: BOUNDS }); this.whales.on = this.settings.whales; this.whaleView = new WhaleView(); this.r.scene.add(this.whaleView.batch.mesh, this.whaleView.ruins.mesh); this.whaleView.holes = this.whales.craters.list; this.life.sea = this.whaleView; this.life.pod = this.whales; this.sk.steeds = [...this.horses.list, ...this.rides.list];
-    this.tribes = new Tribes(this.r.scene, this.world); this.river = new RiverView(this.r.scene); this.snakes = new Snakes(this.world); this.snakeView = new SnakeView(this.r.scene, this.snakes.list.length); this.war = new War(this.world); this.warView = new WarView(this.r.scene); this.sealife = new SeaLife(this.world, this.r.scene); this.deep = new Deep(this.r.scene); this.floor = new SeaFloor(this.r.scene); this.ocean = new Ocean(this.r.scene); this.hunters = new Predators(); this.hunterView = new PredatorView(this.r.scene); this.tsunami = new Tsunami(this.world, this.r.scene); this.fishing = new Fishing(this.world, this.r.scene, d.pads, this.records, (e) => this._fishing(e), this.sealife); this.spear = new Spear([this.sealife, this.ocean], this.hunters); this.spearView = new SpearView(this.r.scene); this.gear = new Gear(d.pads, ISLES); this.gearView = new GearView(this.r.scene, this.gear.list); this.chaos = new Chaos(this.world, { bounds: BOUNDS, whales: this.whales }); this.chaos.on = this.settings.chaos; this.mayhem = new MayhemView(); this.mayhem.chaos = this.chaos; this.r.scene.add(...this.mayhem.meshes); this.life.extra = this.chaos;
+    this.tribes = new Tribes(this.r.scene, this.world); this.river = new RiverView(this.r.scene); this.snakes = new Snakes(this.world); this.snakeView = new SnakeView(this.r.scene, this.snakes.list.length); this.war = new War(this.world); this.warView = new WarView(this.r.scene); this.sealife = new SeaLife(this.world, this.r.scene); this.deep = new Deep(this.r.scene); this.floor = new SeaFloor(this.r.scene); this.ocean = new Ocean(this.r.scene); this.hunters = new Predators(); this.hunterView = new PredatorView(this.r.scene); this.tsunami = new Tsunami(this.world, this.r.scene); this.fishing = new Fishing(this.world, this.r.scene, d.pads.concat(REACHES.map((R) => { const q = stall(R); return { p: [q.x + 2.5, WALK.y, q.z - 3.2], r: 0 }; })), this.records, (e) => this._fishing(e), this.sealife); this.spear = new Spear([this.sealife, this.ocean], this.hunters); this.spearView = new SpearView(this.r.scene); this.gear = new Gear(d.pads, ISLES); this.gearView = new GearView(this.r.scene, this.gear.list); this.chaos = new Chaos(this.world, { bounds: BOUNDS, whales: this.whales }); this.chaos.on = this.settings.chaos; this.mayhem = new MayhemView(); this.mayhem.chaos = this.chaos; this.r.scene.add(...this.mayhem.meshes); this.life.extra = this.chaos;
     this.locals = new Locals(this.r, d, { look: this.settings.look }); this.locals.on = this.settings.locals; this.locals.onEvent = (m) => { if (m.type === 'talk') this.ui.event(m); else this.audio.life(m); };
     this.pocket = new Drops(this.world, d.b.edges, (chunks) => this.r.addChunks?.(chunks) ?? (() => {})); this.walk = new Boardwalk(this.world, (chunks) => this.r.addChunks(chunks), () => this.pocket._edges()); this.pocket.more = () => this.walk.edges().concat(this.places?.edges() || []);
     this.places = new Places(this.world, { draw: (c) => this.r.addChunks(c), add: (o) => this.r.scene.add(o), remove: (o) => o.removeFromParent(), glows: (g) => makeGlows(g), changed: () => { this.pocket._edges(); this.sk.lifts = d.lifts.concat(this.places.lifts || []); this.sk.gaps = d.gaps.concat(this.places.gaps || []); } });
@@ -163,10 +164,10 @@ class Game {
   _drake(dt) {
     const p = this.view.p; if (!inDrake(p[0], p[2]) || p[1] > 60 || p[1] < WATER_Y - 4) { this.gale = 0; return; }
     this.gale = (this.gale || 0) + dt; if ((this.scud = (this.scud || 0) - dt) <= 0) {
-      this.scud = 0.09; const x = p[0] + (Math.random() - 0.5) * 70 - Math.sin(WAVE_YAW) * 18, z = p[2] + (Math.random() - 0.5) * 70 - Math.cos(WAVE_YAW) * 18;
-      this.fx.p.burst('splash', [x, this.world.waterAt(x, z) + 0.6, z], [Math.sin(WAVE_YAW) * 17, 3.5, Math.cos(WAVE_YAW) * 17], 3, { spread: 4, up: 3, size: 2.2 }); if (Math.random() < 0.03) this.cam.kick(0.35);
+      this.scud = 0.045; const x = p[0] + (Math.random() - 0.5) * 70 - Math.sin(WAVE_YAW) * 18, z = p[2] + (Math.random() - 0.5) * 70 - Math.cos(WAVE_YAW) * 18;
+      this.fx.p.burst('splash', [x, this.world.waterAt(x, z) + 0.6, z], [Math.sin(WAVE_YAW) * 17, 3.5, Math.cos(WAVE_YAW) * 17], 3, { spread: 4, up: 3, size: 2.2 }); if (Math.random() < 0.06) this.cam.kick(0.4);
     }
-    if (this.gale > (this.rogueAt || 22) && this.settings.tsunami && this.tsunami.rogue(p, WAVE_YAW)) { this.gale = 0; this.rogueAt = 40 + Math.random() * 40; }
+    if (this.gale > (this.rogueAt || 11) && this.settings.tsunami && this.tsunami.rogue(p, WAVE_YAW)) { this.gale = 0; this.rogueAt = 20 + Math.random() * 20; }
   }
   /** The raids on Northreach. They are only told about to somebody near enough to see one. */
   _war(dt) {
@@ -275,6 +276,11 @@ class Game {
   toWalk(mile) {
     const x = mile >= WALK.miles ? WALK.x1 + 22 : WALK.x0 - mile * MILE - (mile ? 0 : 3); this.mile = Math.floor(mile);
     this.place({ p: [x, WALK.y + 0.1, WALK.z], yaw: -Math.PI / 2 });
+  }
+  /** Straight into the worst of it: aboard the yacht in the middle of the Drake, bows to the weather. */
+  toDrake() {
+    const h = this.sk.steeds.find((q) => q.id === 'mortgage'), p = [-200, WATER_Y, 2240]; if (!h) return false; if (this.sk.foot?.horse === h) return true;
+    h.p = [...p]; h.yaw = WAVE_YAW; h.capsized = 0; this.place({ p, yaw: WAVE_YAW, foot: true }); if (!mount(this.sk)) return false; this._events(); this._jumped(); return true;
   }
   /** On to the platform in town, with the train in and its doors open. */
   toTrain(line) {

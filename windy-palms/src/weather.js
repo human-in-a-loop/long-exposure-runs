@@ -4,6 +4,7 @@
 // shared uniforms (render/globals.js). The shadows and the reflections are only redrawn now and then: they are costly.
 import { Vector3, Mesh, InstancedBufferGeometry, BufferGeometry, BufferAttribute, InstancedBufferAttribute, ShaderMaterial, GLSL3, AdditiveBlending, DoubleSide, Quaternion } from '../vendor/three.min.js';
 import { G, TIMES } from './render/globals.js';
+import { inDrake } from './world/seas.js';
 
 /** The day, in order: [time, seconds it stays, seconds it takes to turn into the next]. */
 export const DAY = [['golden', 90, 60], ['dusk', 45, 45], ['night', 110, 60], ['dawn', 35, 60], ['noon', 140, 70]];
@@ -123,7 +124,7 @@ export class Weather {
   /** game: main.js (settings, r, zone, ui, audio, world). scene: where rain and the rest are drawn. */
   constructor(game, scene, rand = Math.random) {
     this.g = game; this.rand = rand; this.clock = 0; this.kind = 'clear'; this.k = 0; this.goal = 0; this.left = this._between(CALM); this.snow = 0; this.air = 'frost';
-    this.flash = 0; this.strike = 3; this.thunder = []; this.bow = 0; this.bowFor = 0;
+    this.flash = 0; this.strike = 3; this.thunder = []; this.bow = 0; this.bowFor = 0; this.wild = 0;      // wild: how deep into the Drake, where it always storms
     this.base = blank(); this.envAt = -10; this.shadowDir = new Vector3(); this.dir = new Vector3(); this.envKey = '';
     this.rain = precipitation(900); this.arc = rainbow(); this.bolt = bolt(); scene?.add(this.rain, this.arc, this.bolt);
     this.boltT = 0; this._q = new Quaternion();
@@ -155,9 +156,9 @@ export class Weather {
   _light() {
     const t = this.g.settings.time, [a, b, f] = this.moving ? dayAt(this.clock) : TIMES[t] ? [t, t, 0] : ['golden', 'golden', 0];
     const L = between(a, b, f, this.base), k = this.k, kind = this.kind;
-    const wet = kind === 'rain' || kind === 'storm' ? k : 0, mist = kind === 'mist' ? k : 0, dark = 1 - 0.85 * L.night;
+    const wet = Math.max(kind === 'rain' || kind === 'storm' ? k : 0, this.wild), mist = kind === 'mist' ? k * (1 - this.wild) : 0, dark = 1 - 0.85 * L.night;
     if (wet > 0) {
-      const storm = kind === 'storm', grey = (storm ? _g.set(0.085, 0.1, 0.15) : _g.set(0.2, 0.23, 0.3)).multiplyScalar(dark);
+      const storm = kind === 'storm' || this.wild > k, grey = (storm ? _g.set(0.085, 0.1, 0.15) : _g.set(0.2, 0.23, 0.3)).multiplyScalar(dark);
       for (const c of ['top', 'mid', 'low', 'anti']) L[c].lerp(grey, 0.8 * wet);
       L.sun.multiplyScalar(1 - (storm ? 0.85 : 0.72) * wet); L.glow.multiplyScalar(1 - 0.9 * wet); L.ambSky.multiplyScalar(1 - (storm ? 0.4 : 0.18) * wet); L.ambGnd.multiplyScalar(1 - (storm ? 0.45 : 0.22) * wet); L.ambSide.multiplyScalar(1 - 0.6 * wet);
       L.water.lerp(_g.set(0.03, 0.055, 0.075).multiplyScalar(dark), 0.6 * wet); L.fog *= 1 + (storm ? 1.6 : 1.1) * wet; L.exposure *= 1 - (storm ? 0.14 : 0.06) * wet;
@@ -177,7 +178,7 @@ export class Weather {
 
   _storm(dt, eye) {
     this.flash = Math.max(0, this.flash - dt * 5); this.boltT -= dt; if (this.boltT <= 0) this.bolt.visible = false; else this.bolt.material.uniforms.uK.value = this.boltT > 0.14 || this.boltT < 0.08 ? 1 : 0.25;
-    if (this.kind === 'storm' && this.k > 0.5 && (this.strike -= dt) <= 0) {
+    if ((this.kind === 'storm' && this.k > 0.5 || this.wild > 0.5) && (this.strike -= dt) <= 0) {
       this.strike = 3 + this.rand() * 9; const a = this.rand() * Math.PI * 2, d = 90 + this.rand() * 420, x = eye.x + Math.cos(a) * d, z = eye.z + Math.sin(a) * d;
       const hit = {}, y = this.g.world?.raycast(x, 600, z, 0, -1, 0, 620, hit) ? hit.y : -6;
       drawBolt(this.bolt, [x + (this.rand() - 0.5) * 60, 420, z + (this.rand() - 0.5) * 60], [x, y, z], eye, this.rand); this.bolt.visible = true; this.boltT = 0.22; this.flash = 1;
@@ -189,10 +190,14 @@ export class Weather {
 
   /** dt: seconds of play that passed (0 when paused). eye: the camera. */
   update(dt, eye) {
-    if (dt > 0) { if (this.moving) this.clock += dt; this._spells(dt); this._storm(dt, eye); }
+    if (dt > 0) {
+      if (this.moving) this.clock += dt; this._spells(dt);
+      const there = this.g.settings.weather !== false && eye.y > -6.1 && eye.y < 160 ? inDrake(eye.x, eye.z) : 0; this.wild += (there - this.wild) * (1 - Math.exp(-dt / 1.6)); if (this.wild < 0.01) this.wild = 0;
+      this._storm(dt, eye);
+    }
     const L = this._light(); this._put(L);
     // the reflections and the shadows only when the light has moved on far enough
-    const key = `${this.g.settings.time}|${this.kind}|${Math.round(this.k * 4)}|${Math.round(L.night * 8)}`, r = this.g.r; this.envAt += dt;
+    const key = `${this.g.settings.time}|${this.kind}|${Math.round(this.k * 4)}|${Math.round(this.wild * 4)}|${Math.round(L.night * 8)}`, r = this.g.r; this.envAt += dt;
     dirOf(L.az, L.el, this.dir);
     if (key !== this.envKey || this.moving && this.envAt > 6) { this.envKey = key; this.envAt = 0; r.stale = true; }
     if (this.dir.angleTo(this.shadowDir) > 0.06) { this.shadowDir.copy(this.dir); r.shadows?.dirty(); }
@@ -201,14 +206,14 @@ export class Weather {
     // drifting stuff fades in as you arrive; one place's does not turn into another's in mid air
     const want = here && this.g.zoneWas.id === this.air ? here.amount : 0; if (here && this.snow < 0.03) this.air = this.g.zoneWas.id;
     this.snow += (want - this.snow) * (1 - Math.exp(-dt / 2.5));
-    const raining = this.kind === 'rain' || this.kind === 'storm' ? this.k : 0, falling = raining * (this.kind === 'storm' ? 1 : 0.7), amount = Math.max(falling, this.snow);
+    const raining = Math.max(this.kind === 'rain' || this.kind === 'storm' ? this.k : 0, this.wild), stormy = this.kind === 'storm' || this.wild > 0.3, falling = raining * (stormy ? 1 : 0.7), amount = Math.max(falling, this.snow);
     this.rain.visible = !under && amount > 0.02; const U = this.rain.material.uniforms; U.uAmount.value = amount; U.uSnow.value = this.snow > falling ? 1 : 0;
     const A = AIR[this.air]; U.uColour.value.set(...A.colour); U.uDrift.value.set(...A.drift); U.uSize.value.x = A.size[0]; U.uSize.value.y = A.size[1]; U.uSwirl.value = A.swirl; U.uGlow.value = A.glow;
     // a rainbow once it has passed, when the sun is low enough to make one
     if (dt > 0 && this.bowFor > 0) this.bowFor -= dt;
     this.bow += ((this.bowFor > 0 && L.night < 0.3 && L.el < 42 ? 1 : 0) - this.bow) * (1 - Math.exp(-dt / 3));
     this.arc.visible = !under && this.bow > 0.02; if (this.arc.visible) { this.arc.material.uniforms.uK.value = this.bow; this.arc.position.copy(eye); this.arc.quaternion.setFromUnitVectors(_z, _g.copy(G.uSunDir.value).negate().normalize()); this.arc.updateMatrixWorld(); }
-    this.g.audio?.sfx?.weather?.(under ? 0 : raining, this.kind === 'storm' ? raining : 0);
+    this.g.audio?.sfx?.weather?.(under ? 0 : raining, stormy ? raining : 0);
   }
 }
 const _g = new Vector3(), _z = new Vector3(0, 0, 1);

@@ -2,10 +2,17 @@
 // go: { spawn } travels to a spot, { dive } goes under, { chaos } sets it off where you are, { look } plays as them.
 // An entry whose target is not in the game is left out, so the list can never point at nothing.
 
+import { REACHES } from './world/reaches.js';
+
 /** Bump this when entries are added: players are told once that there is something new. */
-export const NEWS_AT = 14;
+export const NEWS_AT = 15;
 
 export const NEWS = [
+  // one entry for each stretch of the walk; each takes you just inside its gate
+  { group: 'Seafood on the Long Walk', items: REACHES.map((R) => ({ title: R.name, text: `Miles ${R.from} to ${R.to}. ${R.sub}. Bring a pole.`, go: { walk: R.from ? R.from + 0.02 : 0.05 } })) },
+  { group: 'Worse weather', items: [
+    { title: 'The Drake, twice as bad', text: 'Double the waves, twice the ice, sharks and a storm that never stops. Keep your bows to it.', go: { drake: true } },
+  ] },
   { group: 'New riders', items: [
     { title: 'Ria Vale', text: 'Runs on a blade, skates on both.', go: { look: 'ria' } },
     { title: 'Ohmie', text: 'A robot. Fully charged, mostly.', go: { look: 'ohmie' } },

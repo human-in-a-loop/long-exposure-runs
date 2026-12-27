@@ -4,7 +4,8 @@ import { LANDS } from '../packs/lands.js';
 import { ROADS, BLOCKS, PLOTS, EL, RIBBONS, DOME, LETTERS, PIER, WHEEL, DAM, RIVER, BEACH, CITY, BOUNDS, SOUTH, hillY } from '../world/layout.js';
 import { FIELDS } from '../world/spud.js';
 import { LINES, TRACKS } from '../world/rail.js';
-import { WALK } from '../world/farsea.js';
+import { WALK, CRATER } from '../world/farsea.js';
+import { REACHES, reachX } from '../world/reaches.js';
 import { MAPBOX, DOCK, CAVE, ISLES, isleRadius, beyond, shoreAt, seabed } from '../world/isle.js';
 import { LAYERS, BRINE, CRACK } from '../world/seafloor.js';
 import { DRAKE } from '../world/seas.js';
@@ -106,10 +107,10 @@ export const toChart = (x, z) => [Math.min(97, Math.max(3, (x - CHART[0]) / (CHA
 /** Is this on the city map, or away across the water? */
 export const inCity = (x, z) => x > MAPBOX[0] && x < MAPBOX[2] && z > MAPBOX[1] && z < MAPBOX[3];
 const LOOK = { spud: ['#8fb055', '#8a5c38'], north: ['#8fae5e', '#c9b23c'], falls: ['#3f9446', '#1f6b3a'], frost: ['#eef4ff', '#9fb4d0'], moss: ['#4f8a3c', '#2f5c2c'], ember: ['#4a3c40', '#ff7a2a'], mesa: ['#c9744a', '#e8b877'], shell: ['#8aa84a', '#3f6a30'], glim: ['#584a7a', '#59f0d8'], bones: ['#e2d3ac', '#fff6e0'] };
-export function drawChart(k = 0.22) {
+export function drawChart(k = 0.22, { bare = false } = {}) {                  // bare: land only, no sea and no names
   const [x0, z0, x1, z1] = CHART, cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((z1 - z0) * k);
   const g = cv.getContext('2d'); g.scale(k, k); g.translate(-x0, -z0); g.lineJoin = g.lineCap = 'round';
-  g.fillStyle = C.lake; g.fillRect(x0, z0, x1 - x0, z1 - z0);
+  if (!bare) { g.fillStyle = C.lake; g.fillRect(x0, z0, x1 - x0, z1 - z0); }
   const ring = (pts, fill, rim, w) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.strokeStyle = rim; g.lineWidth = w; g.stroke(); g.fillStyle = fill; g.fill(); };
   const disc = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); };
   g.fillStyle = C.deep; g.fillRect(DRAKE.x0, DRAKE.z0, DRAKE.x1 - DRAKE.x0, DRAKE.z1 - DRAKE.z0); g.strokeStyle = 'rgba(233,246,255,.55)'; g.lineWidth = 14; for (let j = 0; j < 5; j++) { g.beginPath(); for (let x = DRAKE.x0; x <= DRAKE.x1; x += 60) { const z = DRAKE.z0 + 70 + j * 118 + Math.sin(x / 95 + j * 2) * 24; if (x === DRAKE.x0) g.moveTo(x, z); else g.lineTo(x, z); } g.stroke(); }
@@ -136,6 +137,7 @@ export function drawChart(k = 0.22) {
   byRail(g, 60);
   g.fillStyle = 'rgba(16,44,70,.75)'; g.beginPath(); g.arc(CAVE.x, CAVE.z, 70, 0, 7); g.fill();
   const label = (t, x, z, size, c, font = 'Bungee') => { g.font = `${font === 'Bungee' ? 400 : 700} ${size}px ${font}, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = size * 0.28; g.strokeStyle = C.ink; g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
+  if (bare) return cv;
   label('?', CAVE.x, CAVE.z + 2, 100, '#8ff0ff'); label('Windy Palms', 30, 700, 130 * GROWN, C.road); ['20 MILES', 'THIS WAY'].forEach((t, i) => label(t, CHART[0] + 470, WALK.z + 170 + i * 170, 80 * GROWN, '#ffe9b8', 'Barlow Condensed')); label('THE DRAKE PASSAGE', (DRAKE.x0 + DRAKE.x1) / 2, (DRAKE.z0 + DRAKE.z1) / 2, 130 * GROWN, '#e9f6ff');
   // the names sit low enough to clear the numbered pin that stands on each island
   // (these two go above instead, where a neighbour's pin would cover them)
@@ -144,6 +146,51 @@ export function drawChart(k = 0.22) {
     label(I.name, x, z, size, C.road); if (I.tribe) label(I.tribe, x, z + 124 * GROWN, 92 * GROWN, '#ffe9b8', 'Barlow Condensed'); }
   for (const P of PLACES) { if (P.kind === 'deep') continue; const S = P.kind === 'island' ? LANDS.find((l) => l.id === P.id) : P, size = 110 * GROWN, half = P.name.length * size * 0.38 + 60, x = Math.min(CHART[2] - half, Math.max(CHART[0] + half, S.x + (P.labelDx || 0))), z = P.labelAbove ? S.z - P.labelAbove : S.z + Math.max(S.r * 1.12, 500);
     label(P.name, x, z, size, P.kind === 'sky' ? '#e6f4ff' : C.road); if (P.kind === 'sky') label('IN THE SKY', x, z + 110 * GROWN, 80 * GROWN, '#cfe8ff', 'Barlow Condensed'); }
+  return cv;
+}
+
+// ------------------------------------------------------------------ the Long Walk, all of it, at one scale
+/** From past the crater at the far end to the east edge of the chart: twenty miles with the town and islands beside it. */
+const LONG = [CRATER.x - CRATER.outer - 320, CHART[1], CHART[2], CHART[3]];
+export const LONG_ASPECT = (LONG[2] - LONG[0]) / (LONG[3] - LONG[1]);
+export const toLong = (x, z) => [Math.min(99, Math.max(1, (x - LONG[0]) / (LONG[2] - LONG[0]) * 100)), Math.min(97, Math.max(3, (z - LONG[1]) / (LONG[3] - LONG[1]) * 100))];
+/** Where the ruler lies, south of everything on the walk. */
+export const RULER_Z = 3150;
+
+/** What each stretch is drawn with on the long map. s: half its size in metres. */
+const MOTIFS = {
+  clams(g, x, z, s) { g.fillStyle = '#fffaf0'; g.strokeStyle = '#a8703f'; g.lineWidth = s * 0.09; g.beginPath(); g.moveTo(x, z + s * 0.6); g.arc(x, z + s * 0.6, s * 1.2, Math.PI * 1.22, Math.PI * 1.78); g.closePath(); g.fill(); g.stroke(); for (let i = 1; i < 5; i++) { const a = Math.PI * (1.22 + i * 0.112); g.beginPath(); g.moveTo(x, z + s * 0.6); g.lineTo(x + Math.cos(a) * s * 1.2, z + s * 0.6 + Math.sin(a) * s * 1.2); g.stroke(); } },
+  oysters(g, x, z, s) { const egg = (rx, rz, c, dx = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + dx, z, rx, rz, -0.4, 0, 7); g.fill(); }; egg(s, s * 0.72, '#57534c'); egg(s * 0.74, s * 0.5, '#e9e4f0'); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + s * 0.2, z, s * 0.2, 0, 7); g.fill(); },
+  lobster(g, x, z, s) { g.strokeStyle = g.fillStyle = '#8f1d14'; g.lineWidth = s * 0.14; for (const e of [-1, 1]) { g.beginPath(); g.moveTo(x, z - s * 0.2); g.lineTo(x + e * s * 0.6, z - s * 0.6); g.stroke(); g.beginPath(); g.ellipse(x + e * s * 0.68, z - s * 0.8, s * 0.24, s * 0.38, e * 0.5, 0, 7); g.fill(); for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x, z + i * s * 0.2); g.lineTo(x + e * s * 0.66, z + i * s * 0.34); g.stroke(); } } g.beginPath(); g.ellipse(x, z + s * 0.15, s * 0.34, s * 0.7, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(x, z + s * 0.7); g.lineTo(x + s * 0.44, z + s * 1.1); g.lineTo(x - s * 0.44, z + s * 1.1); g.closePath(); g.fill(); },
+  urchins(g, x, z, s) { g.strokeStyle = '#3b1660'; g.lineWidth = s * 0.12; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; g.beginPath(); g.moveTo(x, z); g.lineTo(x + Math.cos(a) * s, z + Math.sin(a) * s); g.stroke(); } g.fillStyle = '#5e2a8e'; g.beginPath(); g.arc(x, z, s * 0.52, 0, 7); g.fill(); },
+  shrimp(g, x, z, s) { g.strokeStyle = '#d6405e'; g.lineWidth = s * 0.46; g.beginPath(); g.arc(x, z, s * 0.62, Math.PI * 0.85, Math.PI * 2.2); g.stroke(); g.lineWidth = s * 0.1; g.beginPath(); g.moveTo(x - s * 0.62, z + s * 0.3); g.quadraticCurveTo(x - s * 1.3, z - s * 0.4, x - s * 0.5, z - s); g.stroke(); g.fillStyle = C.ink; g.beginPath(); g.arc(x - s * 0.62, z + s * 0.12, s * 0.12, 0, 7); g.fill(); },
+  tuna(g, x, z, s) { g.fillStyle = '#10244e'; g.beginPath(); g.ellipse(x, z, s, s * 0.46, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(x + s * 0.8, z); g.lineTo(x + s * 1.45, z - s * 0.55); g.lineTo(x + s * 1.45, z + s * 0.55); g.closePath(); g.fill(); g.fillStyle = '#dbe6f0'; g.beginPath(); g.ellipse(x - s * 0.08, z + s * 0.17, s * 0.7, s * 0.18, 0, 0, 7); g.fill(); g.beginPath(); g.arc(x - s * 0.6, z - s * 0.08, s * 0.1, 0, 7); g.fill(); },
+  crab(g, x, z, s) { g.strokeStyle = g.fillStyle = '#b3261e'; g.lineWidth = s * 0.14; for (const e of [-1, 1]) { for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x, z + i * s * 0.12); g.lineTo(x + e * s * 0.8, z - s * 0.2 + i * s * 0.34); g.lineTo(x + e * s * 1.05, z + i * s * 0.42); g.stroke(); } g.beginPath(); g.moveTo(x, z); g.lineTo(x + e * s * 0.55, z - s * 0.65); g.stroke(); g.beginPath(); g.arc(x + e * s * 0.6, z - s * 0.74, s * 0.24, 0, 7); g.fill(); } g.beginPath(); g.ellipse(x, z + s * 0.1, s * 0.66, s * 0.46, 0, 0, 7); g.fill(); },
+};
+
+export function drawWalk(k = 0.11) {
+  const [x0, z0, x1, z1] = LONG, cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((z1 - z0) * k);
+  const g = cv.getContext('2d'); g.scale(k, k); g.translate(-x0, -z0); g.lineJoin = g.lineCap = 'round';
+  const line = (ax, az, bx, bz, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(ax, az); g.lineTo(bx, bz); g.stroke(); };
+  const disc = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); };
+  g.fillStyle = C.lake; g.fillRect(x0, z0, x1 - x0, z1 - z0);
+  // each stretch in its own colour, with what lives in it
+  const HALF = 1300;
+  for (const R of REACHES) {
+    const a = reachX(R.to), b = reachX(R.from); g.fillStyle = R.chart; g.fillRect(a, WALK.z - HALF, b - a, HALF * 2);
+    const many = Math.round((R.to - R.from) * 2.4);
+    for (let i = 0; i < many; i++) for (const side of [-1, 1]) { const x = a + (b - a) * (i + 0.5 + side * 0.18) / many, z = WALK.z + side * (700 + ((i * 5 + (side > 0 ? 2 : 0)) % 3) * 170); MOTIFS[R.id](g, x, z, 215); }
+  }
+  // the town and the islands at the very same scale
+  g.drawImage(drawChart(k, { bare: true }), CHART[0], CHART[1], CHART[2] - CHART[0], CHART[3] - CHART[1]);
+  // the crater at the end, then the planks over everything, a tick at every mile
+  disc(CRATER.x, WALK.z, CRATER.outer, '#1d5a78'); disc(CRATER.x, WALK.z, CRATER.rim, '#0c2a47'); disc(CRATER.x, WALK.z, CRATER.floorR, '#04101f');
+  line(WALK.x0, WALK.z, WALK.x1, WALK.z, 170, C.ink); line(WALK.x0, WALK.z, WALK.x1, WALK.z, 100, '#e0a56a');
+  for (let m = 1; m <= WALK.miles; m++) line(reachX(m), WALK.z - 190, reachX(m), WALK.z + 190, m % 5 ? 45 : 85, C.ink);
+  disc(WALK.x1, WALK.z, 210, C.ink); disc(WALK.x1, WALK.z, 130, C.pink);
+  // the ruler: twenty miles, marked off
+  line(WALK.x0, RULER_Z, WALK.x1, RULER_Z, 60, '#fff4e2');
+  for (let m = 0; m <= WALK.miles; m++) line(reachX(m), RULER_Z - (m % 5 ? 110 : 230), reachX(m), RULER_Z, m % 5 ? 45 : 80, '#fff4e2');
   return cv;
 }
 

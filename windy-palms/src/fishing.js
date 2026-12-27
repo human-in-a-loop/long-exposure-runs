@@ -1,8 +1,9 @@
-// Fishing. A pole waits on every skyscraper roof; take one, stand at the water (or sit in a boat), cast, wait for the
+// Fishing. A pole waits on every skyscraper roof and at every shack on the Long Walk; take one, stand at the water (or sit in a boat), cast, wait for the
 // float to go under and strike. No hook is ever shown going into anything: what you catch gets a look and goes back.
 import { BufferGeometry, BufferAttribute, Line, LineBasicMaterial } from '../vendor/three.min.js';
 import { Shape, shapeMaterial, Batch, CHROME, DARK } from './life/shape.js';
 import { beyond } from './world/isle.js';
+import { reachAt, reachCatch } from './world/reaches.js';
 import { quatFromFrame, clamp01, lerp } from './core/math.js';
 
 /** [name, kg from, kg to, odds by the shore, odds far out, which animal comes up, what to say about it] */
@@ -64,7 +65,9 @@ export class Fishing {
     return a;
   }
   _land(sk) {
-    const got = pick(Math.max(0, beyond(this.bob[0], this.bob[2])), () => this._rand()), R = this.records; R.catches ||= {}; got.first = !R.catches[got.name]; R.catches[got.name] = (R.catches[got.name] || 0) + 1; R.fish = (R.fish || 0) + 1; got.best = !R.bestFish || got.kg > R.bestFish.kg; if (got.best) R.bestFish = { name: got.name, kg: got.kg };
+    // out along the Long Walk each stretch has its own seafood
+    const rand = () => this._rand(), here = reachAt(this.bob[0], this.bob[2], 140), got = here ? reachCatch(here, rand) : pick(Math.max(0, beyond(this.bob[0], this.bob[2])), rand), R = this.records; if (here) { R.reaches ||= {}; R.reaches[here.id] = (R.reaches[here.id] || 0) + 1; }
+    R.catches ||= {}; got.first = !R.catches[got.name]; R.catches[got.name] = (R.catches[got.name] || 0) + 1; R.fish = (R.fish || 0) + 1; got.best = !R.bestFish || got.kg > R.bestFish.kg; if (got.best) R.bestFish = { name: got.name, kg: got.kg };
     this.state = 'idle'; if (got.kind) this.sea?.hoist(got.kind, this.bob, [sk.p[0], sk.p[1] + 1.4, sk.p[2]]); this.emit({ type: 'caught', ...got, p: [...this.bob] });
   }
   /** dt: game time, 0 while paused. v: the view being drawn. live: false in a replay or on the title. */

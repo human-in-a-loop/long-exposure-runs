@@ -76,7 +76,9 @@ test('a pole waits on each tower roof, and it catches things at the water', () =
 });
 test('the fish keep to the water', async () => {
   const { SeaLife } = await import('../src/life/fish.js'), S = new SeaLife(w, null);
-  assert.ok(S.schools.length > 60); assert.equal(new Set(S.schools.map((s) => s.kind)).size, 10);
+  assert.ok(S.schools.length > 60); assert.equal(new Set(S.schools.map((s) => s.kind)).size, 24, 'ten about the island and fourteen more along the Long Walk');
+  const { REACHES, reachX } = await import('../src/world/reaches.js');
+  for (const R of REACHES) for (const k of new Set(R.fish)) assert.ok(S.schools.some((q) => q.kind === k && q.x <= reachX(R.from) && q.x > reachX(R.to) && Math.abs(q.z - 196) < 45), `no ${k} off ${R.name}`);
   for (const [x, z] of [[-430, DOCK.z], [30, 700], [760, 0]]) { for (let i = 0; i < 400; i++) S.update(1 / 60, { x, y: 2, z }, [x, -7, z], { burst() {} }); for (const k in S.batch) { const D = S.batch[k].data.iPos; for (let j = 0; j < S.n[k]; j++) assert.ok(Number.isFinite(D[j * 4]) && D[j * 4 + 1] < WATER_Y + 5, `${k} at ${D[j * 4 + 1]}`); } }
 });
 

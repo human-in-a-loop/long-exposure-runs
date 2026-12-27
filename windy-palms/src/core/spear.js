@@ -3,6 +3,8 @@
 export const SMALL = {                              // the fish it can take: [name, kg from, kg to]
   sardine: ['Sardine', 0.1, 0.4], clown: ['Clownfish', 0.2, 0.6], tang: ['Blue tang', 0.3, 0.9], angel: ['Angelfish', 0.4, 1.3], puffer: ['Pufferfish', 0.5, 2.1],
   fishA: ['Lemon damsel', 0.1, 0.4], fishB: ['Reef anthias', 0.1, 0.3], fishC: ['Copper wrasse', 0.2, 0.6], squid: ['Market squid', 0.2, 0.9],
+  mullet: ['Grey mullet', 0.5, 2.6], flounder: ['Flounder', 0.8, 5], drum: ['Sheepshead', 1, 6], mackerel: ['Mackerel', 0.2, 1.3], cod: ['Cod', 2, 12],
+  garibaldi: ['Garibaldi', 0.4, 1.2], rockfish: ['Rockfish', 0.6, 5], shrimp: ['Shrimp', 0.02, 0.1], squidlet: ['Little squid', 0.1, 0.5],
 };
 export const REACH = 3.4, REARM = 0.55, THRUST = 0.4;
 

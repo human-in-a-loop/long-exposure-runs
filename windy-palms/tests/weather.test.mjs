@@ -48,3 +48,13 @@ test('the button goes through the kinds of weather in turn', () => {
   const g = stub('noon'), w = new Weather(g, null, rand());
   assert.deepEqual([w.next(), w.next(), w.next(), w.next(), w.next()], ['rain', 'storm', 'mist', 'clear', 'rain']);
 });
+
+test('it always storms in the Drake, and clears again on the way out', () => {
+  const g = stub('noon'), w = new Weather(g, null, rand()), there = { x: 0, y: 6, z: 2240, copy() {} };
+  g.settings.weather = true; w.left = 1e9;
+  for (let i = 0; i < 300; i++) w.update(1 / 30, there);
+  assert.ok(w.wild > 0.98, `${w.wild}`); assert.equal(w.kind, 'clear'); assert.ok(G.uSunCol.value.x < TIMES.noon.sun.x * 0.4, 'the sun should be gone'); assert.ok(G.uFogD.value > TIMES.noon.fog * 1.8);
+  for (let i = 0; i < 600; i++) w.update(1 / 30, eye);
+  assert.equal(w.wild, 0); assert.ok(Math.abs(G.uSunCol.value.x - TIMES.noon.sun.x) < 1e-6);
+  g.settings.weather = false; for (let i = 0; i < 300; i++) w.update(1 / 30, there); assert.equal(w.wild, 0, 'weather off means off');
+});

@@ -4,6 +4,7 @@ import { G } from './globals.js';
 import { HEAD, CLOUDS } from './glsl.js';
 import { ISLE_GLSL } from '../world/isle.js';
 import { SEA_GLSL } from '../world/seas.js';
+import { REACH_GLSL } from '../world/reaches.js';
 import { WATER_Y } from '../world/layout.js';
 
 export function makeSky() {
@@ -87,7 +88,7 @@ export function makeWater(list) {
     fragmentShader: (patch ? '#define PATCH\n' : '') + HEAD + /* glsl */`
 in vec3 vP; out vec4 outCol;
 uniform vec3 uPatch; uniform float uSeaT; uniform vec4 uHole0, uHole1;
-` + ISLE_GLSL + SEA_GLSL + /* glsl */`
+` + ISLE_GLSL + SEA_GLSL + REACH_GLSL + /* glsl */`
 // where a glass tunnel goes down through the surface, the sea stays outside it. h: where it starts, and which way it heads.
 bool tunnel(vec4 h) {
   vec2 q = vP.xz - h.xy; float t = dot(q, h.zw); if (t < 0. || t > 250.) return false;
@@ -114,6 +115,7 @@ void main() {
   vec3 deep = uWater * (.7 + .7 * c0.g) + vec3(.2, .55, .5) * (uSunCol * .012 + uAmbSky * .05) * smoothstep(.5, .8, a.g + slope.x * .3); vec3 c = mix(deep, envCol(r, 2.6) * .95, f * .94);
   float off = ashore + (c0.g - .5) * 22., near = step(-30., off) * (1. - smoothstep(20., 150., off));                       // bright water round the island
   c = mix(c, vec3(.04, .5, .46) * (uSunCol * .12 + uAmbSky * .55) + c * .3, near * .75);
+  vec4 T = reachTint(vP.xz); c = mix(c, T.rgb * (uSunCol * .14 + uAmbSky * .6) + c * .34, T.a * .74);      // each stretch of the Long Walk has its own water
   float surf = (1. - smoothstep(0., 7., abs(off - 2.))) + .75 * smoothstep(.6, 1., sin(off * .5 + uTime * .9 + c0.r * 6.)) * step(2., off) * (1. - smoothstep(14., 34., off));      // surf breaking all round
   if (abs(off - 14.) < 30.) c = mix(c, (uSunCol * .3 * sh + uAmbSky) * .85, clamp(surf, 0., 1.) * smoothstep(.34, .62, b.r * .7 + a.r * .3) * .85);
   // troughs run dark, crests break white, and the whirlpool winds itself down into the dark

@@ -2,6 +2,7 @@
 // piece, so it is made a stretch at a time, for wherever somebody is (core/boardwalk.js).
 import { MAT, SURF, PAL } from './materials.js';
 import { WALK, MILE } from './farsea.js';
+import { seafood } from './shoals.js';
 
 export const SEGMENTS = Math.ceil(WALK.len / WALK.seg);
 const PLANK = [0xb9824f, 0xa9734a, 0xc08a55, 0x9c6a45];
@@ -60,6 +61,7 @@ export function walkSegment(b, k) {
     figures(b, String(m), x, y + 4.62, z);
   }
   if (k === SEGMENTS - 1) theEnd(b);
+  seafood(b, xa, xb);
 }
 
 /** Where the planks give out: a round deck, a little lighthouse, a bench for two and a telescope pointed at nothing. */

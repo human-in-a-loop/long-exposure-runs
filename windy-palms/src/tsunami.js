@@ -81,7 +81,7 @@ void main() {
     if (this.summon(Math.atan2(p[2] - at.z, p[0] - at.x) + 1.22, [p[0], p[2]], 14)) this.events[this.events.length - 1].surf = true;
   }
   /** The Drake Passage keeps one for itself: not so tall, out of nowhere, running with the rest of the sea. */
-  rogue(p, yaw) { if (!this.summon(Math.atan2(-Math.cos(yaw), -Math.sin(yaw)), [p[0], p[2]], 12)) return false; this.events[this.events.length - 1] = { type: 'rogue' }; return true; }
+  rogue(p, yaw) { if (!this.summon(Math.atan2(-Math.cos(yaw), -Math.sin(yaw)), [p[0], p[2]], 20)) return false; this.events[this.events.length - 1] = { type: 'rogue' }; return true; }
   _done() { this.active = false; this.w.surge = null; this.w.wave = null; this.drenched = false; if (this.mesh) this.mesh.visible = false; this.wait = AGAIN + this.rand() * SPREAD; this.events.push({ type: 'tsunamiGone' }); }
   /** sk: the Skater. eye: the camera, optional. fx: particles, optional. traffic: optional. */
   update(dt, sk, eye, fx, traffic) {

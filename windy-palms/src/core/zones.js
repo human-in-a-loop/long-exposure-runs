@@ -5,6 +5,8 @@ import { PLACES } from '../packs/registry.js';
 import { LANDS } from '../packs/lands.js';
 import { ISLES, isleBeyond, offshore } from '../world/isle.js';
 import { BOUNDS } from '../world/layout.js';
+import { WALK } from '../world/farsea.js';
+import { REACHES, reachAt, reachX } from '../world/reaches.js';
 
 /** tag: what the place is known for. chaos: what can happen there on its own. whales: seconds between showers, if any. */
 export const ZONES = {
@@ -19,9 +21,11 @@ export const ZONES = {
   moss: { name: 'Mossgrove', tag: 'The big bounce', sub: 'The big bounce. Springy ground and a very large duck', chaos: ['bounce', 'duck'] },
   shell: { name: 'Shellback', tag: 'Whale Sound', sub: 'Whale Sound. It rains them here far more often', chaos: [], whales: [35, 55] },
   bones: { name: 'The Boneyard', tag: 'Graveyard shift', sub: 'Graveyard shift. Visitors, and nothing weighs much', chaos: ['ufo', 'moon'] },
+  ...Object.fromEntries(REACHES.map((R) => [`reach-${R.id}`, { name: R.name, tag: 'The Long Walk', sub: R.sub, chaos: [] }])),
 };
 const REACH = 90;                                                           // this far out from a shore still counts
 const BOX = Object.fromEntries(ISLES.map((I) => [I.id, [I.x - I.r - 40, I.z - I.r - 40, I.x + I.r + 40, I.z + I.r + 40]]));
+for (const R of REACHES) BOX[`reach-${R.id}`] = [reachX(R.to), WALK.z - 90, reachX(R.from), WALK.z + 90];
 const HERE = Object.fromEntries(Object.entries(ZONES).map(([id, z]) => [id, { id, ...z, box: id === 'city' ? BOUNDS : BOX[id] }]));
 
 /** The ground an add-on place covers: whatever troubles it keeps stay inside it. */
@@ -41,5 +45,6 @@ function packAt(x, z, y) {
 export function zoneAt(x, z, y = 0) {
   const pack = packAt(x, z, y); if (pack) return pack;
   for (const I of ISLES) if (Math.hypot(x - I.x, z - I.z) < I.r * 1.25 + REACH && isleBeyond(I, x, z) < REACH) return HERE[I.id] || null;
+  const walk = y > -30 && reachAt(x, z); if (walk) return HERE[`reach-${walk.id}`];       // out along the Long Walk
   return offshore(x, z) < REACH ? HERE.city : null;
 }

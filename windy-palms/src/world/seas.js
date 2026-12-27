@@ -16,8 +16,9 @@ export const CALM = [
   { id: 'glass', name: 'The Glass Lagoon', sub: 'Not a ripple', x: -880, z: 760, r: 320 },
   { id: 'still', name: 'The Dead Calm', sub: 'Nothing moves on top', x: -1120, z: -1150, r: 300 },
 ];
-/** The wildest water there is: a band across the whole south, between the city's side of the sea and the ice. */
-export const DRAKE = { id: 'drake', name: 'The Drake Passage', sub: 'The roughest sea on earth. Point into the waves', x0: -1800, x1: 2100, z0: 1930, z1: 2540, edge: 170, amp: 4.6 };
+/** The wildest water there is: a band across the whole south, between the city's side of the sea and the ice. It is under
+ * a storm of its own, and nothing else in the sea comes near it. */
+export const DRAKE = { id: 'drake', name: 'The Drake Passage', sub: 'Storms, icebergs, sharks and walls of water. Point into the waves', x0: -1800, x1: 2100, z0: 1930, z1: 2540, edge: 170, amp: 9.2 };
 /** 1 well inside the passage, 0 outside it. */
 export function inDrake(x, z) { const d = Math.min(x - DRAKE.x0, DRAKE.x1 - x, z - DRAKE.z0, DRAKE.z1 - z); return d <= 0 ? 0 : smoothstep(0, DRAKE.edge, d); }
 /** The named stretch of surface water here, or null. */
@@ -77,7 +78,7 @@ export const CURRENTS = [
   { id: 'drain', name: 'The Drain', sub: 'The water is going down. So are you', x: 1520, z: 760, r: 75, flow: [0, -4, 0], top: 0 },
   { id: 'kettle', name: 'Kettle updraught', sub: 'Warm water pushing you up', x: 570, z: 1185, r: 56, flow: [0, 2.2, 0], top: -9 },
   { id: 'sink', name: 'The Plughole', sub: 'It pulls straight down', x: 90, z: 1640, r: 65, flow: [0, -3.4, 0], top: 0 },
-  { id: 'circumpolar', name: 'The Circumpolar', sub: 'The great current. Carrying you east', a: [-1700, 2230], b: [2000, 2230], r: 250, flow: [3.2, 0, 0] },
+  { id: 'circumpolar', name: 'The Circumpolar', sub: 'The great current. Carrying you east', a: [-1700, 2230], b: [2000, 2230], r: 250, flow: [6.4, 0, 0] },
   { id: 'maelstrom', name: 'The Maelstrom', sub: 'Round and down. Swim hard', x: -520, z: 1240, r: 120, spin: 6.2, pull: 1.6, down: 2.6, top: 0 },
 ];
 const RIVER_FLOW = { id: 'river', name: 'Tumblewater', sub: 'White water. Keep her straight', river: true };

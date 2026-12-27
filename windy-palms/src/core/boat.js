@@ -79,7 +79,8 @@ export function sail(s, dt, inp) {
   // a hull that can be laid over: broadside to a big sea is asking for it, head on to it is not
   const amp = H.capsizes ? seaRough(p[0], p[2]) : 0, side = Math.abs(Math.sin(o.yaw - WAVE_YAW));
   if (H.capsizes) {
-    const push = Math.max(0, amp - (H.paddles ? 2.6 : 1.5)) * (0.12 + side * side * 0.8) + (!H.paddles && amp > 0.4 && Math.abs(sp) > 7.5 && Math.abs(o.wheel) > 0.75 ? 1.5 : 0) + (!H.paddles && w.surge && w.surge(p[0], p[2]) > 5 && side > 0.55 ? 6 : 0);
+    // past what any other sea throws up, each extra metre counts for less: head on is still the way through the Drake
+    const push = Math.max(0, Math.min(amp, 4.6) + Math.max(0, amp - 4.6) * 0.35 - (H.paddles ? 2.6 : 1.5)) * (0.12 + side * side * 0.8) + (!H.paddles && amp > 0.4 && Math.abs(sp) > 7.5 && Math.abs(o.wheel) > 0.75 ? 1.5 : 0) + (!H.paddles && w.surge && w.surge(p[0], p[2]) > 5 && side > 0.55 ? 6 : 0);
     o.risk = clamp((o.risk || 0) + (push - 0.8) * dt, 0, H.capsizes + 1);
     if (o.risk > 1.6 && !o.warned) { o.warned = true; s.emit('heeling', { paddles: !!H.paddles }); } else if (o.risk < 0.3) o.warned = false;
     if (o.risk >= H.capsizes && !o.thrown) { if (H.paddles) { o.risk = 0; o.flip = 1e-3; s.emit('flipped', { why: 'sea' }); } else over(s, o, h, 'sea'); }

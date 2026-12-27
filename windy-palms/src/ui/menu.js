@@ -3,7 +3,9 @@ import { RIDEKIT, TROUBLES } from '../packs/registry.js';
 import { PLACES, placeById } from '../packs/registry.js';
 import { ZONES } from '../core/zones.js';
 import { h, num, play, text, slide, ICON } from './dom.js';
-import { drawMap, toMap, spread, ASPECT, drawChart, toChart, inCity, CHART_ASPECT, drawBed } from './map.js';
+import { drawMap, toMap, spread, ASPECT, drawChart, toChart, inCity, CHART_ASPECT, drawBed, drawWalk, toLong, LONG_ASPECT, RULER_Z } from './map.js';
+import { REACHES, reachX, reachAt } from '../world/reaches.js';
+import { WALK, CRATER } from '../world/farsea.js';
 import { DIVES } from '../world/seafloor.js';
 import { ISLES } from '../world/isle.js';
 import { LANDS } from '../packs/lands.js';
@@ -16,6 +18,7 @@ import { NEWS, NEWS_AT } from '../news.js';
 
 const TABS = [['map', 'Map'], ['dares', 'Dares'], ['tricks', 'Tricks'], ['skater', 'Skater'], ['settings', 'Settings']], GLYPH = { map: 'map', dares: 'dare', tricks: 'trick', skater: 'skater', settings: 'gear' };
 const btn = (label, fn, cls = '', icon) => h('button', { type: 'button', class: `btn ${cls}`, on: { click: fn } }, icon && h('span', { class: 'ic', svg: ICON[icon] }), h('span', {}, label));
+const ARROW = '<svg viewBox="0 0 24 24"><path d="M12 1l8 20-8-5-8 5z" fill="#ff4f8b" stroke="#26222e" stroke-width="2.500" stroke-linejoin="round"/></svg>';
 
 /**
  * Which vehicle icons to draw, and which of those would pile up on a number or on each other. Positions are in percent of
@@ -51,7 +54,7 @@ export class Menu {
   show(on) { if (on === this.isOpen) return; this.isOpen = on; this.root.hidden = !on; if (on) { this.which = undefined; this.open(this.tab, true); if (this.ui.root.dataset.input === 'keys') this.tabs[this.tab].focus({ preventScroll: true }); play(this.root, [{ opacity: 0 }, { opacity: 1 }], 140); } else { this.panel.textContent = ''; this.ui.showroom(false); } }
   open(id, quiet) {
     this.tab = id; if (!this.isOpen) return; for (const [k, b] of Object.entries(this.tabs)) { b.setAttribute('aria-selected', k === id); b.tabIndex = k === id ? 0 : -1; }
-    this.root.dataset.tab = id; this.panel.setAttribute('aria-labelledby', `tab-${this.tabs[id] ? id : 'map'}`); this.panel.textContent = ''; this.panel.scrollTop = 0; this.panel.append(...this[id]()); this.ui.showroom(id === 'skater'); if (id === 'map') this._centre(); if (!quiet) play(this.panel, [{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 160);
+    this.root.dataset.tab = id; this.panel.setAttribute('aria-labelledby', `tab-${this.tabs[id] ? id : 'map'}`); this.panel.textContent = ''; this.panel.classList.remove('long'); this.panel.scrollTop = 0; this.panel.append(...this[id]()); this.ui.showroom(id === 'skater'); if (id === 'map') this._centre(); if (!quiet) play(this.panel, [{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 160);
   }
   key(c) {
     const ids = TABS.map((t) => t[0]), i = ids.indexOf(this.tab); if (document.activeElement?.closest?.('.tabs')) { const d = c === 'ArrowDown' || c === 'ArrowRight' ? 1 : c === 'ArrowUp' || c === 'ArrowLeft' ? -1 : 0; if (d) { this.open(ids[(i + d + 5) % 5]); this.tabs[this.tab].focus(); return; } }
@@ -61,9 +64,11 @@ export class Menu {
   // ------------------------------------------------------------------ map
   map() {
     const g = this.ui.g, seen = g.records.visited || {}, p = g.view.p, spots = g.spawns || [];
-    // three charts: the city, the whole archipelago, and what lies under it. Away across the water it opens on the second, and under it on the third.
+    // four charts: the city, the whole archipelago, the Long Walk at full length, and what lies under it all. Away across the
+    // water it opens on the second, out on the walk on the third, and under the sea on the last.
     const dives = DIVES.concat(g.places?.dives() || []), tagOf = (id) => ZONES[id]?.tag || placeById(id)?.tag;
-    const which = this.which ?? (g.view.dive ? 'bed' : !inCity(p[0], p[2]) ? 'isles' : 'city'), wide = which !== 'city', bed = which === 'bed', to = wide ? toChart : toMap, aspect = wide ? CHART_ASPECT : ASPECT;
+    const which = this.which ?? (g.view.dive ? 'bed' : reachAt(p[0], p[2], 400) ? 'walk' : !inCity(p[0], p[2]) ? 'isles' : 'city'), wide = which !== 'city', bed = which === 'bed', to = wide ? toChart : toMap, aspect = wide ? CHART_ASPECT : ASPECT;
+    this.long = which === 'walk'; this.panel.classList.toggle('long', this.long); if (this.long) return this._walkMap();
     if (bed) this.bed ||= Object.assign(drawBed(), { className: 'poster' }); else if (wide) this.chart ||= Object.assign(drawChart(), { className: 'poster' }); else this.canvas ||= Object.assign(drawMap(), { className: 'poster' });
     const shown = bed ? dives.map((s, i) => [{ ...s, p: [s.x, s.y, s.z], dive: true }, i]) : spots.map((s, i) => [s, i]).filter(([s], i) => (wide ? s.isle || i === 0 : !s.isle));
     const go = (s) => () => (s.dive ? this.ui.diveTo(s) : this.ui.travel(s)), yaw = Math.atan2(g.view.f[0], g.view.f[2]), [px, py] = to(p[0], p[2]), at = shown.map(([s]) => to(s.p[0], s.p[2]));
@@ -73,21 +78,40 @@ export class Menu {
     const steeds = [...(g.horses?.list || []), ...(g.rides?.list || [])].filter((q) => !q.gone && !wide && inCity(q.p[0], q.p[2]));
     this.sheet = h('div', { class: 'sheet', style: `aspect-ratio:${aspect.toFixed(4)}` }, bed ? this.bed : wide ? this.chart : this.canvas,
       lead.map((k, n) => pin(shown[k], pins[n], few ? ' far' : '')), few ? shown.map((q, k) => pin(q, all[k], ' close')) : null,
-      thin(steeds.map((q) => to(q.p[0], q.p[2])), pins, aspect).map(([k, crowd]) => { const q = steeds[k], [x, y] = to(q.p[0], q.p[2]); return h('div', { class: `steed ${q.kind || ''}${crowd ? ' crowd' : ''}`, style: `left:${x}%;top:${y}%`, 'aria-hidden': 'true', svg: ICON[q.kind || 'horse'] }); }), g.jobs?.active && h('div', { class: 'mflag job', style: `left:${to(g.jobs.active.to.p[0], g.jobs.active.to.p[2])[0]}%;top:${to(g.jobs.active.to.p[0], g.jobs.active.to.p[2])[1]}%`, 'aria-label': 'Deliver here', svg: ICON.flag }), g.marker && h('div', { class: 'mflag', style: `left:${to(g.marker.p[0], g.marker.p[2])[0]}%;top:${to(g.marker.p[0], g.marker.p[2])[1]}%`, svg: ICON.flag }), this.me = h('div', { class: 'me', style: `left:${px}%;top:${py}%`, 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: '<svg viewBox="0 0 24 24"><path d="M12 1l8 20-8-5-8 5z" fill="#ff4f8b" stroke="#26222e" stroke-width="2.500" stroke-linejoin="round"/></svg>' })));
-    this.wrap = h('div', { class: bed ? 'mapwrap bed' : 'mapwrap' }, this.sheet); const zoomB = h('button', { type: 'button', class: 'zoom', 'aria-label': 'Zoom the map', svg: ICON[this.zoom > 1 ? 'minus' : 'plus'], on: { click: () => { this.zoom = this.zoom > 1 ? 1 : 2.1; zoomB.innerHTML = ICON[this.zoom > 1 ? 'minus' : 'plus']; this._centre(); } } });
+      thin(steeds.map((q) => to(q.p[0], q.p[2])), pins, aspect).map(([k, crowd]) => { const q = steeds[k], [x, y] = to(q.p[0], q.p[2]); return h('div', { class: `steed ${q.kind || ''}${crowd ? ' crowd' : ''}`, style: `left:${x}%;top:${y}%`, 'aria-hidden': 'true', svg: ICON[q.kind || 'horse'] }); }), g.jobs?.active && h('div', { class: 'mflag job', style: `left:${to(g.jobs.active.to.p[0], g.jobs.active.to.p[2])[0]}%;top:${to(g.jobs.active.to.p[0], g.jobs.active.to.p[2])[1]}%`, 'aria-label': 'Deliver here', svg: ICON.flag }), g.marker && h('div', { class: 'mflag', style: `left:${to(g.marker.p[0], g.marker.p[2])[0]}%;top:${to(g.marker.p[0], g.marker.p[2])[1]}%`, svg: ICON.flag }), this.me = h('div', { class: 'me', style: `left:${px}%;top:${py}%`, 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: ARROW })));
+    this.wrap = h('div', { class: bed ? 'mapwrap bed' : 'mapwrap' }, this.sheet); const zoomB = this._zoomer();
     const found = spots.filter((s) => seen[s.id]).length;
     return [h('div', { class: 'mapbox' }, this.wrap, zoomB),
-      h('div', { class: 'places' }, this._newsCard(), h('header', {}, h('h2', {}, bed ? 'Over the side' : 'Where to?'), h('p', {}, bed ? `${g.seaLog.filter((q) => q[1]).length} of ${g.species} sea creatures met` : `${found} of ${spots.length} found`)), this._seg([['city', 'City'], ['isles', 'Islands'], ['bed', 'Sea floor']], which, (v) => { this.which = v; this.open('map', true); }, 'Which map'), bed ? h('ol', {}, dives.map((s, i) => h('li', {}, h('button', { type: 'button', class: 'place seen', on: { click: go({ ...s, dive: true }) } }, h('b', { class: 'n' }, String(i + 1)), h('span', {}, h('strong', {}, s.name), h('small', {}, s.desc)))))) : null, bed ? h('h3', {}, 'Sea log') : null, bed ? h('ul', { class: 'sealog' }, g.seaLog.map(([name, met, rare]) => h('li', { class: `${met ? 'met' : ''}${rare ? ' rare' : ''}` }, met ? name : rare ? 'Something rare' : 'Not met yet'))) : null, bed ? null : this._doThings(),
+      h('div', { class: 'places' }, this._newsCard(), h('header', {}, h('h2', {}, bed ? 'Over the side' : 'Where to?'), h('p', {}, bed ? `${g.seaLog.filter((q) => q[1]).length} of ${g.species} sea creatures met` : `${found} of ${spots.length} found`)), this._which(which), bed ? h('ol', {}, dives.map((s, i) => h('li', {}, h('button', { type: 'button', class: 'place seen', on: { click: go({ ...s, dive: true }) } }, h('b', { class: 'n' }, String(i + 1)), h('span', {}, h('strong', {}, s.name), h('small', {}, s.desc)))))) : null, bed ? h('h3', {}, 'Sea log') : null, bed ? h('ul', { class: 'sealog' }, g.seaLog.map(([name, met, rare]) => h('li', { class: `${met ? 'met' : ''}${rare ? ' rare' : ''}` }, met ? name : rare ? 'Something rare' : 'Not met yet'))) : null, bed ? null : this._doThings(),
         bed ? null : h('ol', {}, spots.map((s, i) => h('li', {}, h('button', { type: 'button', class: `place${seen[s.id] ? ' seen' : ''}`, on: { click: go(s) } }, h('b', { class: 'n' }, String(i + 1)), h('span', {}, h('strong', {}, s.name), s.desc && h('small', {}, s.isle && tagOf(s.isle) ? `${tagOf(s.isle)}. ${s.desc}` : s.desc)), !seen[s.id] && h('em', {}, 'New'))))))];
   }
-  _centre() { const z = this.zoom, s = this.sheet, w = this.wrap; if (!s) return; s.style.setProperty('--z', z); s.classList.toggle('near', z > 1); const k = [parseFloat(this.me.style.left) / 100, parseFloat(this.me.style.top) / 100]; w.scrollLeft = s.offsetWidth * k[0] - w.clientWidth / 2; w.scrollTop = s.offsetHeight * k[1] - w.clientHeight / 2; }
+  _which(which) { return this._seg([['city', 'City'], ['isles', 'Islands'], ['walk', 'Long Walk'], ['bed', 'Sea floor']], which, (v) => { this.which = v; this.open('map', true); }, 'Which map'); }
+  _zoomer() { const b = h('button', { type: 'button', class: 'zoom', 'aria-label': 'Zoom the map', svg: ICON[this.zoom > 1 ? 'minus' : 'plus'], on: { click: () => { this.zoom = this.zoom > 1 ? 1 : 2.1; b.innerHTML = ICON[this.zoom > 1 ? 'minus' : 'plus']; this._centre(); } } }); return b; }
+  /** The Long Walk, every one of its twenty miles at one scale with the town: a strip you can zoom into and push about. */
+  _walkMap() {
+    const g = this.ui.g, p = g.view.p, been = g.records.reaches || {}, yaw = Math.atan2(g.view.f[0], g.view.f[2]), go = (mile) => () => this.ui.toWalk(mile), inside = (R) => R.from + 0.13;
+    this.walkMap ||= Object.assign(drawWalk(), { className: 'poster' });
+    const at = (x, z) => { const [a, b] = toLong(x, z); return `left:${a.toFixed(2)}%;top:${b.toFixed(2)}%`; }, middle = (R) => at(reachX((R.from + R.to) / 2), WALK.z);
+    this.sheet = h('div', { class: 'sheet', style: `aspect-ratio:${LONG_ASPECT.toFixed(4)}` }, this.walkMap,
+      REACHES.map((R, i) => h('div', { class: `rname ${i % 2 ? 'low' : 'high'}`, style: middle(R), 'aria-hidden': 'true' }, h('b', {}, R.name), `Miles ${R.from} to ${R.to}`)),
+      [0, 5, 10, 15, 20].map((m) => h('span', { class: 'rule', style: at(reachX(m), RULER_Z) }, m === 20 ? '20 miles' : String(m))),
+      h('span', { class: 'rtag', style: at(-200, -4100) }, 'Town'), h('span', { class: 'rtag far', style: at(CRATER.x - CRATER.outer, -4100) }, 'Great Crater'),
+      REACHES.map((R, i) => h('button', { type: 'button', class: `pin${been[R.id] ? ' seen' : ''}`, style: middle(R), 'aria-label': `Travel to ${R.name}`, on: { click: go(inside(R)) } }, h('b', {}, String(i + 1)))),
+      this.me = h('div', { class: 'me', style: at(p[0], p[2]), 'aria-label': 'You are here' }, h('i', { style: `transform:rotate(${(Math.PI - yaw).toFixed(3)}rad)`, svg: ARROW })));
+    this.wrap = h('div', { class: 'mapwrap' }, this.sheet);
+    return [h('div', { class: 'mapbox' }, this.wrap, this._zoomer()),
+      h('div', { class: 'places' }, h('header', {}, h('h2', {}, 'The Long Walk'), h('p', {}, `To scale: twenty miles of planks, and a town half a mile across. Fished ${Object.keys(been).length} of ${REACHES.length} stretches.`)), this._which('walk'),
+        h('div', { class: 'row' }, btn('Start of the walk', go(0), '', 'walk'), btn('Lighthouse, mile 20', go(20), '', 'walk')),
+        h('ol', {}, REACHES.map((R, i) => h('li', {}, h('button', { type: 'button', class: `place${been[R.id] ? ' seen' : ''}`, on: { click: go(inside(R)) } }, h('b', { class: 'n' }, String(i + 1)), h('span', {}, h('strong', {}, R.name), h('small', {}, `Miles ${R.from} to ${R.to}. ${R.sub}.`)), been[R.id] ? h('em', {}, 'Fished') : null)))))];
+  }
+  _centre() { const z = this.zoom > 1 && this.long ? 4.5 : this.zoom, s = this.sheet, w = this.wrap; if (!s) return; s.style.setProperty('--z', z); s.classList.toggle('near', z > 1); const k = [parseFloat(this.me.style.left) / 100, parseFloat(this.me.style.top) / 100]; w.scrollLeft = s.offsetWidth * k[0] - w.clientWidth / 2; w.scrollTop = s.offsetHeight * k[1] - w.clientHeight / 2; }
 
   /** Everything you can set going from the map, in three heaps so that a thumb can find things. */
   _doThings() {
     const g = this.ui.g, packs = Object.values(RIDEKIT).filter((K) => K.button).map((K) => btn(K.button, () => this.ui.toRide(K.kind), '', K.kind)), trouble = Object.values(TROUBLES).filter((T) => T.button).map((T) => btn(T.button, () => this.ui.causeChaos(T.id), '', 'trick'));
     const heap = (title, ...items) => [h('h3', {}, title), h('div', { class: 'row' }, ...items)];
     return h('div', { class: 'doings' },
-      heap('Go and do', btn('Set marker', () => { g.setMarker(); this.ui.resume(); }, '', 'flag'), g.marker && btn('To marker', () => { this.ui.resume(); this.ui.retry(); }, '', 'back'), btn('Play PALMS', () => this.ui.playPalms(), '', 'trick'), btn('Get a delivery', () => this.ui.newJob(), '', 'flag'), btn('Go for a swim', () => this.ui.toWater(), '', 'wave'), btn('Skyscraper helipad', () => this.ui.toRoof(), '', 'glider'), btn('CTA Blue Line', () => this.ui.toTrain('blue'), '', 'train'), btn('CTA Red Line', () => this.ui.toTrain('red'), '', 'train'), btn('Boardwalk, mile 0', () => this.ui.toWalk(0), '', 'walk'), btn('Boardwalk, mile 10', () => this.ui.toWalk(10), '', 'walk'), btn('End of the boardwalk', () => this.ui.toWalk(20), '', 'walk'), btn('Dive the Great Crater', () => this.ui.summonBeluga(true), '', 'beluga'), btn('Change the weather', () => this.ui.nextWeather(), '', 'wave')),
+      heap('Go and do', btn('Set marker', () => { g.setMarker(); this.ui.resume(); }, '', 'flag'), g.marker && btn('To marker', () => { this.ui.resume(); this.ui.retry(); }, '', 'back'), btn('Play PALMS', () => this.ui.playPalms(), '', 'trick'), btn('Get a delivery', () => this.ui.newJob(), '', 'flag'), btn('Go for a swim', () => this.ui.toWater(), '', 'wave'), btn('Skyscraper helipad', () => this.ui.toRoof(), '', 'glider'), btn('CTA Blue Line', () => this.ui.toTrain('blue'), '', 'train'), btn('CTA Red Line', () => this.ui.toTrain('red'), '', 'train'), btn('Boardwalk, mile 0', () => this.ui.toWalk(0), '', 'walk'), btn('Boardwalk, mile 10', () => this.ui.toWalk(10), '', 'walk'), btn('End of the boardwalk', () => this.ui.toWalk(20), '', 'walk'), btn('Brave the Drake', () => this.ui.toDrake(), '', 'wave'), btn('Dive the Great Crater', () => this.ui.summonBeluga(true), '', 'beluga'), btn('Change the weather', () => this.ui.nextWeather(), '', 'wave')),
       heap('Get a ride', btn('Drive a car', () => this.ui.toRide('car'), '', 'car'), packs, btn('Fly a helicopter', () => this.ui.toRide('heli'), '', 'heli'), btn('Ride a horse', () => this.ui.toHorse(), '', 'horse'), btn('Wild horses', () => this.ui.toRide('wild0'), '', 'horse'), btn('Take a boat out', () => this.ui.toRide('boat'), '', 'boat'), btn('Speedboat', () => this.ui.toRide('zoomies'), '', 'boat'), btn('Yacht', () => this.ui.toRide('mortgage'), '', 'boat'), btn('Tanker', () => this.ui.toRide('overdue'), '', 'boat'), btn('Kayak the river', () => this.ui.toRide('banana'), '', 'boat'), btn('Go surfing', () => this.ui.toRide('hangfive'), '', 'surf'), btn('Summon the squid', () => this.ui.summonSquid(), '', 'squid'), btn('Summon the beluga', () => this.ui.summonBeluga(), '', 'beluga')),
       heap('Cause trouble', btn('Cause some chaos', () => this.ui.causeChaos(), '', 'trick'), btn('Make it rain whales', () => this.ui.rainWhales(), '', 'wave'), btn('Call a tsunami', () => this.ui.callTsunami(), '', 'wave'), btn('Invasion up north', () => this.ui.toFront(), '', 'flag'), trouble));
   }
@@ -102,6 +126,8 @@ export class Menu {
     const g = this.ui.g;
     if (g.records.news !== NEWS_AT) { g.records.news = NEWS_AT; g.save?.(); }
     const target = (go) => {
+      if (go.walk !== undefined) return ['Go', () => this.ui.toWalk(go.walk)];
+      if (go.drake) return ['Go', () => this.ui.toDrake()];
       if (go.spawn) { const s = (g.spawns || []).find((q) => q.id === go.spawn); return s && ['Go', () => this.ui.travel(s)]; }
       if (go.dive) { const s = DIVES.concat(g.places?.dives() || []).find((q) => q.id === go.dive); return s && ['Dive', () => this.ui.diveTo(s)]; }
       if (go.game === 'palms') return g.palms && ['Play', () => this.ui.playPalms()];

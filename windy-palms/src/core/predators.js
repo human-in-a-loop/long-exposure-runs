@@ -26,6 +26,8 @@ const HOMES = [
   ['needle', REEF.x + 190, -9, REEF.z - 200, 34, 5], ['needle', -1560, -8, -560, 50, 5], ['needle', 1120, -10, 180, 40, 5], ['needle', 60, -9, -1080, 34, 4], ['needle', 470, -8, 950, 34, 4],
   ['eel', REEF.hole.x + 46, -34, REEF.hole.z, 1, 1], ['eel', REEF.hole.x - 30, -58, REEF.hole.z - 34, 1, 1], ['eel', REEF.x + 110, -16, REEF.z + 90, 1, 1], ['eel', PEAKS[0].x - 28, -27, PEAKS[0].z, 1, 1],
   ['eel', PEAKS[1].x + 20, -48, PEAKS[1].z + 26, 1, 1], ['eel', BRINE.x + 190, -98, BRINE.z, 1, 1], ['eel', 1448, -190, 262, 1, 1], ['eel', 566, -40, -1330, 1, 1],
+  // and the Drake, which has more than its share
+  ['grey', 200, -14, 2230, 90, 3], ['grey', -900, -15, 2200, 80, 3], ['grey', 1150, -14, 2320, 90, 3], ['maw', -600, -20, 2250, 180, 1], ['maw', 1350, -24, 2200, 200, 1],
 ];
 
 const water = (y, x, z) => clamp(y, seabed(x, z) + 1.4, FIN);

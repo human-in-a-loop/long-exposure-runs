@@ -6,7 +6,9 @@ import { buildWorld } from '../src/world/index.js';
 import { OCEAN, WATER_Y } from '../src/world/layout.js';
 import { ISLES, offshore } from '../src/world/isle.js';
 import { STREAM, DROPS_AT, streamAt } from '../src/world/stream.js';
-import { inDrake, seaRough } from '../src/world/seas.js';
+import { inDrake, seaRough, DRAKE, ROUGH, WAVE_YAW } from '../src/world/seas.js';
+import { BERGS } from '../src/world/isles.js';
+import { Predators } from '../src/core/predators.js';
 import { Tsunami } from '../src/tsunami.js';
 import { Snakes, DENS } from '../src/core/snakes.js';
 import { Horses } from '../src/horses.js';
@@ -65,4 +67,15 @@ test('broadside in the Drake a yacht goes over and a tanker does not', () => {
     const { s, h } = aboard(id, spot, 0), ev = run(s, 30);      // lying still, with the long waves running east across her
     assert.equal(ev.some((e) => e.type === 'capsize'), over, `${id}: ${ev.map((e) => e.type)}`); if (over) assert.ok(!s.foot.horse && h.capsized > 0, 'still aboard');
   }
+});
+test('the Drake is twice as bad as any other rough water, and a boat pointed into it still gets through', () => {
+  assert.ok(DRAKE.amp >= 9 && DRAKE.amp > 3 * Math.max(...ROUGH.map((q) => q.amp)));
+  assert.ok(BERGS.length >= 36, 'not enough ice');
+  for (let i = 0; i < BERGS.length; i++) for (let j = i + 1; j < BERGS.length; j++) assert.ok(Math.hypot(BERGS[i][0] - BERGS[j][0], BERGS[i][1] - BERGS[j][1]) > BERGS[i][2] + BERGS[j][2], `bergs ${i} and ${j} overlap`);
+  assert.ok(new Predators().list.filter((q) => inDrake(q.hx, q.hz)).length >= 8, 'not enough sharks');
+  const spot = [-200, WATER_Y, 2240]; assert.ok(seaRough(spot[0], spot[2]) > 8);
+  const side = aboard('mortgage', spot, 0), over = run(side.s, 4); assert.ok(over.some((e) => e.type === 'capsize'), 'broadside should go over in moments');
+  const into = aboard('mortgage', spot, WAVE_YAW), ev = run(into.s, 20, (i) => { i.my = 0.3; });
+  assert.ok(!ev.some((e) => e.type === 'capsize'), 'head on is the way through'); assert.equal(into.s.foot?.horse, into.h);
+  const T = new Tsunami(w, null, () => 0.5); assert.ok(T.rogue(spot, WAVE_YAW)); assert.ok(T.size * 25 >= 19, 'rogue waves should be big ones');
 });

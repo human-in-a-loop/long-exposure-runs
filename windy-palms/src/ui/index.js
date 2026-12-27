@@ -8,6 +8,7 @@ import { Hud } from './hud.js';
 import { Menu } from './menu.js';
 import { Title } from './title.js';
 import { NEWS_AT } from '../news.js';
+import { reachOf } from '../world/reaches.js';
 import { Tutor } from './tutorial.js';
 import { ReplayBar } from './replaybar.js';
 
@@ -78,7 +79,8 @@ export class UI {
   summonSquid() { this.resume(); if (!this.g.summonSquid()) return; this.sound('travel'); this.hud.banner('area', 'Tiny, the colossal squid', 'Twice as fast now, and nothing with teeth will come near.', 3600); this.hud.skipArea = ''; }
   rainWhales() { this.resume(); this.g.rainWhales(); }
   summonBeluga(crater) { this.resume(); if (!this.g.summonBeluga(crater)) return; this.sound('travel'); this.hud.banner('area', 'Marshmallow, the enormous beluga', crater ? 'Twenty miles out. Let go and it dives.' : 'Five times the size of the squid.', 3600); this.hud.skipArea = ''; }
-  toWalk(mile) { this.g.toWalk(mile); this.resume(); this.sound('travel'); this.hud.banner('area', 'The Long Walk', mile >= 20 ? 'The far end, over the Great Crater.' : mile ? `Mile ${mile} of 20.` : 'Twenty miles of boardwalk, heading west.', 3200); this.hud.skipArea = ''; }
+  toDrake() { if (!this.g.toDrake()) return; this.resume(); this.sound('travel'); this.hud.banner('area', 'The Drake Passage', 'Keep your bows to the waves.', 3200); this.hud.skipArea = ''; }
+  toWalk(mile) { this.g.toWalk(mile); this.resume(); this.sound('travel'); this.hud.banner('area', mile >= 0.04 && mile < 20 ? reachOf(mile).name : 'The Long Walk', mile >= 20 ? 'The far end, over the Great Crater.' : mile ? `Mile ${Math.floor(mile)} of 20, on the Long Walk.` : 'Twenty miles of boardwalk, heading west.', 3200); this.hud.skipArea = ''; }
   toTrain(line) { const q = this.g.toTrain(line); this.resume(); if (!q) return; this.sound('travel'); this.hud.banner('area', q.name, q.sub, 3200); this.hud.skipArea = ''; }
   callTsunami() { this.resume(); this.g.callTsunami(); }
   toFront() { this.resume(); this.sound('travel'); this.hud.skipArea = 'Northreach'; this.g.toFront(); }

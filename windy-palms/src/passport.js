@@ -19,6 +19,7 @@ export const FEATS = [
   { id: 'abyss', name: 'Five hundred metres under', test: (v) => v.p[1] < -500 },
   { id: 'far-out', name: 'Ten miles out', test: (v) => Math.hypot(v.p[0], v.p[2]) > 16000 },
   { id: 'pier-end', name: 'End of the boardwalk', test: (v) => v.p[0] < -32400 && Math.abs(v.p[2] - 196) < 30 },
+  { id: 'seafood-trail', name: 'A catch from all seven seafood stretches', test: (v, g) => Object.keys(g.records.reaches || {}).length >= 7 },
   { id: 'chute', name: 'Pulled the parachute', test: (v) => !!v.chute },
   { id: 'vert', name: 'Eight metres of air', test: (v, g) => (g.records.bestAir || 0) > 8 },
   { id: 'grinder', name: 'Fifty metre grind', test: (v, g) => (g.records.longGrind || 0) > 50 },
